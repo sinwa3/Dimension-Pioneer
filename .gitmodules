@@ -1,0 +1,4 @@
+[submodule "Assets/_Private"]
+	path = Assets/_Private
+	url = https://github.com/sinwa3/Dimension-Pioneer-Assets.git
+	branch = main
