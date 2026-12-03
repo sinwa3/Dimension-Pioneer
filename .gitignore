@@ -137,3 +137,7 @@ crashlytics-build.properties
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
 
+# MCP 연결 설정 (각자 PC마다 다름)
+.mcp.json
+.cursor/
+.vscode/mcp.json
