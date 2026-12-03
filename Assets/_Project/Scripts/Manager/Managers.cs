@@ -43,6 +43,9 @@ public class Managers : MonoBehaviour
     private readonly EventManager _event = new();
     public static EventManager Event => Instance?._event;
     
+    private readonly TableManager _table = new();
+    public static TableManager Table => Instance?._table;
+
     #endregion ===== CORE =====
 
     private void OnApplicationQuit()
@@ -69,6 +72,16 @@ public class Managers : MonoBehaviour
         DontDestroyOnLoad(managerObject);
         
         _instance = managerObject.AddComponent<Managers>();
+
+        // 테이블 읽기가 Managers.Resource를 쓰므로 _instance를 넣은 뒤에 부른다
+        try
+        {
+            _instance._table.Load();
+        }
+        catch (System.Exception exception)
+        {
+            CPrint.Error($"[Managers] 테이블을 읽다가 예외가 났습니다.\n{exception}");
+        }
 
         return true;
     }
