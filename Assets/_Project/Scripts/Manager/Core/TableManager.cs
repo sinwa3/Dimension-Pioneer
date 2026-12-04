@@ -3,13 +3,13 @@ public class TableManager
 {
     #region ===== 테이블 =====
 
-    // public ItemTable Item { get; } = new();
+    public CommanderMovementTable CommanderMovement { get; } = new();
 
     #endregion ===== 테이블 =====
 
     /// <summary> GYH : 모든 테이블을 읽는다. [새로운 테이블을 추가할 때 여기에도 추가] </summary>
     public void Load()
     {
-        // Item.Load();
+        CommanderMovement.Load();
     }
 }

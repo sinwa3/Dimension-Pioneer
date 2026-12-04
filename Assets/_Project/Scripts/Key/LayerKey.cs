@@ -7,6 +7,7 @@ public abstract class LayerKey
         public const int IgnoreRaycast = 2;
         public const int Water = 4;
         public const int UI = 5;
+        public const int Ground = 6;
     }
 
     public static class Mask
