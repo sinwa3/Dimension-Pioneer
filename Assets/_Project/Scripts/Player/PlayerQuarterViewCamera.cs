@@ -19,6 +19,7 @@ public sealed class PlayerQuarterViewCamera : MonoBehaviour
     private float _contactDistanceRatio = 0.65f;
 
     private Transform _player;
+    private BoxCollider _playerBody;
     private PlayerInteractionContact _contact;
     private float _currentDistance;
 
@@ -48,6 +49,7 @@ public sealed class PlayerQuarterViewCamera : MonoBehaviour
         }
 
         _player = playerObject.transform;
+        _playerBody = playerObject.GetComponent<BoxCollider>();
         _contact = playerObject.GetComponent<PlayerInteractionContact>();
         _currentDistance = _distance;
     }
@@ -76,7 +78,8 @@ public sealed class PlayerQuarterViewCamera : MonoBehaviour
             return;
         }
 
-        Vector3 position = _player.position - ViewRotation * Vector3.forward * _currentDistance;
+        Vector3 focus = _playerBody != null ? _player.TransformPoint(_playerBody.center) : _player.position;
+        Vector3 position = focus - ViewRotation * Vector3.forward * _currentDistance;
         transform.SetPositionAndRotation(position, ViewRotation);
     }
 }
