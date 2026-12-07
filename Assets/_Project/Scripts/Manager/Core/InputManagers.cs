@@ -13,7 +13,6 @@ public class InputManager
     public bool Mouse_Left => Input.GetMouseButton(0);
     public bool MouseUp_Left => Input.GetMouseButtonUp(0);
 
-    // 오른쪽 버튼은 UI 위인지, 입력이 막혔는지 보지 않는다. 쓰는 쪽에서 IsPointerOverUI와 CanReceivePlayer를 확인한다
     public bool MouseDown_Right => Input.GetMouseButtonDown(1);
     public bool Mouse_Right => Input.GetMouseButton(1);
     public bool MouseUp_Right => Input.GetMouseButtonUp(1);
@@ -66,6 +65,15 @@ public class InputManager
     /// <summary> GYH : 월드 누르기를 누르고 있던 시간(초) </summary>
     public float HoldTime => _press.HoldTime;
 
+    // 오른쪽 버튼도 왼쪽과 같은 규칙으로 걸러 준다
+    private readonly PressTracker _rightPress = new();
+
+    public bool WorldDown_Right => _rightPress.IsDown;
+    public bool WorldHold_Right => _rightPress.IsHold;
+    public bool WorldUp_Right => _rightPress.IsUp;
+    public bool WorldClick_Right => _rightPress.IsClick;
+    public float HoldTime_Right => _rightPress.HoldTime;
+
     #endregion ===== 월드 입력 =====
 
     #region ===== 키보드 =====
@@ -98,14 +106,19 @@ public class InputManager
             _inputBlockers.RemoveWhere(_isDestroyedBlocker);
         }
 
+        UpdatePress(_press, Input.GetMouseButton(0));
+        UpdatePress(_rightPress, Input.GetMouseButton(1));
+    }
+
+    private void UpdatePress(PressTracker press, bool isPressed)
+    {
         Vector3 position = Input.mousePosition;
-        bool isPressed = Input.GetMouseButton(0);
 
         // 월드 누르기가 이어지는 동안은 UI 위인지 보지 않아도 된다
-        bool isOverUI = isPressed && !_press.IsHold && IsPointerOverUI;
+        bool isOverUI = isPressed && !press.IsHold && IsPointerOverUI;
 
         // 일시정지에도 클릭 판정이 되게 unscaled를 쓴다
-        _press.Update(isPressed, position.x, position.y, isOverUI, !CanReceivePlayer, Time.unscaledDeltaTime);
+        press.Update(isPressed, position.x, position.y, isOverUI, !CanReceivePlayer, Time.unscaledDeltaTime);
     }
 
     #region ===== 좌표 =====
@@ -195,6 +208,7 @@ public class InputManager
     public void CancelPress()
     {
         _press.Cancel();
+        _rightPress.Cancel();
     }
 
     /// <summary> GYH : 차단을 풀지 않고 파괴된 요청자를 뺀다 </summary>
