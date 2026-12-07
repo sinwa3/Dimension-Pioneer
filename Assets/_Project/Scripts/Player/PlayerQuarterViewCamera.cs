@@ -57,11 +57,20 @@ public sealed class PlayerQuarterViewCamera : MonoBehaviour
     /// <summary> CDX : 휠로 정한 거리에 접촉 연출을 적용하고 부드럽게 전환한다 </summary>
     private void UpdateZoom()
     {
+        if (Time.timeScale <= 0f)
+        {
+            return;
+        }
+
         float scroll = Input.mouseScrollDelta.y;
         if (scroll != 0f)
         {
-            _distance = Mathf.Clamp(_distance * Mathf.Pow(WheelStepRatio, -scroll),
-                MinWheelDistance, MaxWheelDistance);
+            InputManager input = Managers.Input;
+            if (input != null && input.CanReceivePlayer && !input.IsPointerOverUI)
+            {
+                _distance = Mathf.Clamp(_distance * Mathf.Pow(WheelStepRatio, -scroll),
+                    MinWheelDistance, MaxWheelDistance);
+            }
         }
 
         bool isTouching = _contact != null && _contact.IsTouchingInteractable();
