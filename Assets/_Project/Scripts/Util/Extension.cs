@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -59,5 +60,12 @@ public static class Extension
     public static void DestroyGO(this GameObject go, float seconds = 0f)
     {
         Utils.DestroyGO(go, seconds);
+    }
+
+    /// <summary> GYH : 재화 양을 화면에 쓸 글자로 바꾼다. 예: 12345.6 → 12,345 </summary>
+    public static string ToCurrencyText(this double amount)
+    {
+        // 반올림하면 가진 것보다 많아 보여서 내린다
+        return Math.Floor(amount).ToString("N0", CultureInfo.InvariantCulture);
     }
 }
