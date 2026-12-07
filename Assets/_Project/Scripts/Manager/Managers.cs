@@ -34,6 +34,9 @@ public class Managers : MonoBehaviour
 
     #region ===== Core =====
 
+    private readonly InputManager _input = new();
+    public static InputManager Input => Instance?._input;
+
     private readonly ResourceManager _resource = new();
     public static ResourceManager Resource => Instance?._resource;
 
@@ -46,7 +49,31 @@ public class Managers : MonoBehaviour
     private readonly TableManager _table = new();
     public static TableManager Table => Instance?._table;
 
+    private readonly CurrencyManager _currency = new();
+    public static CurrencyManager Currency => Instance?._currency;
+
     #endregion ===== CORE =====
+
+    private void Update()
+    {
+        if (IsQuit)
+        {
+            return;
+        }
+
+        _input.OnUpdate();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (hasFocus)
+        {
+            return;
+        }
+
+        // 다른 창에 갔다 오면 누르기를 취소한다
+        _input.CancelPress();
+    }
 
     private void OnApplicationQuit()
     {
