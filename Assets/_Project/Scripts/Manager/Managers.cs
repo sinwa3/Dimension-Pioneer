@@ -46,6 +46,9 @@ public class Managers : MonoBehaviour
     private readonly TableManager _table = new();
     public static TableManager Table => Instance?._table;
 
+    private readonly CurrencyManager _currency = new();
+    public static CurrencyManager Currency => Instance?._currency;
+
     #endregion ===== CORE =====
 
     private void OnApplicationQuit()
