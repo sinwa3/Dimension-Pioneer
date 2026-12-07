@@ -74,6 +74,21 @@ public class InputManager
     public bool WorldClick_Right => _rightPress.IsClick;
     public float HoldTime_Right => _rightPress.HoldTime;
 
+    /// <summary> CDX : 플레이어 입력이 허용된 월드 위에서만 휠 값을 반환한다 </summary>
+    public float WorldScrollDelta
+    {
+        get
+        {
+            float scroll = Input.mouseScrollDelta.y;
+            if (scroll == 0f || !CanReceivePlayer || IsPointerOverUI)
+            {
+                return 0f;
+            }
+
+            return scroll;
+        }
+    }
+
     #endregion ===== 월드 입력 =====
 
     #region ===== 키보드 =====

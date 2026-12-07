@@ -1,23 +1,35 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 /// <summary> CDX : 마우스 오른쪽 버튼으로 가리킨 바닥 또는 시설의 접근 지점을 찾는다 </summary>
 public sealed class PlayerMoveInput
 {
-    private const int RightMouseButton = 1;
     private const float HoldSampleInterval = 0.05f;
 
-    private Camera _camera;
     private Collider _lastCollider;
     private PlayerMoveTarget _moveTarget;
     private float _nextSampleTime;
+    private bool _isTrackingPress;
 
     /// <summary> CDX : 플레이 중 UI 밖에서 누른 우클릭을 월드 좌표로 변환한다 </summary>
     public bool TryGetMoveTarget(out Vector3 targetPosition, out bool isNewPress)
     {
         targetPosition = default;
-        isNewPress = Input.GetMouseButtonDown(RightMouseButton);
-        if (Time.timeScale <= 0f || !Input.GetMouseButton(RightMouseButton))
+        InputManager input = Managers.Input;
+        isNewPress = false;
+        if (Time.timeScale <= 0f || input == null || !input.CanReceivePlayer || !input.WorldHold_Right)
+        {
+            _isTrackingPress = false;
+            return false;
+        }
+
+        isNewPress = input.WorldDown_Right;
+        if (isNewPress)
+        {
+            _isTrackingPress = true;
+        }
+
+        // 정지 중 시작했거나 중간에 차단된 누르기는 새 우클릭까지 무시한다.
+        if (!_isTrackingPress)
         {
             return false;
         }
@@ -28,23 +40,17 @@ public sealed class PlayerMoveInput
         }
 
         _nextSampleTime = Time.unscaledTime + HoldSampleInterval;
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        if (!isNewPress && input.IsPointerOverUI)
         {
             return false;
         }
 
-        if (_camera == null || !_camera.isActiveAndEnabled)
-        {
-            _camera = Camera.main;
-        }
-
-        if (_camera == null)
+        if (!input.TryRaycast(Physics.DefaultRaycastLayers, out RaycastHit hit))
         {
             return false;
         }
 
-        Ray ray = _camera.ScreenPointToRay(Input.mousePosition);
-        return TryResolveTarget(ray, out targetPosition);
+        return TryResolveTarget(hit, out targetPosition);
     }
 
     /// <summary> CDX : 첫 충돌 대상에서 시설 접근 지점이나 바닥 좌표를 구한다 </summary>
@@ -56,6 +62,13 @@ public sealed class PlayerMoveInput
             return false;
         }
 
+        return TryResolveTarget(hit, out targetPosition);
+    }
+
+    /// <summary> CDX : 충돌한 대상의 이동 목적지를 판정한다 </summary>
+    private bool TryResolveTarget(RaycastHit hit, out Vector3 targetPosition)
+    {
+        targetPosition = default;
         if (_lastCollider != hit.collider)
         {
             _lastCollider = hit.collider;

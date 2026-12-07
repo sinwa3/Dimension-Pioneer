@@ -4,6 +4,7 @@ public abstract class PoolKey
 
     public static class Path
     {
+        public const string CargoCube = RootPath + "CargoCube";
     }
 
     public static class Name
