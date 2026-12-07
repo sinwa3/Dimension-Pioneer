@@ -4,6 +4,7 @@ public class TableManager
     #region ===== 테이블 =====
 
     public CommanderMovementTable CommanderMovement { get; } = new();
+    public ZoneTable Zone { get; } = new();
 
     #endregion ===== 테이블 =====
 
@@ -11,5 +12,6 @@ public class TableManager
     public void Load()
     {
         CommanderMovement.Load();
+        Zone.Load();
     }
 }
