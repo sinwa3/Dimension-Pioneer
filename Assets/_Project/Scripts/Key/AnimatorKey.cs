@@ -13,12 +13,14 @@ public abstract class AnimatorKey
         #region ===== Float =====
 
         //public const string Speed = "Speed";
+        public const string Speed = "Speed";
 
         #endregion ===== Float =====
 
         #region ===== Bool =====
 
         //public const string IsDash = "IsDash";
+        public const string IsWork = "IsWork";
 
         #endregion ===== Bool =====
 
