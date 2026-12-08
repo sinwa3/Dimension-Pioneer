@@ -95,6 +95,7 @@ public sealed class InventoryView : MonoBehaviour
         while (_icons.Count < count)
         {
             Transform slot = Instantiate(_template, transform);
+            slot.GetComponent<Image>().raycastTarget = true;
             _icons.Add(slot.Find("Icon").GetComponent<Image>());
             _labels.Add(slot.GetComponentInChildren<TMP_Text>(true));
             slot.gameObject.SetActive(true);
@@ -112,6 +113,23 @@ public sealed class InventoryView : MonoBehaviour
             label.text = item == null ? string.Empty : icon.enabled ? quantity.ToString() : $"{item.name} ×{quantity}";
         }
     }
+
+    /// <summary> CDX : 실제 표시 중인 슬롯을 인벤토리 좌표로 변환한다 </summary>
+    public bool TryGetSlot(Transform hit, out Vector2Int cell)
+    {
+        cell = default;
+        for (int i = 0; i < _icons.Count; i++)
+        {
+            if (hit.IsChildOf(_icons[i].transform.parent))
+            {
+                cell = new Vector2Int(i % _inventory.Columns, i / _inventory.Columns);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public PlayerInventory Inventory => _inventory;
 
     /// <summary> CDX : 저장 공간이 부족하면 잠시 적재물 표시를 흔들고 깜빡인다 </summary>
     private void HandleCapacityExceeded()
