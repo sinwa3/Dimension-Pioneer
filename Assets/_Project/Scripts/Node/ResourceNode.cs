@@ -37,10 +37,11 @@ public class ResourceNode : MonoBehaviour
     public int MaxAmount => _nodeData.MaxAmount;
     public bool IsDepleted => _isDepleted;
     public bool CanGather => !_isDepleted && _currentAmount > 0;
-	#endregion
+    public float RespawnProgress => _isDepleted && _nodeData.RespawnTime > 0f ? 1f - Mathf.Clamp01(_respawnTimer / _nodeData.RespawnTime) : 1f;
+    #endregion
 
-	#region ==== 이벤트 ====
-	public event Action<ResourceNode> OnDepleted;
+    #region ==== 이벤트 ====
+    public event Action<ResourceNode> OnDepleted;
 	public event Action<ResourceNode> OnRespawned;
 	public event Action<int, int> OnAmountChanged;
     #endregion
