@@ -166,6 +166,12 @@ PrefabInstance:
       propertyPath: _targetNode
       value: 
       objectReference: {fileID: 3319789231247474018}
+    - target: {fileID: 3827923073357625642, guid: b1fa9310e4f8e3c4e99ecd157b6725b4,
+        type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 7a20c294c4e435749bb1775a45bc916a,
+        type: 3}
     - target: {fileID: 5054808270374773267, guid: b1fa9310e4f8e3c4e99ecd157b6725b4,
         type: 3}
       propertyPath: m_Pivot.x
@@ -266,6 +272,12 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5694378934280453375, guid: b1fa9310e4f8e3c4e99ecd157b6725b4,
+        type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 7a20c294c4e435749bb1775a45bc916a,
+        type: 3}
     - target: {fileID: 6952952747276564590, guid: b1fa9310e4f8e3c4e99ecd157b6725b4,
         type: 3}
       propertyPath: m_Name
