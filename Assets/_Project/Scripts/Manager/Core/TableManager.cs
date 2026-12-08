@@ -1,9 +1,12 @@
+using static NodeData;
+
 /// <summary> CSV 형태의 테이블들을 관리하고 로드한다. </summary>
 public class TableManager
 {
     #region ===== 테이블 =====
 
     public CommanderMovementTable CommanderMovement { get; } = new();
+    public NodeTable Node { get; } = new();
     public ZoneTable Zone { get; } = new();
 
     #endregion ===== 테이블 =====
@@ -12,6 +15,7 @@ public class TableManager
     public void Load()
     {
         CommanderMovement.Load();
+        Node.Load();
         Zone.Load();
     }
 }

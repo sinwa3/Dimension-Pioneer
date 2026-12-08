@@ -37,6 +37,9 @@ public class Managers : MonoBehaviour
     private readonly InputManager _input = new();
     public static InputManager Input => Instance?._input;
 
+    private readonly UIManager _ui = new();
+    public static UIManager UI => Instance?._ui;
+
     private readonly ResourceManager _resource = new();
     public static ResourceManager Resource => Instance?._resource;
 
@@ -48,6 +51,9 @@ public class Managers : MonoBehaviour
     
     private readonly TableManager _table = new();
     public static TableManager Table => Instance?._table;
+
+    private readonly DataManager _data = new();
+    public static DataManager Data => Instance?._data;
 
     private readonly CurrencyManager _currency = new();
     public static CurrencyManager Currency => Instance?._currency;
@@ -61,7 +67,12 @@ public class Managers : MonoBehaviour
             return;
         }
 
+        // UI가 입력 차단 여부를 먼저 정해야 같은 프레임의 월드 입력에 반영된다
+        _ui.OnUpdate();
         _input.OnUpdate();
+
+        // 일시정지로 시간이 멈춰도 자동 저장은 돈다
+        _data.OnUpdate(Time.unscaledDeltaTime);
     }
 
     private void OnApplicationFocus(bool hasFocus)
@@ -73,10 +84,15 @@ public class Managers : MonoBehaviour
 
         // 다른 창에 갔다 오면 누르기를 취소한다
         _input.CancelPress();
+
+        // WebGL은 OnApplicationQuit이 오지 않아 창을 떠날 때 저장한다
+        _data.Save();
     }
 
     private void OnApplicationQuit()
     {
+        // 듣는 쪽이 Managers를 쓸 수 있게 종료 표시보다 먼저 저장한다
+        _data.Save();
         _isQuitting = true;
     }
 
@@ -107,10 +123,22 @@ public class Managers : MonoBehaviour
         }
         catch (System.Exception exception)
         {
+            // 테이블에서 예외가 나도 아래에서 저장은 불러온다
             CPrint.Error($"[Managers] 테이블을 읽다가 예외가 났습니다.\n{exception}");
         }
 
+        _instance.LoadSave();
+
         return true;
+    }
+
+    /// <summary> GYH : 재화를 저장에 연결하고 저장 파일을 불러온다 </summary>
+    private void LoadSave()
+    {
+        _data.OnBeforeSave += () => _data.Current.Currencies = _currency.Export();
+        _data.OnLoaded += () => _currency.Import(_data.Current.Currencies);
+
+        _data.Load();
     }
 
     #endregion ===== 초기화 =====
