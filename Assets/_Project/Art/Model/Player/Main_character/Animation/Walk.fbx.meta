@@ -33,7 +33,7 @@ ModelImporter:
     extraUserProperties: []
     clipAnimations:
     - serializedVersion: 16
-      name: walking_2_inplace
+      name: walking1
       takeName: walking_2_inplace
       internalID: -3084741005547567872
       firstFrame: 0

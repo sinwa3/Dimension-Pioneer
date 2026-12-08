@@ -21,6 +21,7 @@ public abstract class AnimatorKey
 
         //public const string IsDash = "IsDash";
         public const string IsWork = "IsWork";
+        public const string IsReport = "IsReport";
 
         #endregion ===== Bool =====
 

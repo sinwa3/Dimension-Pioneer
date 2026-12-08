@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: e9afb2586cf16f042a7425edb003a71f
+guid: 5010d4464c1a6ec47a87574828f8e95a
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
@@ -33,9 +33,9 @@ ModelImporter:
     extraUserProperties: []
     clipAnimations:
     - serializedVersion: 16
-      name: SmartRigArmature|SmartRigArmature|retarget_clip|BaseLayer
-      takeName: SmartRigArmature|SmartRigArmature|retarget_clip|BaseLayer
-      internalID: -1192818212552246760
+      name: Report
+      takeName: Take 001
+      internalID: 1827226128182048838
       firstFrame: 0
       lastFrame: 119
       wrapMode: 0
