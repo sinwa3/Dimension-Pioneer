@@ -37,6 +37,9 @@ public class Managers : MonoBehaviour
     private readonly InputManager _input = new();
     public static InputManager Input => Instance?._input;
 
+    private readonly UIManager _ui = new();
+    public static UIManager UI => Instance?._ui;
+
     private readonly ResourceManager _resource = new();
     public static ResourceManager Resource => Instance?._resource;
 
@@ -64,6 +67,8 @@ public class Managers : MonoBehaviour
             return;
         }
 
+        // UI가 입력 차단 여부를 먼저 정해야 같은 프레임의 월드 입력에 반영된다
+        _ui.OnUpdate();
         _input.OnUpdate();
 
         // 일시정지로 시간이 멈춰도 자동 저장은 돈다
