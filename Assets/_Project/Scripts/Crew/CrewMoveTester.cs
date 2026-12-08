@@ -8,6 +8,7 @@ public enum ECrewStatus
     Idle,
     Move,
     Work,
+    Report,
     Return
 }
 
@@ -15,6 +16,9 @@ public enum ECrewStatus
 public class CrewMoveTester : MonoBehaviour
 {
     #region 인스펙터
+    [Header("대원 종류")]
+    [SerializeField] private ECrewType _crewType;
+
     [Header("대기 포인트")]
     [SerializeField] private Transform _originPoint;
 
@@ -34,8 +38,8 @@ public class CrewMoveTester : MonoBehaviour
     CrewMover _crewMover;
     ECrewStatus _currentStatus = ECrewStatus.Idle;
     private float _workDurationTime = 0f;
+    private bool isreporting = false;
 
-    
 
     private void Awake()
     {
@@ -75,15 +79,15 @@ public class CrewMoveTester : MonoBehaviour
         {
             case ECrewStatus.Idle:
                 break;
-
             case ECrewStatus.Move:
                 MoveStatus();
                 break;
-
             case ECrewStatus.Work:
                 WorkStatus();
                 break;
-
+            case ECrewStatus.Report:
+                ReportStatus();
+                break;
             case ECrewStatus.Return:
                 ReturnStatus();
                 break;
@@ -97,9 +101,30 @@ public class CrewMoveTester : MonoBehaviour
     /// <summary>
     /// 테스트용 버튼 누르면 대원이 정해진 포인트로 탐사하러 이동 시작
     /// </summary>
-    public void OnClickMoveButton()
+    public void OnClickMember1MoveButton()
     {
-        if(_currentStatus == ECrewStatus.Idle)
+        if(_crewType != ECrewType.Explorer)
+        {
+            return;
+        }
+
+        if(_currentStatus != ECrewStatus.Idle)
+        {
+            return;
+        }
+
+        _crewMover.MoveTo(_targetPoint1.position);
+        _currentStatus = ECrewStatus.Move;
+    }
+
+    public void OnClickMember2MoveButton()
+    {
+        if (_crewType != ECrewType.Gatherer)
+        {
+            return;
+        }
+
+        if (_currentStatus != ECrewStatus.Idle)
         {
             return;
         }
@@ -112,6 +137,12 @@ public class CrewMoveTester : MonoBehaviour
     {
         if(_crewMover.IsArrived)
         {
+            if(_crewType == ECrewType.Explorer)
+            {
+                _crewMover.OnFlashLight(true);
+            }
+
+            _crewMover.SetWork(true);
             _workDurationTime = 0f;
             _currentStatus = ECrewStatus.Work;
         }
@@ -120,19 +151,57 @@ public class CrewMoveTester : MonoBehaviour
 
     private void WorkStatus()
     {
-        _crewMover.SetWork(true);
         _workDurationTime += Time.deltaTime;
 
         if (_workDurationTime >= _workLimitTime)
         {
             _crewMover.SetWork(false);
-            _crewMover.MoveTo(_originPoint.position);
-            _currentStatus = ECrewStatus.Return;
+
+            if (_crewType == ECrewType.Explorer)
+            {
+                _crewMover.OnFlashLight(false);
+                _crewMover.MoveTo(_originPoint.position);
+                _currentStatus = ECrewStatus.Return;
+            }
+
+            else
+            {
+                _crewMover.MoveTo(_targetPoint2.position);
+                _workDurationTime = 0f;
+                _currentStatus = ECrewStatus.Report;
+            }
         }
     }
     
+    private void ReportStatus()
+    {
+        if (!_crewMover.IsArrived)
+        {
+            return;
+        }
+
+        if (!isreporting)
+        {
+            isreporting = true;
+            _crewMover.SetReport(true);
+        }
+
+        _workDurationTime += Time.deltaTime;
+
+        if( _workDurationTime >= _workLimitTime)
+        {
+            isreporting = false;
+            _crewMover.SetReport(false);
+            _crewMover.MoveTo(_originPoint.position);
+            _currentStatus = ECrewStatus.Return;    
+        }
+
+    }
+
     private void ReturnStatus()
     {
+
+
         if (_crewMover.IsArrived)
         {
             _currentStatus = ECrewStatus.Idle;
