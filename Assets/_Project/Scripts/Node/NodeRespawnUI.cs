@@ -1,27 +1,27 @@
-using System.Collections;
+ï»¿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
 
-/// <summary> KMJ: ÀÚ¿ø ³ëµå °í°¥ ½Ã Àç»ı¼º ³²Àº ½Ã°£ ¹× ÁøÇà·ü ¿ùµå UI Ç¥½Ã </summary>
+/// <summary> KMJ: ìì› ë…¸ë“œ ê³ ê°ˆ ì‹œ ì¬ìƒì„± ë‚¨ì€ ì‹œê°„ ë° ì§„í–‰ë¥  ì›”ë“œ UI í‘œì‹œ </summary>
 public class NodeRespawnUI : MonoBehaviour
 {
-    #region ===== ÀÎ½ºÆåÅÍ ¼³Á¤ =====
-    [Header("ÂüÁ¶ ÄÄÆ÷³ÍÆ®")]
+    #region ===== ì¸ìŠ¤í™í„° ì„¤ì • =====
+    [Header("ì°¸ì¡° ì»´í¬ë„ŒíŠ¸")]
     [SerializeField] private ResourceNode _targetNode;
     [SerializeField] private GameObject _uiRoot;
     [SerializeField] private Image _fillImage;
 
-    [Header("Ç¥½Ã ¿É¼Ç")]
+    [Header("í‘œì‹œ ì˜µì…˜")]
     [SerializeField] private bool _useBillboard = true;
     #endregion
 
-    #region ===== ÇÊµå =====
+    #region ===== í•„ë“œ =====
     private Camera _mainCamera;
     #endregion
 
-    #region ===== Unity »ı¸íÁÖ±â =====
+    #region ===== Unity ìƒëª…ì£¼ê¸° =====
     private void Awake()
     {
         if (_targetNode == null)
@@ -55,8 +55,8 @@ public class NodeRespawnUI : MonoBehaviour
     }
     #endregion
 
-    #region ===== ÀÌº¥Æ® ±¸µ¶ ¹× ÇÚµé·¯ =====
-    /// <summary> KMJ: ´ë»ó ³ëµåÀÇ °í°¥/Àç»ı ÀÌº¥Æ® ±¸µ¶ </summary>
+    #region ===== ì´ë²¤íŠ¸ êµ¬ë… ë° í•¸ë“¤ëŸ¬ =====
+    /// <summary> KMJ: ëŒ€ìƒ ë…¸ë“œì˜ ê³ ê°ˆ/ì¬ìƒ ì´ë²¤íŠ¸ êµ¬ë… </summary>
     private void SubscribeEvents()
     {
         if (_targetNode == null)
@@ -68,7 +68,7 @@ public class NodeRespawnUI : MonoBehaviour
         _targetNode.OnRespawned += HandleNodeRespawned;
     }
 
-    /// <summary> KMJ: ´ë»ó ³ëµåÀÇ °í°¥/Àç»ı ÀÌº¥Æ® ±¸µ¶ ÇØÁ¦ </summary>
+    /// <summary> KMJ: ëŒ€ìƒ ë…¸ë“œì˜ ê³ ê°ˆ/ì¬ìƒ ì´ë²¤íŠ¸ êµ¬ë… í•´ì œ </summary>
     private void UnsubscribeEvents()
     {
         if (_targetNode == null)
@@ -80,22 +80,22 @@ public class NodeRespawnUI : MonoBehaviour
         _targetNode.OnRespawned -= HandleNodeRespawned;
     }
 
-    /// <summary> KMJ: °í°¥ ½Ã Å¸ÀÌ¸Ó UI È°¼ºÈ­ </summary>
+    /// <summary> KMJ: ê³ ê°ˆ ì‹œ íƒ€ì´ë¨¸ UI í™œì„±í™” </summary>
     private void HandleNodeDepleted(ResourceNode node)
     {
         SetUIVisible(true);
         UpdateProgressUI();
     }
 
-    /// <summary> KMJ: Àç»ı ¿Ï·á ½Ã Å¸ÀÌ¸Ó UI ¼û±è </summary>
+    /// <summary> KMJ: ì¬ìƒ ì™„ë£Œ ì‹œ íƒ€ì´ë¨¸ UI ìˆ¨ê¹€ </summary>
     private void HandleNodeRespawned(ResourceNode node)
     {
         SetUIVisible(false);
     }
     #endregion
 
-    #region ===== UI °»½Å =====
-    /// <summary> KMJ: UI ·çÆ® ¿ÀºêÁ§Æ® È°¼º/ºñÈ°¼º ÀüÈ¯ </summary>
+    #region ===== UI ê°±ì‹  =====
+    /// <summary> KMJ: UI ë£¨íŠ¸ ì˜¤ë¸Œì íŠ¸ í™œì„±/ë¹„í™œì„± ì „í™˜ </summary>
     private void SetUIVisible(bool isVisible)
     {
         if (_uiRoot != null)
@@ -104,7 +104,7 @@ public class NodeRespawnUI : MonoBehaviour
         }
     }
 
-    /// <summary> KMJ: Ä«¸Ş¶ó ¹æÇâ ºôº¸µå È¸Àü Àû¿ë </summary>
+    /// <summary> KMJ: ì¹´ë©”ë¼ ë°©í–¥ ë¹Œë³´ë“œ íšŒì „ ì ìš© </summary>
     private void UpdateBillboard()
     {
         if (!_useBillboard)
@@ -124,7 +124,7 @@ public class NodeRespawnUI : MonoBehaviour
         transform.rotation = _mainCamera.transform.rotation;
     }
 
-    /// <summary> KMJ: Àç»ı¼º ÁøÇà·ü °ÔÀÌÁö °»½Å </summary>
+    /// <summary> KMJ: ì¬ìƒì„± ì§„í–‰ë¥  ê²Œì´ì§€ ê°±ì‹  </summary>
     private void UpdateProgressUI()
     {
         if (_fillImage != null)

@@ -1,0 +1,6 @@
+ID,ZoneId,ZoneName,RequiredOpenedZoneId,ExploreDuration,ProgressPerReturn,CommanderRatePerSec,LootChance
+1,2,수정 들판,1,60,0.1,0.02,0.2
+2,3,포자 숲,2,60,0.1,0.0,0.2
+3,4,광석 절벽,3,60,0.1,0.0,0.2
+4,5,폭풍 협곡,3,60,0.1,0.0,0.2
+5,6,심장부,4,60,0.1,0.0,0.2

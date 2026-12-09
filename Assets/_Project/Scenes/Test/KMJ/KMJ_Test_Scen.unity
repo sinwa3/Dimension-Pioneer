@@ -319,7 +319,7 @@ GameObject:
   - component: {fileID: 664193138}
   - component: {fileID: 664193139}
   m_Layer: 0
-  m_Name: ExplorationFlagFlag
+  m_Name: ExplorationFlag
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
