@@ -3,10 +3,22 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
+public enum ECrewType
+{
+    Gatherer,
+    Explorer
+}
+
 // 새로운 대원에게 NavMeshAgent 컴포넌트 붙이기
 
 public class CrewMover : MonoBehaviour
 {
+    #region 인스펙터
+    [Header("탐사대원 손전등")]
+    [SerializeField] private GameObject _flashLight;
+
+    #endregion
+
 
     // 내부 변수
     private NavMeshAgent _agent;
@@ -17,6 +29,8 @@ public class CrewMover : MonoBehaviour
 
     // 작업 애니메이션 출력용 함수 프로퍼티로 개방
     public void SetWork(bool isWork) => _animator.SetBool(AnimatorKey.Parameter.IsWork, isWork);
+
+    public void SetReport(bool isReport) => _animator.SetBool(AnimatorKey.Parameter.IsReport, isReport);
 
     private void Awake()
     {
@@ -59,5 +73,13 @@ public class CrewMover : MonoBehaviour
         }
 
         _agent.SetDestination(destination);
+    }
+
+    public void OnFlashLight(bool isOn)
+    {
+        if(_flashLight != null)
+        {
+            _flashLight.SetActive(isOn);
+        }
     }
 }
