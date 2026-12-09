@@ -24,12 +24,29 @@ public sealed class PlayerMovement : MonoBehaviour
     private void Update()
     {
         UpdateMoveInput();
+        FaceMovementDirection();
+    }
+
+    /// <summary> CDX : 경로의 현재 진행 방향으로 플레이어의 수평 회전을 맞춘다 </summary>
+    private void FaceMovementDirection()
+    {
+        if (!_agent.isActiveAndEnabled || !_agent.isOnNavMesh)
+        {
+            return;
+        }
+
+        Vector3 direction = Vector3.ProjectOnPlane(_agent.desiredVelocity, Vector3.up);
+        if (direction.sqrMagnitude > 0.0001f)
+        {
+            transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+        }
     }
 
     /// <summary> CDX : 이동 컴포넌트를 캐싱하고 테이블의 속도를 적용한다 </summary>
     private void InitializeMovement()
     {
         _agent = GetComponent<NavMeshAgent>();
+        _agent.updateRotation = false;
         _movePath = new NavMeshPath();
         _moveInput = new PlayerMoveInput();
 
