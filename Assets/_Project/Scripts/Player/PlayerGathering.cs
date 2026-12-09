@@ -11,6 +11,8 @@ public sealed class PlayerGathering : MonoBehaviour
     private NavMeshAgent _agent;
     private GatheringNode _currentNode;
     private float _elapsed;
+    private SoundManager _gatheringSound;
+    public bool IsGathering => isActiveAndEnabled && _currentNode != null;
 
     /// <summary> CDX : 인벤토리와 채집 설정을 준비한다 </summary>
     private void Awake()
@@ -35,6 +37,7 @@ public sealed class PlayerGathering : MonoBehaviour
     /// <summary> CDX : 채집이 중단되면 진행 시간을 초기화한다 </summary>
     private void OnDisable()
     {
+        StopGatheringSound();
         _currentNode = null;
         _elapsed = 0f;
     }
@@ -51,7 +54,14 @@ public sealed class PlayerGathering : MonoBehaviour
 
         if (node == null || deltaTime <= 0f)
         {
+            StopGatheringSound();
             return;
+        }
+
+        if (_gatheringSound == null)
+        {
+            _gatheringSound = Managers.Sound;
+            _gatheringSound?.PlaySfx(SoundKey.Name.SfxType.Gathering_Stone, maxAudioSourceCount: 1);
         }
 
         GatheringData data = _settings.Map[node.SettingsId];
@@ -65,6 +75,17 @@ public sealed class PlayerGathering : MonoBehaviour
         _elapsed %= data.Interval;
         int amount = (int)System.Math.Min(int.MaxValue, (long)ticks * data.Amount);
         _inventory.AddItems(node.Item, amount);
+        _gatheringSound?.PlaySfx(SoundKey.Name.SfxType.Gathering_Stone, maxAudioSourceCount: 1);
+    }
+
+    /// <summary> CDX : 채집지를 떠나거나 채집이 일시정지되면 재생 중인 효과음을 끈다 </summary>
+    private void StopGatheringSound()
+    {
+        if (_gatheringSound != null)
+        {
+            _gatheringSound.StopSfx(SoundKey.Name.SfxType.Gathering_Stone);
+            _gatheringSound = null;
+        }
     }
 
     /// <summary> CDX : 채집 반경이 겹치면 가장 가까운 유효 노드를 선택한다 </summary>

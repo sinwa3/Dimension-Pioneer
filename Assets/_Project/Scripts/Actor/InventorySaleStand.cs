@@ -96,6 +96,7 @@ public sealed class InventorySaleStand : MonoBehaviour
             }
 
             currency.Add(CurrencyType.Credit, soldCount * (double)_creditsPerItem);
+            Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.CreditGet);
             OnSaleCompleted?.Invoke(seller, quantities);
         }
         else

@@ -41,6 +41,8 @@ public class UIManager
     private LoadingUI _loadingUI;
     public bool IsLoading => _loadingUI != null && _loadingUI.gameObject.activeSelf;
 
+    private SpotlightDim _spotlight;
+
     #endregion ===== Overlay =====
 
     #region ===== Root =====
@@ -318,6 +320,9 @@ public class UIManager
         T popup = uiObject.GetOrAddComponent<T>();
         _popups.Add(popup);
 
+        // 스포트라이트가 팝업보다 위라 켜 두면 팝업을 누를 수 없다
+        HideSpotlight();
+
         return popup;
     }
 
@@ -492,10 +497,57 @@ public class UIManager
         return true;
     }
 
+    /// <summary> GYH : 화면을 어둡게 덮고 UI 한 곳만 밝게 남긴다(padding은 화면 픽셀) </summary>
+    // 팝업이 열리면 꺼지니 팝업 안을 밝힐 때는 팝업을 연 뒤에 부른다
+    public void ShowSpotlightUI(RectTransform target, float padding = SpotlightDim.DefaultPadding)
+    {
+        if (target == null)
+        {
+            CPrint.Error("[UIManager] 밝힐 대상이 null입니다.");
+            return;
+        }
+
+        GetSpotlight().Show(target, padding);
+    }
+
+    /// <summary> GYH : 화면을 어둡게 덮고 월드의 한 곳만 밝게 남긴다(size는 네모 한 변의 화면 픽셀) </summary>
+    // 부른 때의 위치를 기억한다. 움직이는 것은 따라가지 않는다
+    public void ShowSpotlightWorld(Vector3 worldPosition, float size)
+    {
+        GetSpotlight().Show(worldPosition, size);
+    }
+
+    /// <summary> GYH : 스포트라이트를 끈다 </summary>
+    public void HideSpotlight()
+    {
+        if (_spotlight != null)
+        {
+            _spotlight.Hide();
+        }
+    }
+
+    /// <summary> GYH : 스포트라이트가 없으면 코드로 만든다 </summary>
+    private SpotlightDim GetSpotlight()
+    {
+        if (_spotlight != null)
+        {
+            return _spotlight;
+        }
+
+        GameObject uiObject = new GameObject(nameof(SpotlightDim), typeof(RectTransform));
+        uiObject.layer = LayerKey.Idx.UI;
+        uiObject.transform.SetParent(Root.transform, false);
+
+        _spotlight = uiObject.AddComponent<SpotlightDim>();
+
+        return _spotlight;
+    }
+
     /// <summary> 현재 열려 있는 Overlay UI를 닫는다. </summary>
     private void CloseAllOverlay()
     {
         CloseToastMessage();
+        HideSpotlight();
     }
 
     #endregion ===== Overlay =====
