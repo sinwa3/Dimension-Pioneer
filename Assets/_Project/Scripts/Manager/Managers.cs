@@ -60,6 +60,13 @@ public class Managers : MonoBehaviour
 
     #endregion ===== CORE =====
 
+    #region ===== Contents =====
+
+    private readonly ZoneManager _zone = new();
+    public static ZoneManager Zone => Instance?._zone;
+
+    #endregion ===== Contents =====
+
     private void Update()
     {
         if (IsQuit)
@@ -137,6 +144,11 @@ public class Managers : MonoBehaviour
     {
         _data.OnBeforeSave += () => _data.Current.Currencies = _currency.Export();
         _data.OnLoaded += () => _currency.Import(_data.Current.Currencies);
+
+        // YSW : 구역 상태를 저장에 연결하고, 구역이 열리면 바로 저장한다(명세서 2-7)
+        _data.OnBeforeSave += () => _zone.Export(_data.Current.Zone);
+        _data.OnLoaded += () => _zone.Import(_data.Current.Zone);
+        _zone.OnZoneOpened += _ => _data.Save();
 
         _data.Load();
     }
