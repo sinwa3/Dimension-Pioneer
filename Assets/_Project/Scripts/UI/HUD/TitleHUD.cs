@@ -15,8 +15,6 @@ public class TitleHUD : BaseHUD
     private const string NewGameTitle = "새 게임";
     private const string NewGameContent = "저장된 진행을 지우고 처음부터 시작할까요?";
 
-    private const float DisabledAlpha = 0.5f;
-
     protected override void OnAwake()
     {
         Bind<Button>(typeof(Buttons));
@@ -26,10 +24,8 @@ public class TitleHUD : BaseHUD
     {
         Get<Button>(Buttons.NewGameBtn).onClick.AddListener(HandleNewGameClicked);
         Get<Button>(Buttons.ContinueBtn).onClick.AddListener(HandleContinueClicked);
+        Get<Button>(Buttons.SettingBtn).onClick.AddListener(HandleSettingClicked);
         Get<Button>(Buttons.QuitBtn).onClick.AddListener(HandleQuitClicked);
-
-        // 설정 화면(UI-09)이 생기기 전까지 꺼 둔다
-        SetButtonEnabled(Buttons.SettingBtn, false);
 
         // WebGL은 브라우저 탭을 닫을 수 없다
         if (Application.platform == RuntimePlatform.WebGLPlayer)
@@ -48,14 +44,6 @@ public class TitleHUD : BaseHUD
     private void RefreshContinueButton()
     {
         Get<Button>(Buttons.ContinueBtn).gameObject.SetActive(Managers.Data.Current.IsStarted);
-    }
-
-    /// <summary> GYH : 버튼을 켜고 끈다. 꺼지면 글자까지 흐리게 한다 </summary>
-    private void SetButtonEnabled(Buttons buttonType, bool isEnabled)
-    {
-        Button button = Get<Button>(buttonType);
-        button.interactable = isEnabled;
-        button.gameObject.GetOrAddComponent<CanvasGroup>().alpha = isEnabled ? 1f : DisabledAlpha;
     }
 
     private void HandleNewGameClicked()
@@ -100,6 +88,12 @@ public class TitleHUD : BaseHUD
     private void HandleContinueClicked()
     {
         Managers.Scene.LoadSceneWithLoading(SceneType.GameScene);
+    }
+
+    // 타이틀에는 게임 메뉴가 없어 설정 팝업을 바로 연다
+    private void HandleSettingClicked()
+    {
+        Managers.UI.OpenPopup<SettingsPopup>();
     }
 
     // 저장은 Managers가 종료할 때 한다
