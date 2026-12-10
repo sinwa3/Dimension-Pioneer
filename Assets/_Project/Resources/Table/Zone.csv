@@ -1,0 +1,7 @@
+ID,Name,IsStartZone,RequiredZone1,RequiredZone2,IsStormGearRequired,CostType1,CostAmount1,CostType2,CostAmount2,BedBonus,OpenMessage
+1,착륙지,true,0,0,false,None,0,None,0,0,기지와 납품대와 숙소
+2,수정 들판,false,1,0,false,Crystal,100,None,0,2,큰 수정 노드 2개와 숙소 침대 +2
+3,포자 숲,false,2,0,false,Crystal,400,None,0,0,포자 노드 3개와 탐사 기지
+4,광석 절벽,false,3,0,false,Spore,300,None,0,0,광석 노드 3개와 장비고
+5,폭풍 협곡,false,3,0,true,Spore,600,None,0,0,공명석 노드 2개
+6,심장부,false,4,5,false,Ore,300,Resonance,30,0,비콘
