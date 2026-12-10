@@ -13,6 +13,10 @@ public class SaveData
     /// <summary> GYH : 마지막으로 저장한 시각(UTC, 1970년부터 센 초) </summary>
     public long LastSaveUnixSeconds;
 
+    /// <summary> GYH : 게임 씬에 한 번이라도 들어갔는지. 타이틀의 이어하기가 본다 </summary>
+    // 타이틀에 있기만 해도 자동 저장으로 파일이 생겨서 파일이 있는지로는 판정하지 않는다
+    public bool IsStarted;
+
     /// <summary> GYH : 재화 보유량 </summary>
     // Managers.Currency로만 읽고 바꾼다
     public List<CurrencyAmount> Currencies = new();
