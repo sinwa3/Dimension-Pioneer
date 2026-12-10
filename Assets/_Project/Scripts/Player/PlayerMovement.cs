@@ -58,7 +58,23 @@ public sealed class PlayerMovement : MonoBehaviour
             return;
         }
 
-        _agent.speed = data.MoveSpeed;
+        _baseSpeed = data.MoveSpeed;
+        _upgrades = GetComponent<CommanderUpgrades>();
+        if (_upgrades != null) _upgrades.Changed += ApplySpeed;
+        _agent.speed = _baseSpeed;
+    }
+
+    private CommanderUpgrades _upgrades;
+    private float _baseSpeed;
+
+    private void ApplySpeed()
+    {
+        _agent.speed = _baseSpeed * (1f + _upgrades.Bonus(CommanderStat.MoveSpeed));
+    }
+
+    private void OnDestroy()
+    {
+        if (_upgrades != null) _upgrades.Changed -= ApplySpeed;
     }
 
     /// <summary> CDX : 새 우클릭이나 누르고 있는 동안 달라진 목적지를 적용한다 </summary>

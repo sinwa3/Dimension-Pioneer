@@ -18,6 +18,7 @@ public sealed class InventorySaleStand : MonoBehaviour
     private Collider _playerBody;
     private PlayerInventory _inventory;
     private double _nextSaleTime;
+    private readonly Dictionary<string, InventoryItem> _saleItems = new();
 
     /// <summary> CDX : 이번 판매에서 차감한 식별 ID별 수량과 판매자를 전달한다 </summary>
     public event Action<PlayerInventory, IReadOnlyDictionary<string, long>> OnSaleCompleted;
@@ -87,6 +88,8 @@ public sealed class InventorySaleStand : MonoBehaviour
         }
 
         PlayerInventory seller = _inventory;
+        seller.TryGetComponent(out PlayerFloatingFeedback feedback);
+        CacheSaleItems(seller);
         if (seller.TryTakeForSale(_itemsPerSale, out IReadOnlyDictionary<string, long> quantities))
         {
             long soldCount = 0;
@@ -95,7 +98,20 @@ public sealed class InventorySaleStand : MonoBehaviour
                 soldCount += quantity;
             }
 
-            currency.Add(CurrencyType.Credit, soldCount * (double)_creditsPerItem);
+            var upgrades = seller.GetComponent<CommanderUpgrades>();
+            double unitPrice = _creditsPerItem + Mathf.RoundToInt(upgrades?.Bonus(CommanderStat.DeliveryPrice) ?? 0f);
+            double credits = soldCount * unitPrice;
+            currency.Add(CurrencyType.Credit, credits);
+            if (feedback != null)
+            {
+                foreach (var pair in quantities)
+                {
+                    _saleItems.TryGetValue(pair.Key, out InventoryItem item);
+                    feedback.ShowItem(item, -pair.Value);
+                }
+
+                feedback.ShowCredit(credits);
+            }
             Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.CreditGet);
             OnSaleCompleted?.Invoke(seller, quantities);
         }
@@ -103,6 +119,23 @@ public sealed class InventorySaleStand : MonoBehaviour
         {
             // 유효하지 않은 아이템은 재진입할 때 다시 확인한다.
             _nextSaleTime = double.PositiveInfinity;
+        }
+    }
+
+    /// <summary> CDX : 마지막 아이템이 판매되어 슬롯이 비어도 아이콘을 표시할 수 있게 보관한다 </summary>
+    private void CacheSaleItems(PlayerInventory seller)
+    {
+        _saleItems.Clear();
+        for (int row = 0; row < seller.Rows; row++)
+        {
+            for (int column = 0; column < seller.Columns; column++)
+            {
+                InventoryItem item = seller.GetItem(column, row);
+                if (item != null && !string.IsNullOrEmpty(item.ItemId))
+                {
+                    _saleItems[item.ItemId] = item;
+                }
+            }
         }
     }
 

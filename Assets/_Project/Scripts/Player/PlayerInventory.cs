@@ -15,6 +15,15 @@ public sealed class PlayerInventory : MonoBehaviour
 
     private Slot[,] _slots = new Slot[2, 1];
 
+    private int _stackBonus;
+
+    public void SetStackBonus(int bonus)
+    {
+        if (_stackBonus == bonus) return;
+        _stackBonus = Mathf.Max(0, bonus);
+        OnInventoryChanged?.Invoke();
+    }
+
     public int Columns => _slots.GetLength(0);
     public int Rows => _slots.GetLength(1);
     public event Action OnInventoryChanged;
@@ -27,7 +36,7 @@ public sealed class PlayerInventory : MonoBehaviour
         int capacity = 0;
         foreach (Slot slot in _slots)
         {
-            capacity += slot.Item != null ? slot.Item.MaxStackSize : InventoryItem.DefaultMaxStackSize;
+            capacity += (slot.Item != null ? slot.Item.MaxStackSize : InventoryItem.DefaultMaxStackSize) + _stackBonus;
         }
 
         return capacity;
@@ -94,7 +103,7 @@ public sealed class PlayerInventory : MonoBehaviour
                     slot.Item = item;
                 }
 
-                int added = Mathf.Clamp(slot.Item.MaxStackSize - slot.Quantity, 0, remaining);
+                int added = Mathf.Clamp(slot.Item.MaxStackSize + _stackBonus - slot.Quantity, 0, remaining);
                 slot.Quantity += added;
                 remaining -= added;
             }
