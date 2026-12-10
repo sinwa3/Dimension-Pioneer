@@ -7,6 +7,7 @@ public class TableManager
 
     public CommanderMovementTable CommanderMovement { get; } = new();
     public NodeTable Node { get; } = new();
+    public ExplorationTable Exploration { get; } = new();
     #endregion ===== 테이블 =====
 
     /// <summary> GYH : 모든 테이블을 읽는다. [새로운 테이블을 추가할 때 여기에도 추가] </summary>
@@ -14,5 +15,6 @@ public class TableManager
     {
         CommanderMovement.Load();
         Node.Load();
+        Exploration.Load();
     }
 }
