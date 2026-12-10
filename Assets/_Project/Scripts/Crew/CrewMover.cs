@@ -1,4 +1,4 @@
-ï»¿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -9,25 +9,25 @@ public enum ECrewType
     Explorer
 }
 
-// ìƒˆë¡œìš´ ëŒ€ì›ì—ê²Œ NavMeshAgent ì»´í¬ë„ŒíŠ¸ ë¶™ì´ê¸°
+// »õ·Î¿î ´ë¿ø¿¡°Ô NavMeshAgent ÄÄÆ÷³ÍÆ® ºÙÀÌ±â
 
 public class CrewMover : MonoBehaviour
 {
-    #region ì¸ìŠ¤í™í„°
-    [Header("íƒì‚¬ëŒ€ì› ì†ì „ë“±")]
+    #region ÀÎ½ºÆåÅÍ
+    [Header("Å½»ç´ë¿ø ¼ÕÀüµî")]
     [SerializeField] private GameObject _flashLight;
 
     #endregion
 
 
-    // ë‚´ë¶€ ë³€ìˆ˜
+    // ³»ºÎ º¯¼ö
     private NavMeshAgent _agent;
     private Animator _animator;
 
-    // í”„ë¡œí¼í‹°
+    // ÇÁ·ÎÆÛÆ¼
     public bool IsArrived => !_agent.pathPending && _agent.remainingDistance <= _agent.stoppingDistance;
 
-    // ì‘ì—… ì• ë‹ˆë©”ì´ì…˜ ì¶œë ¥ìš© í•¨ìˆ˜ í”„ë¡œí¼í‹°ë¡œ ê°œë°©
+    // ÀÛ¾÷ ¾Ö´Ï¸ŞÀÌ¼Ç Ãâ·Â¿ë ÇÔ¼ö ÇÁ·ÎÆÛÆ¼·Î °³¹æ
     public void SetWork(bool isWork) => _animator.SetBool(AnimatorKey.Parameter.IsWork, isWork);
 
     public void SetReport(bool isReport) => _animator.SetBool(AnimatorKey.Parameter.IsReport, isReport);
@@ -39,12 +39,12 @@ public class CrewMover : MonoBehaviour
 
         if (_agent == null)
         {
-            CPrint.Error("[CrewMover]NavMeshAgent ì»´í¬ë„ŒíŠ¸ê°€ ë¹„ì–´ìˆë‹¤. ìºë¦­í„° ì»´í¬ë„ŒíŠ¸ í™•ì¸");
+            CPrint.Error("[CrewMover]NavMeshAgent ÄÄÆ÷³ÍÆ®°¡ ºñ¾îÀÖ´Ù. Ä³¸¯ÅÍ ÄÄÆ÷³ÍÆ® È®ÀÎ");
         }
 
         if (_animator == null)
         {
-            CPrint.Error("[CrewMover]animatorê°€ ë¹„ì–´ìˆë‹¤. ì¸ìŠ¤í™í„° í™•ì¸");
+            CPrint.Error("[CrewMover]animator°¡ ºñ¾îÀÖ´Ù. ÀÎ½ºÆåÅÍ È®ÀÎ");
         }
     }
 
@@ -55,20 +55,20 @@ public class CrewMover : MonoBehaviour
             return;
         }
 
-        // ë§¤ í”„ë ˆì„ í˜„ì¬ ì†ë ¥ì„ ê·¸ëŒ€ë¡œ ê°€ì ¸ì™€ì„œ ì• ë‹ˆë©”ì´í„°ê°€ ë°”ë¡œ ì½ì„ ìˆ˜ ìˆê²Œ í•œë‹¤.
+        // ¸Å ÇÁ·¹ÀÓ ÇöÀç ¼Ó·ÂÀ» ±×´ë·Î °¡Á®¿Í¼­ ¾Ö´Ï¸ŞÀÌÅÍ°¡ ¹Ù·Î ÀĞÀ» ¼ö ÀÖ°Ô ÇÑ´Ù.
         _animator.SetFloat(AnimatorKey.Parameter.Speed, _agent.velocity.magnitude);
     }
 
 
     /// <summary>
-    /// ëª©ì ì§€ ë°›ì•„ì„œ ì§€ì •í•  ìˆ˜ ìˆê²Œ í•˜ëŠ” í•¨ìˆ˜
+    /// ¸ñÀûÁö ¹Ş¾Æ¼­ ÁöÁ¤ÇÒ ¼ö ÀÖ°Ô ÇÏ´Â ÇÔ¼ö
     /// </summary>
     /// <param name="destination"></param>
     public void MoveTo(Vector3 destination)
     {
         if(_agent == null || _agent.isOnNavMesh == false)
         {
-            CPrint.Error("[CrewMover] _agent í˜¹ì€ navmeshAgentê°€ ë¹„ì–´ìˆë‹¤.");
+            CPrint.Error("[CrewMover] _agent È¤Àº navmeshAgent°¡ ºñ¾îÀÖ´Ù.");
             return;
         }
 

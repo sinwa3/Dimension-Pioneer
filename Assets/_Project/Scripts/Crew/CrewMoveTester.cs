@@ -1,4 +1,4 @@
-ï»¿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,26 +15,26 @@ public enum ECrewStatus
 
 public class CrewMoveTester : MonoBehaviour
 {
-    #region ì¸ìŠ¤í™í„°
-    [Header("ëŒ€ì› ì¢…ë¥˜")]
+    #region ÀÎ½ºÆåÅÍ
+    [Header("´ë¿ø Á¾·ù")]
     [SerializeField] private ECrewType _crewType;
 
-    [Header("ëŒ€ê¸° í¬ì¸íŠ¸")]
+    [Header("´ë±â Æ÷ÀÎÆ®")]
     [SerializeField] private Transform _originPoint;
 
-    [Header("ì´ë™ í¬ì¸íŠ¸1")]
+    [Header("ÀÌµ¿ Æ÷ÀÎÆ®1")]
     [SerializeField] private Transform _targetPoint1;
 
-    [Header("ì´ë™ í¬ì¸íŠ¸2")]
+    [Header("ÀÌµ¿ Æ÷ÀÎÆ®2")]
     [SerializeField] private Transform _targetPoint2;
 
-    [Header("ë„ì°© í›„ ì‘ì—… ì‹œê°„")]
+    [Header("µµÂø ÈÄ ÀÛ¾÷ ½Ã°£")]
     [SerializeField] private float _workLimitTime = 5f;
 
 
     #endregion
 
-    // ë‚´ë¶€ ë³€ìˆ˜
+    // ³»ºÎ º¯¼ö
     CrewMover _crewMover;
     ECrewStatus _currentStatus = ECrewStatus.Idle;
     private float _workDurationTime = 0f;
@@ -47,7 +47,7 @@ public class CrewMoveTester : MonoBehaviour
 
         if( _crewMover == null )
         {
-            CPrint.Error("[CrewMoveTester] CrewMoverê°€ ë¹„ì–´ìˆë‹¤. ì¸ìŠ¤í™í„° í™•ì¸");
+            CPrint.Error("[CrewMoveTester] CrewMover°¡ ºñ¾îÀÖ´Ù. ÀÎ½ºÆåÅÍ È®ÀÎ");
             return;
         }
     }
@@ -56,19 +56,19 @@ public class CrewMoveTester : MonoBehaviour
     {
         if(_originPoint == null)
         {
-            CPrint.Error("[CrewMoveTester] originPointê°€ ë¹„ì–´ìˆë‹¤. ì¸ìŠ¤í™í„° í™•ì¸");
+            CPrint.Error("[CrewMoveTester] originPoint°¡ ºñ¾îÀÖ´Ù. ÀÎ½ºÆåÅÍ È®ÀÎ");
             return;
         }
 
         if(_targetPoint1 == null)
         {
-            CPrint.Error("[CrewMoveTester] targetPoint1ì´ ë¹„ì–´ìˆë‹¤. ì¸ìŠ¤í™í„° í™•ì¸");
+            CPrint.Error("[CrewMoveTester] targetPoint1ÀÌ ºñ¾îÀÖ´Ù. ÀÎ½ºÆåÅÍ È®ÀÎ");
             return;
         }
 
         if(_targetPoint2 == null)
         {
-            CPrint.Error("[CrewMoveTester] targetPoint2ê°€ ë¹„ì–´ìˆë‹¤. ì¸ìŠ¤í™í„° í™•ì¸");
+            CPrint.Error("[CrewMoveTester] targetPoint2°¡ ºñ¾îÀÖ´Ù. ÀÎ½ºÆåÅÍ È®ÀÎ");
             return;
         }
     }
@@ -99,7 +99,7 @@ public class CrewMoveTester : MonoBehaviour
     }
 
     /// <summary>
-    /// í…ŒìŠ¤íŠ¸ìš© ë²„íŠ¼ ëˆ„ë¥´ë©´ ëŒ€ì›ì´ ì •í•´ì§„ í¬ì¸íŠ¸ë¡œ íƒì‚¬í•˜ëŸ¬ ì´ë™ ì‹œì‘
+    /// Å×½ºÆ®¿ë ¹öÆ° ´©¸£¸é ´ë¿øÀÌ Á¤ÇØÁø Æ÷ÀÎÆ®·Î Å½»çÇÏ·¯ ÀÌµ¿ ½ÃÀÛ
     /// </summary>
     public void OnClickMember1MoveButton()
     {

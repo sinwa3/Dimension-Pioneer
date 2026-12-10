@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 65d47fbf8c37a424b9b84e9178fca1be
+guid: 5dde93d4f870d6544ba2c36c55a0a9ad
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
@@ -33,11 +33,11 @@ ModelImporter:
     extraUserProperties: []
     clipAnimations:
     - serializedVersion: 16
-      name: Gathering2
-      takeName: Take 001
-      internalID: 1827226128182048838
+      name: gathering2
+      takeName: SmartRigArmature|SmartRigArmature|retarget_clip|BaseLayer
+      internalID: -1192818212552246760
       firstFrame: 0
-      lastFrame: 135
+      lastFrame: 119
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
