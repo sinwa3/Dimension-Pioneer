@@ -27,6 +27,8 @@ public abstract class SoundKey
             Confirm,
             Cancel,
             PopupOpen,
+            CreditGet,
+            Gathering_Stone,
         }
         
         #endregion ===== 사운드 =====

@@ -7,6 +7,7 @@ public class TableManager
 
     public CommanderMovementTable CommanderMovement { get; } = new();
     public NodeTable Node { get; } = new();
+    public ExplorationTable Exploration { get; } = new();
     public ZoneTable Zone { get; } = new();
 
     #endregion ===== 테이블 =====
@@ -16,6 +17,7 @@ public class TableManager
     {
         CommanderMovement.Load();
         Node.Load();
+        Exploration.Load();
         Zone.Load();
     }
 }
