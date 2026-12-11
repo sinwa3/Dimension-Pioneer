@@ -31,7 +31,7 @@ public sealed class CommanderUpgradePopup : BasePopup
 
     public override void OnInputKey()
     {
-        if (Managers.Input.KeyDown_Esc)
+        if (Managers.Input.TryUseEsc())
         {
             RequestClose();
         }
