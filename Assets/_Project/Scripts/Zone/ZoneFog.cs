@@ -170,10 +170,15 @@ public sealed class ZoneFog : MonoBehaviour
         SetAmbientParticles(!isOpened);
 
         // 개방할 때는 남은 안개가 얼마든 _clearDuration 동안 다 걷힌다
-        _fadeSpeed = isClearing ? _opacity / _clearDuration : 1f / _fadeDuration;
+        // 걷히는 중에 탐사 쪽 알림이 또 와도 속도를 바꾸지 않는다
         if (isClearing)
         {
+            _fadeSpeed = _opacity / _clearDuration;
             PlayClearEffect();
+        }
+        else if (!isOpened)
+        {
+            _fadeSpeed = 1f / _fadeDuration;
         }
 
         if (isInstant)
