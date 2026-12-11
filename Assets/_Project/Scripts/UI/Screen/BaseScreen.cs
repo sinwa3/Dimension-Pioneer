@@ -34,7 +34,7 @@ public abstract class BaseScreen : BaseUI
     /// <summary> Screen에서 처리할 입력을 확인한다. </summary>
     public virtual void OnInputKey()
     {
-        if (!Managers.Input.KeyDown_Esc)
+        if (!Managers.Input.TryUseEsc())
         {
             return;
         }
