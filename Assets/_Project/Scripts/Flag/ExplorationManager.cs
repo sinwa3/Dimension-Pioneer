@@ -3,69 +3,65 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary> KMJ: ÀüÃ¼ ±¸¿ª Å½»çµµ, ÆÄ°ß »óÅÂ, ¾È°³ »óÅÂ µ¿±âÈ­ ¹× ±ê¹ß Å¬¸¯ ¼±ÅÃÀ» ÃÑ°ıÇÏ´Â ¸Å´ÏÀú </summary>
-public class ExplorationManager : MonoBehaviour
+/// <summary> KMJ: ì „ì²´ êµ¬ì—­ íƒì‚¬ë„, íŒŒê²¬ ìƒíƒœ, ì•ˆê°œ ìƒíƒœ ë™ê¸°í™” ë° ê¹ƒë°œ í´ë¦­ ì„ íƒì„ ì´ê´„í•˜ëŠ” ë§¤ë‹ˆì € </summary>
+public class ExplorationManager 
 {
-    #region ==== ½Ì±ÛÅæ ¹× ÀÌº¥Æ® ====
-    public static ExplorationManager Instance { get; private set; }
-
-    /// <summary> KMJ: (zoneId, progress, fogState) º¯°æ ½Ã ¹ßÇà </summary>
+    #region ==== ì´ë²¤íŠ¸ ====
+    /// <summary> KMJ: (zoneId, progress, fogState) ë³€ê²½ ì‹œ ë°œí–‰ </summary>
     public event Action<int, float, FogState> OnExplorationUpdated;
 
-    /// <summary> KMJ: ±¸¿ª °³¹æ Á¶°Ç º¯°æ(»õ ±ê¹ß È°¼ºÈ­) ½Ã ¹ßÇà </summary>
+    /// <summary> KMJ: êµ¬ì—­ ê°œë°© ì¡°ê±´ ë³€ê²½(ìƒˆ ê¹ƒë°œ í™œì„±í™”) ì‹œ ë°œí–‰ </summary>
     public event Action OnFlagConditionChanged;
 
-    /// <summary> KMJ: Å½»ç¿ø ±ÍÈ¯ ½Ã Àü¸®Ç° Á¤»ê(EXP-05) ¿¬µ¿À» À§ÇÑ ÀÌº¥Æ® </summary>
+    /// <summary> KMJ: íƒì‚¬ì› ê·€í™˜ ì‹œ ì „ë¦¬í’ˆ ì •ì‚° ì—°ë™ì„ ìœ„í•œ ì´ë²¤íŠ¸ </summary>
     public event Action<int, int> OnExplorerMissionCompleted;
     #endregion
 
-    #region ===== ÇÊµå =====
+    #region ===== í•„ë“œ =====
     private readonly Dictionary<int, ZoneExplorationState> _zoneStates = new();
     private readonly Dictionary<int, List<ExplorerMissionInfo>> _activeMissions = new();
-    private readonly HashSet<int> _openedZones = new() { 1 }; // 1±¸¿ªÀº ±âº» °³¹æ
     private ExplorationFlag _selectedFlag;
+    private bool _isInitialized;
     #endregion
 
-    #region ===== À¯´ÏÆ¼ »ı¸íÁÖ±â =====
-    private void Awake()
+    #region ===== í”„ë ˆì„ì›Œí¬ ìƒëª…ì£¼ê¸° (Managersì—ì„œ í˜¸ì¶œ) =====
+    public void Init()
     {
-        if (Instance != null && Instance != this)
+        if (_isInitialized)
         {
-            Destroy(gameObject);
             return;
         }
 
-        Instance = this;
+        _isInitialized = true;
         InitializeStates();
-    }
-
-    private void Update()
-    {
-        UpdateActiveMissions(Time.deltaTime);
-        HandleFlagWorldClick();
-    }
-
-    private void OnEnable()
-    {
         SubscribeEvents();
     }
 
-    private void OnDisable()
+    public void OnUpdate(float deltaTime)
     {
-        UnsubscribeEvents();
+        if (!_isInitialized)
+        {
+            return;
+        }
+
+        UpdateActiveMissions(deltaTime);
+        HandleFlagWorldClick();
+
+        HandleEditorTestInput();
     }
 
-    private void OnDestroy()
+    public void Clear()
     {
-        if (Instance == this)
-        {
-            Instance = null;
-        }
+        UnsubscribeEvents();
+        _zoneStates.Clear();
+        _activeMissions.Clear();
+        _selectedFlag = null;
+        _isInitialized = false;
     }
     #endregion
 
-    #region ===== ÃÊ±âÈ­ ¹× ÀÌº¥Æ® ±¸µ¶ =====
-    /// <summary> KMJ: CSV Å×ÀÌºí ±âÁØÀ¸·Î ±¸¿ªº° ÃÊ±â Å½»ç »óÅÂ ±¸¼º </summary>
+    #region ===== ì´ˆê¸°í™” ë° ì´ë²¤íŠ¸ êµ¬ë… =====
+    /// <summary> KMJ: CSV í…Œì´ë¸” ê¸°ì¤€ìœ¼ë¡œ êµ¬ì—­ë³„ ì´ˆê¸° íƒì‚¬ ìƒíƒœ êµ¬ì„± </summary>
     private void InitializeStates()
     {
         _zoneStates.Clear();
@@ -73,18 +69,19 @@ public class ExplorationManager : MonoBehaviour
 
         if (Managers.Table == null || Managers.Table.Exploration == null)
         {
-            CPrint.Error("[ExplorationManager] ExplorationTableÀÌ ·ÎµåµÇÁö ¾Ê¾Ò½À´Ï´Ù.");
+            CPrint.Error("[ExplorationManager] ExplorationTableì´ ë¡œë“œë˜ì§€ ì•Šì•˜ìŠµë‹ˆë‹¤.");
             return;
         }
 
         foreach (ExplorationData row in Managers.Table.Exploration.Map.Values)
         {
+            bool isOpened = IsZoneOpened(row.ZoneId);
             ZoneExplorationState state = new()
             {
                 ZoneId = row.ZoneId,
-                Progress = 0f,
-                IsOpened = _openedZones.Contains(row.ZoneId),
-                CurrentFogState = _openedZones.Contains(row.ZoneId) ? FogState.Cleared : FogState.Locked
+                Progress = isOpened ? 1f : 0f,
+                IsOpened = isOpened,
+                CurrentFogState = isOpened ? FogState.Cleared : FogState.Locked
             };
 
             _zoneStates[row.ZoneId] = state;
@@ -94,18 +91,39 @@ public class ExplorationManager : MonoBehaviour
 
     private void SubscribeEvents()
     {
+        if (Managers.Zone != null)
+        {
+            Managers.Zone.OnZoneOpened += HandleZoneOpened;
+            Managers.Zone.OnStateLoaded += HandleZoneStateLoaded;
+        }
     }
 
     private void UnsubscribeEvents()
     {
         if (Managers.Event != null)
         {
+            if (Managers.Zone != null)
+            {
+                Managers.Zone.OnZoneOpened -= HandleZoneOpened;
+                Managers.Zone.OnStateLoaded -= HandleZoneStateLoaded;
+            }
         }
+    }
+
+    private void HandleZoneOpened(int zoneId)
+    {
+        SetZoneOpened(zoneId);
+    }
+
+    private void HandleZoneStateLoaded()
+    {
+        SyncAllZoneStates();
+        OnFlagConditionChanged?.Invoke();
     }
     #endregion
 
-    #region ===== ±ê¹ß ¸¶¿ì½º Å¬¸¯ ¶ó¿ìÆÃ =====
-    /// <summary> KMJ: ¿ùµå ÂªÀº Å¬¸¯ÀÌ ¹ß»ıÇÑ ÇÁ·¹ÀÓ¿¡¸¸ 1È¸ ·¹ÀÌÄ³½ºÆ®ÇÏ¿© ±ê¹ß UI ¿­±â/´İ±â Á¦¾î </summary>
+    #region ===== ê¹ƒë°œ ë§ˆìš°ìŠ¤ í´ë¦­ ë¼ìš°íŒ… =====
+    /// <summary> KMJ: ì›”ë“œ ì§§ì€ í´ë¦­ì´ ë°œìƒí•œ í”„ë ˆì„ì—ë§Œ 1íšŒ ë ˆì´ìºìŠ¤íŠ¸í•˜ì—¬ ê¹ƒë°œ UI ì—´ê¸°/ë‹«ê¸° ì œì–´ </summary>
     private void HandleFlagWorldClick()
     {
         if (Managers.Input == null || !Managers.Input.WorldClick)
@@ -142,7 +160,7 @@ public class ExplorationManager : MonoBehaviour
         }
     }
 
-    /// <summary> KMJ: ÆË¾÷ ´İ±â ¹öÆ°ÀÌ³ª ESC Å°·Î ´İÇûÀ» ¶§ ¼±ÅÃ ÂüÁ¶ Á¤¸® </summary>
+    /// <summary> KMJ: íŒì—… ë‹«ê¸° ë²„íŠ¼ì´ë‚˜ ESC í‚¤ë¡œ ë‹«í˜”ì„ ë•Œ ì„ íƒ ì°¸ì¡° ì •ë¦¬ </summary>
     public void ClearSelectedFlag(ExplorationFlag flag)
     {
         if (_selectedFlag == flag)
@@ -152,19 +170,19 @@ public class ExplorationManager : MonoBehaviour
     }
     #endregion
 
-    #region ===== Å½»ç ÁøÇà ¹× C ÆÄÆ® ¿¬µ¿ API =====
-    /// <summary> KMJ: C ÆÄÆ®(Å½»ç¿ø AI)¿¡¼­ Å½»ç¿ø ÆÄ°ß ½ÃÀÛ ½Ã È£Ãâ </summary>
+    #region ===== íƒì‚¬ ì§„í–‰ ë° C íŒŒíŠ¸ ì—°ë™ API =====
+    /// <summary> KMJ: C íŒŒíŠ¸(íƒì‚¬ì› AI)ì—ì„œ íƒì‚¬ì› íŒŒê²¬ ì‹œì‘ ì‹œ í˜¸ì¶œ </summary>
     public bool AssignExplorer(int zoneId, int explorerId, float durationMultiplier = 1f)
     {
         if (!_zoneStates.ContainsKey(zoneId))
         {
-            CPrint.Warning($"[ExplorationManager] Á¸ÀçÇÏÁö ¾Ê´Â ±¸¿ª IDÀÔ´Ï´Ù: {zoneId}");
+            CPrint.Warning($"[ExplorationManager] ì¡´ì¬í•˜ì§€ ì•ŠëŠ” êµ¬ì—­ IDì…ë‹ˆë‹¤: {zoneId}");
             return false;
         }
 
         if (!IsZoneFlagAccessible(zoneId))
         {
-            CPrint.Warning($"[ExplorationManager] ¾ÆÁ÷ Á¢±ÙÇÒ ¼ö ¾ø´Â ±¸¿ªÀÔ´Ï´Ù: {zoneId}");
+            CPrint.Warning($"[ExplorationManager] ì•„ì§ ì ‘ê·¼í•  ìˆ˜ ì—†ëŠ” êµ¬ì—­ì…ë‹ˆë‹¤: {zoneId}");
             return false;
         }
 
@@ -183,11 +201,11 @@ public class ExplorationManager : MonoBehaviour
         };
 
         _activeMissions[zoneId].Add(mission);
-        CPrint.Log($"[ExplorationManager] {zoneId}±¸¿ª Å½»ç¿ø({explorerId}) ÆÄ°ß ½ÃÀÛ. ¼Ò¿ä½Ã°£: {finalDuration}ÃÊ");
+        CPrint.Log($"[ExplorationManager] {zoneId}êµ¬ì—­ íƒì‚¬ì›({explorerId}) íŒŒê²¬ ì‹œì‘. ì†Œìš”ì‹œê°„: {finalDuration}ì´ˆ");
         return true;
     }
 
-    /// <summary> KMJ: C ÆÄÆ®(Å½»ç¿ø AI)¿¡¼­ ±ÍÈ¯ ¿Ï·á ½Ã Á÷Á¢ È£ÃâÇÏ°Å³ª Å¸ÀÌ¸Ó ¸¸·á ½Ã Ã³¸® </summary>
+    /// <summary> KMJ: C íŒŒíŠ¸(íƒì‚¬ì› AI)ì—ì„œ ê·€í™˜ ì™„ë£Œ ì‹œ ì§ì ‘ í˜¸ì¶œí•˜ê±°ë‚˜ íƒ€ì´ë¨¸ ë§Œë£Œ ì‹œ ì²˜ë¦¬ </summary>
     public void OnExplorerReturned(int zoneId, int explorerId)
     {
         if (_activeMissions.TryGetValue(zoneId, out List<ExplorerMissionInfo> list))
@@ -208,7 +226,7 @@ public class ExplorationManager : MonoBehaviour
         }
 
         OnExplorerMissionCompleted?.Invoke(zoneId, explorerId);
-        CPrint.Log($"[ExplorationManager] {zoneId}±¸¿ª Å½»ç¿ø({explorerId}) ±ÍÈ¯ ¿Ï·á. ÇöÀç Å½»çµµ: {GetProgress(zoneId):P0}");
+        CPrint.Log($"[ExplorationManager] {zoneId}êµ¬ì—­ íƒì‚¬ì›({explorerId}) ê·€í™˜ ì™„ë£Œ. í˜„ì¬ íƒì‚¬ë„: {GetProgress(zoneId):P0}");
     }
 
     private void UpdateActiveMissions(float deltaTime)
@@ -231,7 +249,7 @@ public class ExplorationManager : MonoBehaviour
         }
     }
 
-    /// <summary> KMJ: Å½»çµµ °¡»ê (ÃßÈÄ »ç·É°ü Å½»ç, Áöµµ Á¶°¢, Ä¡Æ® µî¿¡¼­ È£Ãâ) </summary>
+    /// <summary> KMJ: íƒì‚¬ë„ ê°€ì‚° (ì¶”í›„ ì‚¬ë ¹ê´€ íƒì‚¬, ì§€ë„ ì¡°ê°, ì¹˜íŠ¸ ë“±ì—ì„œ í˜¸ì¶œ) </summary>
     public void AddProgress(int zoneId, float deltaProgress)
     {
         if (!_zoneStates.TryGetValue(zoneId, out ZoneExplorationState state))
@@ -248,7 +266,7 @@ public class ExplorationManager : MonoBehaviour
         SetProgress(zoneId, nextProgress);
     }
 
-    /// <summary> KMJ: Å½»çµµ Á÷Á¢ ¼³Á¤ (ÀúÀå/ºÒ·¯¿À±â ¹× ¿ÀÇÁ¶óÀÎ Á¤»ê µ¿±âÈ­¿ë) </summary>
+    /// <summary> KMJ: íƒì‚¬ë„ ì§ì ‘ ì„¤ì • (ì €ì¥/ë¶ˆëŸ¬ì˜¤ê¸° ë° ì˜¤í”„ë¼ì¸ ì •ì‚° ë™ê¸°í™”ìš©) </summary>
     public void SetProgress(int zoneId, float progress, bool isOpened = false)
     {
         if (!_zoneStates.TryGetValue(zoneId, out ZoneExplorationState state))
@@ -256,24 +274,37 @@ public class ExplorationManager : MonoBehaviour
             return;
         }
 
-        state.Progress = Mathf.Clamp01(progress);
-        if (isOpened)
-        {
-            state.IsOpened = true;
-            _openedZones.Add(zoneId);
-        }
-
+        bool opened = isOpened || IsZoneOpened(zoneId);
+        state.Progress = opened ? 1f : Mathf.Clamp01(progress);
+        state.IsOpened = opened;
         state.CurrentFogState = EvaluateFogState(state.Progress, state.IsOpened);
+
         RaiseExplorationUpdated(zoneId, state.Progress, state.CurrentFogState);
     }
     #endregion
 
-    #region ===== E ÆÄÆ®(±¸¿ª °³¹æ) ¹× Á¶°Ç ÆÇÁ¤ API =====
-    /// <summary> KMJ: E ÆÄÆ® Á¶¸íÅ¾ ±¸¿ª °³¹æ ¿Ï·á ½Ã È£Ãâ </summary>
+    #region ===== E íŒŒíŠ¸(êµ¬ì—­ ê°œë°©) ë° ì¡°ê±´ íŒì • API =====
+    /// <summary> KMJ: ZoneManagerì˜ êµ¬ì—­ ê°œë°© ìƒíƒœì™€ ì „ì²´ íƒì‚¬ ìƒíƒœë¥¼ ì¼ê´„ ë™ê¸°í™” </summary>
+    public void SyncAllZoneStates()
+    {
+        foreach (var kvp in _zoneStates)
+        {
+            int zoneId = kvp.Key;
+            ZoneExplorationState state = kvp.Value;
+
+            if (IsZoneOpened(zoneId))
+            {
+                state.Progress = 1f;
+                state.IsOpened = true;
+                state.CurrentFogState = FogState.Cleared;
+                RaiseExplorationUpdated(zoneId, state.Progress, state.CurrentFogState);
+            }
+        }
+    }
+
+    /// <summary> KMJ: E íŒŒíŠ¸ ì¡°ëª…íƒ‘ êµ¬ì—­ ê°œë°© ì™„ë£Œ ì‹œ í˜¸ì¶œ </summary>
     public void SetZoneOpened(int zoneId)
     {
-        _openedZones.Add(zoneId);
-
         if (_zoneStates.TryGetValue(zoneId, out ZoneExplorationState state))
         {
             state.Progress = 1f;
@@ -283,30 +314,19 @@ public class ExplorationManager : MonoBehaviour
         }
 
         OnFlagConditionChanged?.Invoke();
-        CPrint.Log($"[ExplorationManager] {zoneId}±¸¿ª °³¹æ ¿Ï·á ¹× ¾È°³ Á¦°Å ½ÅÈ£ Ã³¸®.");
+        CPrint.Log($"[ExplorationManager] {zoneId}êµ¬ì—­ ê°œë°© ì™„ë£Œ ë° ì•ˆê°œ ì œê±° ì‹ í˜¸ ì²˜ë¦¬.");
     }
 
-    /// <summary> KMJ: ¿­¸° ±¸¿ª°ú ¸Â´ê¾Æ ±ê¹ßÀÌ ³ëÃâµÇ¾î¾ß ÇÏ´Â ±¸¿ªÀÎÁö ÆÇÁ¤ </summary>
+    /// <summary> KMJ: ZoneManager ê¸°ì¤€ìœ¼ë¡œ êµ¬ì—­ì´ ì´ë¯¸ ê°œë°©ë˜ì—ˆëŠ”ì§€ ì¡°íšŒ </summary>
+    public bool IsZoneOpened(int zoneId)
+    {
+        return Managers.Zone != null && Managers.Zone.IsOpened(zoneId);
+    }
+
+    /// <summary> KMJ: ì—´ë¦° êµ¬ì—­ê³¼ ë§ë‹¿ì•„ ê¹ƒë°œì´ ë…¸ì¶œë˜ì–´ì•¼ í•˜ëŠ” êµ¬ì—­ì¸ì§€ íŒì • </summary>
     public bool IsFlagVisible(int zoneId)
     {
-        if (_openedZones.Contains(zoneId))
-        {
-            return false;
-        }
-
-        ExplorationData data = GetExplorationData(zoneId);
-        if (data == null)
-        {
-            return false;
-        }
-
-        // 6±¸¿ª(½ÉÀåºÎ)Àº 4±¸¿ª°ú 5±¸¿ªÀÌ ¸ğµÎ ¿­·Á¾ß ÁøÀÔ °¡´É
-        if (zoneId == 6)
-        {
-            return _openedZones.Contains(4) && _openedZones.Contains(5);
-        }
-
-        return _openedZones.Contains(data.RequiredOpenedZoneId);
+        return Managers.Zone != null && Managers.Zone.CanExplore(zoneId);
     }
 
     public bool IsZoneFlagAccessible(int zoneId)
@@ -335,7 +355,7 @@ public class ExplorationManager : MonoBehaviour
     }
     #endregion
 
-    #region ===== Á¶È¸¿ë ÇÁ·ÎÆÛÆ¼ ¹× ÇïÆÛ =====
+    #region ===== ì¡°íšŒìš© í”„ë¡œí¼í‹° ë° í—¬í¼ =====
     public float GetProgress(int zoneId)
     {
         return _zoneStates.TryGetValue(zoneId, out ZoneExplorationState state) ? state.Progress : 0f;
@@ -380,17 +400,86 @@ public class ExplorationManager : MonoBehaviour
     }
     #endregion
 
-    #region ===== ÀÎ½ºÆåÅÍ ´Üµ¶ Å×½ºÆ®¿ë ContextMenu =====
-    [ContextMenu("Test: 2±¸¿ª Å½»çµµ +10%")]
-    private void TestAddProgressZone2()
+    #region ===== í…ŒìŠ¤íŠ¸ìš© ë‹¨ì¶•í‚¤ ë° ContextMenu =====
+    private void HandleEditorTestInput()
     {
-        AddProgress(2, 0.1f);
+        if (Input.GetKeyDown(KeyCode.F1))
+        {
+            AddProgress(2, 0.2f);
+            CPrint.Log($"[Test F1] 2êµ¬ì—­ íƒì‚¬ë„: {GetProgress(2):P0} / ìƒíƒœ: {GetFogState(2)}");
+        }
+        else if (Input.GetKeyDown(KeyCode.F2))
+        {
+            TestOpenZone2();
+            CPrint.Log("[Test F2] 2êµ¬ì—­ ê°•ì œ ê°œë°© ì™„ë£Œ");
+        }
+        else if (Input.GetKeyDown(KeyCode.F3))
+        {
+            AddProgress(3, 0.2f);
+            CPrint.Log($"[Test F3] 3êµ¬ì—­ íƒì‚¬ë„: {GetProgress(3):P0} / ìƒíƒœ: {GetFogState(3)}");
+        }
+
+        if (Input.GetKeyDown(KeyCode.F4))
+        {
+            ResetExplorationForTest();
+        }
+        else if (Input.GetKeyDown(KeyCode.F5))
+        {
+            int dummyId = GetAssignedExplorerCount(2) + 1;
+            AssignExplorer(2, dummyId);
+        }
     }
 
-    [ContextMenu("Test: 2±¸¿ª °­Á¦ °³¹æ")]
+    [ContextMenu("Test: 2êµ¬ì—­ íƒì‚¬ë„ +20%")]
+    private void TestAddProgressZone2()
+    {
+        AddProgress(2, 0.2f);
+    }
+
+    [ContextMenu("Test: 2êµ¬ì—­ ê°•ì œ ê°œë°©")]
     private void TestOpenZone2()
     {
-        SetZoneOpened(2);
+        if (Managers.Zone != null)
+        {
+            ZoneSaveData testSave = new()
+            {
+                OpenedZoneIds = new List<int> { 1, 2 }
+            };
+            Managers.Zone.Import(testSave);
+        }
+        else
+        {
+            SetZoneOpened(2);
+        }
+    }
+
+    /// <summary> KMJ: ì—ë””í„° í…ŒìŠ¤íŠ¸ìš© íƒì‚¬/êµ¬ì—­ ê°œë°© ìƒíƒœ ì´ˆê¸°í™” (1êµ¬ì—­ë§Œ ê°œë°© ìƒíƒœë¡œ ë³µêµ¬) </summary>
+    [ContextMenu("Test: íƒì‚¬ ë° êµ¬ì—­ ìƒíƒœ ì´ˆê¸°í™” (F4)")]
+    private void ResetExplorationForTest()
+    {
+        // 1. ZoneManager ê°œë°© ëª©ë¡ì„ 1êµ¬ì—­ë§Œ ì—´ë¦° ì´ˆê¸° ìƒíƒœë¡œ ë®ì–´ì“°ê¸°
+        if (Managers.Zone != null)
+        {
+            ZoneSaveData resetSave = new()
+            {
+                OpenedZoneIds = new List<int> { 1 }
+            };
+            Managers.Zone.Import(resetSave);
+        }
+
+        // 2. _zoneStates ë° íŒŒê²¬ ë¯¸ì…˜ ëª©ë¡ì„ ì´ˆê¸° í…Œì´ë¸” ìƒíƒœ(1êµ¬ì—­ë§Œ ê°œë°©, ë‚˜ë¨¸ì§€ 0% ë° Locked)ë¡œ ì¬êµ¬ì„±
+        InitializeStates();
+
+        // 3. ëª¨ë“  êµ¬ì—­ì˜ UI ë° ì•ˆê°œ ìƒíƒœ ê°±ì‹  ì´ë²¤íŠ¸ ë°œí–‰
+        foreach (var kvp in _zoneStates)
+        {
+            RaiseExplorationUpdated(kvp.Key, kvp.Value.Progress, kvp.Value.CurrentFogState);
+        }
+
+        // 4. ëª¨ë“  íƒì‚¬ ê¹ƒë°œ í™œì„±/ë¹„í™œì„± ìƒíƒœ ì¦‰ì‹œ ì¬ê³„ì‚°
+        OnFlagConditionChanged?.Invoke();
+
+        CPrint.Log("[Test F4] íƒì‚¬ ë° êµ¬ì—­ ìƒíƒœ ì´ˆê¸°í™” ì™„ë£Œ (1êµ¬ì—­ë§Œ ê°œë°© -> 2ë²ˆ ê¹ƒë°œ í™œì„±í™”)");
     }
     #endregion
 }

@@ -5,22 +5,38 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary> KMJ: Å½»ç ±ê¹ß Å¬¸¯ ½Ã Ç¥½ÃµÇ´Â UI-05 Á¶ÀÛ/Á¤º¸ ÆË¾÷ </summary>
+/// <summary> KMJ: íƒì‚¬ ê¹ƒë°œ í´ë¦­ ì‹œ í‘œì‹œë˜ëŠ” UI-05 ì¡°ì‘/ì •ë³´ íŒì—… </summary>
 public class UI_ExplorationFlagPopup : MonoBehaviour
 {
-    #region ===== ÇÊµå =====
+    private class ExplorerSlotUI
+    {
+        public GameObject Root;
+        public Image GaugeFill;
+        public TextMeshProUGUI TimeText;
+    }
+
+    #region ===== ì„¤ì • =====
+    [Header("í™”ë©´ ì˜¤í”„ì…‹ ì„¤ì •")]
+    [SerializeField] private Vector3 _worldOffset = new(0f, 1.5f, 0f);
+    [SerializeField] private Vector2 _screenOffset = new(140f, 60f);
+    [SerializeField] private int _maxSlotCount = 3;
+    #endregion
+
+    #region ===== í•„ë“œ =====
+    private RectTransform _popupRect;
     private TextMeshProUGUI _zoneNameText;
     private TextMeshProUGUI _progressText;
     private TextMeshProUGUI _explorerCountText;
-    private TextMeshProUGUI _remainingTimeListText;
+    private Image _progressFillImage;
     private Button _closeButton;
+
+    private readonly List<ExplorerSlotUI> _explorerSlots = new();
 
     private ExplorationFlag _ownerFlag;
     private int _targetZoneId;
-    private readonly StringBuilder _sb = new();
     #endregion
 
-    #region ===== À¯´ÏÆ¼ »ı¸íÁÖ±â =====
+    #region ===== ìœ ë‹ˆí‹° ìƒëª…ì£¼ê¸° =====
     private void Awake()
     {
         BindUIElements();
@@ -47,24 +63,58 @@ public class UI_ExplorationFlagPopup : MonoBehaviour
 
         RefreshDynamicTimers();
     }
+
+    private void LateUpdate()
+    {
+        UpdateScreenPosition();
+    }
     #endregion
 
-    #region ===== ÃÊ±âÈ­ ¹× ÀÌº¥Æ® =====
+    #region ===== ì´ˆê¸°í™” ë° ì´ë²¤íŠ¸ =====
     private void BindUIElements()
     {
+        _popupRect = gameObject.FindChild<RectTransform>("PopupRoot", recursive: true);
+
         _zoneNameText = gameObject.FindChild<TextMeshProUGUI>("ZoneNameText", recursive: true);
         _progressText = gameObject.FindChild<TextMeshProUGUI>("ProgressText", recursive: true);
         _explorerCountText = gameObject.FindChild<TextMeshProUGUI>("ExplorerCountText", recursive: true);
-        _remainingTimeListText = gameObject.FindChild<TextMeshProUGUI>("RemainingTimeListText", recursive: true);
+        _progressFillImage = gameObject.FindChild<Image>("ProgressFillImage", recursive: true);
         _closeButton = gameObject.FindChild<Button>("CloseButton", recursive: true);
 
         if (_closeButton != null)
         {
             _closeButton.onClick.AddListener(HandleCloseClicked);
         }
+
+        BindExplorerSlots();
     }
 
-    /// <summary> KMJ: ¹öÆ° ¿Ü ¹è°æ/ÅØ½ºÆ®ÀÇ Raycast TargetÀ» ²¨¼­ ´Ù¸¥ °÷ Å¬¸¯ ½Ã ¿ùµå ÀÔ·ÂÀÌ Á¤»ó ÀÛµ¿ÇÏµµ·Ï º¸Àå </summary>
+    /// <summary> KMJ: ExplorerSlot_0 ~ N ìì‹ ì˜¤ë¸Œì íŠ¸ì˜ ì›í˜• ê²Œì´ì§€ ë° ë‚¨ì€ ì‹œê°„ í…ìŠ¤íŠ¸ ë°”ì¸ë”© </summary>
+    private void BindExplorerSlots()
+    {
+        _explorerSlots.Clear();
+
+        for (int i = 0; i < _maxSlotCount; i++)
+        {
+            Transform slotTr = gameObject.FindChild<Transform>($"ExplorerSlot_{i}", recursive: true);
+            if (slotTr == null)
+            {
+                break;
+            }
+
+            ExplorerSlotUI slot = new()
+            {
+                Root = slotTr.gameObject,
+                GaugeFill = slotTr.gameObject.FindChild<Image>("GaugeFill", recursive: true),
+                TimeText = slotTr.gameObject.FindChild<TextMeshProUGUI>("TimeText", recursive: true)
+            };
+
+            slot.Root.SetActive(false);
+            _explorerSlots.Add(slot);
+        }
+    }
+
+    /// <summary> KMJ: ë²„íŠ¼ ì™¸ ë°°ê²½/í…ìŠ¤íŠ¸ì˜ Raycast Targetì„ êº¼ì„œ ë‹¤ë¥¸ ê³³ í´ë¦­ ì‹œ ì›”ë“œ ì…ë ¥ì´ ì •ìƒ ì‘ë™í•˜ë„ë¡ ë³´ì¥ </summary>
     private void DisableNonInteractiveRaycasts()
     {
         Graphic[] graphics = GetComponentsInChildren<Graphic>(includeInactive: true);
@@ -82,17 +132,17 @@ public class UI_ExplorationFlagPopup : MonoBehaviour
 
     private void SubscribeEvents()
     {
-        if (ExplorationManager.Instance != null)
+        if (Managers.Exploration != null)
         {
-            ExplorationManager.Instance.OnExplorationUpdated += HandleExplorationUpdated;
+            Managers.Exploration.OnExplorationUpdated += HandleExplorationUpdated;
         }
     }
 
     private void UnsubscribeEvents()
     {
-        if (ExplorationManager.Instance != null)
+        if (Managers.Exploration != null)
         {
-            ExplorationManager.Instance.OnExplorationUpdated -= HandleExplorationUpdated;
+            Managers.Exploration.OnExplorationUpdated -= HandleExplorationUpdated;
         }
     }
 
@@ -117,33 +167,78 @@ public class UI_ExplorationFlagPopup : MonoBehaviour
     }
     #endregion
 
-    #region ===== µ¥ÀÌÅÍ ¹ÙÀÎµù ¹× UI °»½Å =====
-    /// <summary> KMJ: Å¬¸¯µÈ Å½»ç ±ê¹ßÀ» ¿¬°áÇÏ°í UI °»½Å </summary>
+    #region ===== ë°ì´í„° ë°”ì¸ë”© ë° UI ê°±ì‹  =====
+    /// <summary> KMJ: í´ë¦­ëœ íƒì‚¬ ê¹ƒë°œì„ ì—°ê²°í•˜ê³  UI ê°±ì‹  </summary>
     public void Bind(ExplorationFlag flag)
     {
         _ownerFlag = flag;
         _targetZoneId = flag != null ? flag.ZoneId : 2;
         RefreshAll();
+        UpdateScreenPosition();
     }
 
-    private void RefreshAll()
+    /// <summary> KMJ: ê¹ƒë°œì˜ 3D ì›”ë“œ ì¢Œí‘œë¥¼ Screen ì¢Œí‘œë¡œ ë³€í™˜í•´ PopupRoot ìœ„ì¹˜ ë™ê¸°í™” </summary>
+    private void UpdateScreenPosition()
     {
-        if (ExplorationManager.Instance == null)
+        if (_ownerFlag == null || Camera.main == null || _popupRect == null)
         {
             return;
         }
 
-        ExplorationData data = ExplorationManager.Instance.GetExplorationData(_targetZoneId);
-        if (_zoneNameText != null)
+        Vector3 targetWorldPos = _ownerFlag.transform.position + _worldOffset;
+        Vector3 screenPos = Camera.main.WorldToScreenPoint(_ownerFlag.transform.position);
+
+        // ì¹´ë©”ë¼ ë’¤ìª½ì— ìˆì„ ê²½ìš° ìˆ¨ê¹€ ì²˜ë¦¬
+        if (screenPos.z < 0f)
         {
-            _zoneNameText.text = data != null ? data.ZoneName : $"{_targetZoneId}±¸¿ª";
+            return;
         }
 
-        float progress = ExplorationManager.Instance.GetProgress(_targetZoneId);
+        // í™”ë©´ ìš°ì¸¡ ì˜ì—­(65% ì´ˆê³¼)ì— ê¹ƒë°œì´ ìœ„ì¹˜í•˜ë©´ ê¸°ì¤€ì (Pivot)ê³¼ ì˜¤í”„ì…‹ì„ ì™¼ìª½ìœ¼ë¡œ ë°˜ì „
+        bool isRightSide = screenPos.x > Screen.width * 0.65f;
+        _popupRect.pivot = new Vector2(isRightSide ? 1f : 0f, 0.5f);
+
+        float offsetX = isRightSide ? -Mathf.Abs(_screenOffset.x) : Mathf.Abs(_screenOffset.x);
+        _popupRect.position = new Vector3(screenPos.x + offsetX, screenPos.y + _screenOffset.y, 0f);
+    }
+
+    private void RefreshAll()
+    {
+        if (Managers.Exploration == null)
+        {
+            return;
+        }
+
+        string zoneName = $"{_targetZoneId}êµ¬ì—­";
+        if (Managers.Table?.Zone != null && Managers.Table.Zone.Map.TryGetValue(_targetZoneId, out ZoneData zoneData))
+        {
+            zoneName = zoneData.Name;
+        }
+        else
+        {
+            ExplorationData data = Managers.Exploration.GetExplorationData(_targetZoneId);
+            if (data != null)
+            {
+                zoneName = data.ZoneName;
+            }
+        }
+
+        if (_zoneNameText != null)
+        {
+            _zoneNameText.text = zoneName;
+        }
+
+        float progress = Managers.Exploration.GetProgress(_targetZoneId);
         if (_progressText != null)
         {
             int percent = Mathf.FloorToInt(progress * 100f);
-            _progressText.text = $"Å½»çµµ: {percent}%";
+            _progressText.text = $"íƒì‚¬ë„: {percent}%";
+        }
+
+        // ê²Œì´ì§€ ë°” ê°±ì‹ 
+        if (_progressFillImage != null)
+        {
+            _progressFillImage.fillAmount = progress;
         }
 
         RefreshDynamicTimers();
@@ -151,40 +246,61 @@ public class UI_ExplorationFlagPopup : MonoBehaviour
 
     private void RefreshDynamicTimers()
     {
-        if (ExplorationManager.Instance == null)
+        if (Managers.Exploration == null)
         {
             return;
         }
 
-        IReadOnlyList<ExplorerMissionInfo> missions = ExplorationManager.Instance.GetActiveMissions(_targetZoneId);
+        IReadOnlyList<ExplorerMissionInfo> missions = Managers.Exploration.GetActiveMissions(_targetZoneId);
+
         if (_explorerCountText != null)
         {
-            _explorerCountText.text = $"ÆÄ°ß Å½»ç¿ø: {missions.Count}¸í";
+            _explorerCountText.text = $"íŒŒê²¬ íƒì‚¬ì›: {missions.Count}ëª…";
         }
 
-        if (_remainingTimeListText == null)
+        for (int i = 0; i < _explorerSlots.Count; i++)
         {
-            return;
-        }
-
-        if (missions.Count == 0)
-        {
-            _remainingTimeListText.text = "ÆÄ°ß ÁßÀÎ Å½»ç¿ø ¾øÀ½";
-            return;
-        }
-
-        _sb.Clear();
-        for (int i = 0; i < missions.Count; i++)
-        {
-            int remainSec = Mathf.CeilToInt(Mathf.Max(0f, missions[i].RemainingTime));
-            _sb.Append($"Å½»ç¿ø #{missions[i].ExplorerId}: {remainSec}ÃÊ ³²À½");
-            if (i < missions.Count - 1)
+            ExplorerSlotUI slot = _explorerSlots[i];
+            if (i >= missions.Count)
             {
-                _sb.Append('\n');
+                if (slot.Root.activeSelf)
+                {
+                    slot.Root.SetActive(false);
+                }
+                continue;
+            }
+
+            if (!slot.Root.activeSelf)
+            {
+                slot.Root.SetActive(true);
+            }
+
+            ExplorerMissionInfo mission = missions[i];
+            float remaining = Mathf.Max(0f, mission.RemainingTime);
+            float ratio = mission.TotalDuration > 0f ? Mathf.Clamp01(remaining / mission.TotalDuration) : 0f;
+
+            if (slot.GaugeFill != null)
+            {
+                slot.GaugeFill.fillAmount = ratio;
+            }
+
+            if (slot.TimeText != null)
+            {
+                slot.TimeText.text = FormatRemainingTime(remaining);
             }
         }
+    }
 
-        _remainingTimeListText.text = _sb.ToString();
+    private string FormatRemainingTime(float seconds)
+    {
+        if (seconds >= 60f)
+        {
+            int min = Mathf.FloorToInt(seconds / 60f);
+            int sec = Mathf.FloorToInt(seconds % 60f);
+            return $"{min:00}:{sec:00}";
+        }
+
+        return $"{seconds:F1}s";
     }
     #endregion
 }

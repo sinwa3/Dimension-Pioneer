@@ -109,6 +109,8 @@ public class Managers : MonoBehaviour
     private readonly ZoneManager _zone = new();
     public static ZoneManager Zone => Instance?._zone;
 
+    private readonly ExplorationManager _exploration = new();
+    public static ExplorationManager Exploration => Instance?._exploration;
     #endregion ===== Contents =====
 
     private void Update()
@@ -121,6 +123,9 @@ public class Managers : MonoBehaviour
         // UI가 입력 차단 여부를 먼저 정해야 같은 프레임의 월드 입력에 반영된다
         _ui.OnUpdate();
         _input.OnUpdate();
+
+        // KMJ : 탐사 미션 타이머 및 깃발 클릭 처리
+        _exploration.OnUpdate(Time.deltaTime);
 
         // 일시정지로 시간이 멈춰도 자동 저장은 돈다
         _data.OnUpdate(Time.unscaledDeltaTime);
@@ -177,6 +182,9 @@ public class Managers : MonoBehaviour
             // 테이블에서 예외가 나도 아래에서 저장은 불러온다
             CPrint.Error($"[Managers] 테이블을 읽다가 예외가 났습니다.\n{exception}");
         }
+
+        // KMJ : 테이블 로드 직후, 세이브 로드 전에 탐사 상태 및 Zone 이벤트 구독 초기화
+        _instance._exploration.Init();
 
         _instance.LoadSave();
 

@@ -234,7 +234,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 0.6
+  m_Radius: 1.5
   m_Center: {x: 0, y: 0.3, z: 0}
 --- !u!1 &4724796310864528422
 GameObject:
@@ -263,8 +263,8 @@ Transform:
   m_GameObject: {fileID: 4724796310864528422}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.072, y: 0, z: -0.08433345}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0.141, y: 0, z: 0.025}
+  m_LocalScale: {x: 2.5, y: 2.5, z: 2.5}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7612309758126852851}
