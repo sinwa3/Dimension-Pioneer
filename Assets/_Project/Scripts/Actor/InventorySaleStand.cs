@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 /// <summary> CDX : 판매 범위에 머무는 동안 일정 주기로 플레이어의 물품을 판매한다 </summary>
 [RequireComponent(typeof(SphereCollider), typeof(Rigidbody))]
@@ -8,12 +9,18 @@ using UnityEngine;
 public sealed class InventorySaleStand : MonoBehaviour
 {
     private const double SaleInterval = 0.1;
+    private const double SaleTimeTolerance = 0.000001;
+    private const float ArrivalDistance = 0.3f;
+    private const float ArrivalSpeed = 0.1f;
 
     [SerializeField, Min(1), Tooltip("0.1초마다 판매할 최대 아이템 개수")]
     private int _itemsPerSale = 1;
 
     [SerializeField, Min(1), Tooltip("판매한 아이템 1개당 지급할 크레딧")]
     private int _creditsPerItem = 1;
+
+    [SerializeField, Tooltip("지정하면 접근 지점에 멈춘 플레이어에게만 판매한다")]
+    private PlayerMoveTarget _requiredApproachTarget;
 
     private Collider _playerBody;
     private PlayerInventory _inventory;
@@ -70,12 +77,12 @@ public sealed class InventorySaleStand : MonoBehaviour
         }
 
         double now = Time.fixedTimeAsDouble;
-        if (other != _playerBody || _inventory == null || now < _nextSaleTime)
+        if (other != _playerBody || _inventory == null || now + SaleTimeTolerance < _nextSaleTime || !HasReachedApproachPoint())
         {
             return;
         }
 
-        _nextSaleTime = Math.Max(_nextSaleTime + SaleInterval, now);
+        _nextSaleTime = now + SaleInterval;
         if (_inventory.TotalQuantity == 0)
         {
             return;
@@ -120,6 +127,22 @@ public sealed class InventorySaleStand : MonoBehaviour
             // 유효하지 않은 아이템은 재진입할 때 다시 확인한다.
             _nextSaleTime = double.PositiveInfinity;
         }
+    }
+
+    /// <summary> CDX : 접근 지점을 지정한 판매대는 이동 중인 플레이어의 물품을 차감하지 않는다 </summary>
+    private bool HasReachedApproachPoint()
+    {
+        if (_requiredApproachTarget == null)
+        {
+            return true;
+        }
+
+        return _requiredApproachTarget.TryGetApproachPosition(out Vector3 position)
+            && (_inventory.transform.position - position).sqrMagnitude <= ArrivalDistance * ArrivalDistance
+            && _inventory.TryGetComponent(out NavMeshAgent agent)
+            && agent.isActiveAndEnabled && agent.isOnNavMesh && !agent.pathPending
+            && (!agent.hasPath || agent.remainingDistance <= agent.stoppingDistance + ArrivalDistance)
+            && agent.velocity.sqrMagnitude <= ArrivalSpeed * ArrivalSpeed;
     }
 
     /// <summary> CDX : 마지막 아이템이 판매되어 슬롯이 비어도 아이콘을 표시할 수 있게 보관한다 </summary>
