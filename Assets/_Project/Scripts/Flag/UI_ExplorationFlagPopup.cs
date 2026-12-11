@@ -55,7 +55,7 @@ public class UI_ExplorationFlagPopup : MonoBehaviour
 
     private void Update()
     {
-        if (Managers.Input != null && Managers.Input.KeyDown_Esc)
+        if (Managers.Input != null && Managers.Input.TryUseEsc())
         {
             HandleCloseClicked();
             return;
