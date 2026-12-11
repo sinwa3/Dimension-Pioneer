@@ -9,6 +9,8 @@ public class TableManager
     public NodeTable Node { get; } = new();
     public ExplorationTable Exploration { get; } = new();
     public ZoneTable Zone { get; } = new();
+    public CrewTable Crew { get; } = new();
+    public CrewUpgradeTable CrewUpgrade { get; } = new();
 
     #endregion ===== 테이블 =====
 
@@ -19,5 +21,7 @@ public class TableManager
         Node.Load();
         Exploration.Load();
         Zone.Load();
+        Crew.Load();
+        CrewUpgrade.Load();
     }
 }
