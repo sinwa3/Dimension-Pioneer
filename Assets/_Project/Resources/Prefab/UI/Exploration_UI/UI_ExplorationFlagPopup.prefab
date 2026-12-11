@@ -191,7 +191,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _worldOffset: {x: 0, y: 1.5, z: 0}
-  _screenOffset: {x: 200, y: 100}
+  _screenOffset: {x: 200, y: 300}
   _maxSlotCount: 3
 --- !u!1 &1228908258147593990
 GameObject:
