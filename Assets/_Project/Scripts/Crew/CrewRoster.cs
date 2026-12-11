@@ -1,3 +1,4 @@
+using MCPForUnity.External.Tommy;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,17 +16,15 @@ public enum ECrewHirableState
 public class CrewRoster : MonoBehaviour
 {
     #region 인스펙터
+
     [Header("대원 스폰 포인트")]
     [SerializeField] private GameObject _spawnPoint;
-
-    [Header("대원 모델 프리팹")]
-    [SerializeField] private GameObject[] _crewPrefab;
 
     [Header("테스트용 보유한 침대 개수")]
     [SerializeField] private int _bedCount = 3;
 
     [Header("테스트용 같은 채집원 고용 인원 수")]
-    [SerializeField] private int _gathererHiredCount = 0;
+    [SerializeField] private int _gathererHiredCount = 1;
 
     [Header("테스트용 같은 탐사원 고용 인원 수")]
     [SerializeField] private int _explorerHiredCount = 0;
@@ -36,23 +35,7 @@ public class CrewRoster : MonoBehaviour
 
     #endregion
 
-    private ECrewHirableState state;
-
-
-    private void Awake()
-    {
-        if(_spawnPoint != null)
-        {
-            CPrint.Warning("[CrewRoster] 대원 스폰 포인트 참조가 비어있다.");
-            return;
-        }
-
-        if(_crewPrefab.Length <= 0)
-        {
-            CPrint.Warning("[CrewRoster] 대원 프리팹이 비어있다.");
-            return;
-        }
-    }
+    // TODO : 침대 개수 등 매니저에서 처리되는 수들 연결하기 인스펙터 지우고
 
     /// <summary>
     /// 크루 데이터와 고용 횟수를 받아서 비용 올리는 함수
@@ -75,6 +58,11 @@ public class CrewRoster : MonoBehaviour
         return finalCost;
     }
 
+    /// <summary>
+    /// 현재 대원이 고용 가능한 상태인지 확인하고 값을 계산하여 상태를 반환하는 함수
+    /// </summary>
+    /// <param name="data"></param>
+    /// <returns></returns>
     public ECrewHirableState CheckHirable(CrewData data)
     {
         if(_crewCount >= _bedCount)
@@ -84,9 +72,8 @@ public class CrewRoster : MonoBehaviour
             return ECrewHirableState.NotEnoughBed;
         }
 
-        // TODO : 고용 시도 중인 대원이 탐사원인지 채집원인지에 따른 분기 필요
-
-        int cost = GetHireCost(data, _gathererHiredCount);
+        // 데이터(대원)의 역할을 파악하고, 고용 횟수를 파악하여 코스트 계산
+        int cost = GetHireCost(data, GetHiredCount(data.Role));
 
         if(Managers.Currency.CanSpend(CurrencyType.Credit, cost) == false)
         {
@@ -97,23 +84,112 @@ public class CrewRoster : MonoBehaviour
 
         }
 
-        CPrint.Log("대원 고용 성공");
         return ECrewHirableState.Allow;
     }
 
+    /// <summary>
+    /// 고용 시도했을 때, 대원을 스폰시키고 비용을 차감하는 함수
+    /// </summary>
+    /// <param name="data"></param>
     public void TryHire(CrewData data)
     {
-        if(CheckHirable(data) != ECrewHirableState.Allow)
+        // 데이터가 들어오지 않았을 경우
+        if (data == null)
+        {
+            return;
+        }
+
+        // 탐사원도, 채집원도 아닐경우
+        if (data.Role != ECrewType.Explorer && data.Role != ECrewType.Gatherer)
+        {
+            return;
+        }
+
+        // 고용 불가능한 상태일경우
+        if (CheckHirable(data) != ECrewHirableState.Allow)
         {
             CPrint.Log("고용 불가능한 상태");
             return;
         }
 
-        //TODO : 스폰위치랑 대원 프리팹 모델링이 연결되어 있는지 확인하고 NevMash 위에 있는지도 확인하기
+        // 스폰 포인트가 안들어가 있을 경우
+        if (_spawnPoint == null)
+        {
+            CPrint.Warning("[CrewRoster] 대원 스폰 포인트 참조가 비어있다.");
+            return;
+        }
 
-        //TODO : 대원 스폰 시킨 후, 대원 현재 인원과 고용한 횟수 증가
-        // _crewCount++;
-        // 채집원 or 탐사원의 고용 횟수 추가
+        // 키값이 없거나 빈공백일 경우
+        if (data.PrefabKey == null || string.IsNullOrWhiteSpace(data.PrefabKey))
+        {
+            return;
+        }
+
+        //TODO : NevMash 위에 있는지도 확인하기
+
+        // 임시 경로를 담을 변수 만들고
+        string path = ResourceKey.Path.Prefab + data.PrefabKey;
+
+        int hiredCount = GetHiredCount(data.Role);
+        int hireCost = GetHireCost(data, hiredCount);
+
+        bool hirable = Managers.Currency.TrySpend(CurrencyType.Credit, hireCost);
+
+        if(hirable == false)
+        {
+            return;
+        }
+
+        else
+        {       
+            // 임시 프리팹 넣을 변수 만들고 스폰
+            GameObject prefab = Managers.Resource.Spawn(path, _spawnPoint.transform.position, Quaternion.identity);
+
+            if (prefab == null)
+            {
+                Managers.Currency.Add(CurrencyType.Credit, hireCost);
+                return;
+            }
+
+            // 탐사원일 경우
+            if (data.Role == ECrewType.Explorer)
+            {
+                _explorerHiredCount++;
+            }
+
+            // 채집원일 경우
+            else if(data.Role == ECrewType.Gatherer)
+            { 
+                _gathererHiredCount++;
+            }
+
+            _crewCount++;
+
+            CPrint.Log("대원 고용 및 스폰 성공");
+        }
+
+
+
+    }
+
+    /// <summary>
+    /// 대원의 ECrewType 받아서 현재 고용된 횟수의 값을 반환한다. 
+    /// </summary>
+    /// <param name="role"></param>
+    /// <returns></returns>
+    private int GetHiredCount(ECrewType role)
+    {
+        if (role == ECrewType.Explorer)
+        {
+            return _explorerHiredCount;
+        }
+
+        else if(role == ECrewType.Gatherer)
+        {
+            return _gathererHiredCount;
+        }
+
+        return 0;
     }
 }
 

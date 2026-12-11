@@ -7,6 +7,7 @@ public sealed class CrewData : TableData
     [CsvField("BaseHireCost")] public int BaseHireCost;
     [CsvField("HireCostGrowth")] public float HireCostGrowth;
     [CsvField("GatheringSettingsId")] public int GatheringSettingsId;
+    [CsvField("PrefabKey")] public string PrefabKey;
 }
 public sealed class CrewTable : TableLoader<CrewData>
 {
