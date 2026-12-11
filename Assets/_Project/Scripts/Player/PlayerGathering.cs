@@ -77,10 +77,17 @@ public sealed class PlayerGathering : MonoBehaviour
         int ticks = Mathf.FloorToInt(_elapsed / interval);
         _elapsed %= interval;
         int amount = (int)System.Math.Min(int.MaxValue, (long)ticks * data.Amount);
-        int stored = _inventory.AddItems(node.Item, amount);
+        int stored = node.GatherInto(_inventory, amount);
         if (stored > 0 && TryGetComponent(out PlayerFloatingFeedback feedback))
         {
             feedback.ShowItem(node.Item, stored);
+        }
+        if (!node.CanGather)
+        {
+            _currentNode = null;
+            _elapsed = 0f;
+            StopGatheringSound();
+            return;
         }
         _gatheringSound?.PlaySfx(SoundKey.Name.SfxType.Gathering_Stone, maxAudioSourceCount: 1);
     }
@@ -104,7 +111,7 @@ public sealed class PlayerGathering : MonoBehaviour
         for (int i = 0; i < nodes.Count; i++)
         {
             GatheringNode node = nodes[i];
-            if (node.Item == null || !_settings.Map.TryGetValue(node.SettingsId, out GatheringData data)
+            if (!node.CanGather || node.Item == null || !_settings.Map.TryGetValue(node.SettingsId, out GatheringData data)
                 || data.Radius <= 0f || data.Interval <= 0f || data.Amount <= 0)
             {
                 continue;

@@ -24,6 +24,7 @@ public class ResourceNode : MonoBehaviour
 
 	private int _currentAmount;
 	private bool _isDepleted;
+    private bool _isTransferring;
 	private float _respawnTimer;
 
 	private Coroutine _scaleCoroutine;
@@ -36,7 +37,7 @@ public class ResourceNode : MonoBehaviour
     public int CurrentAmount => _currentAmount;
     public int MaxAmount => _nodeData.MaxAmount;
     public bool IsDepleted => _isDepleted;
-    public bool CanGather => !_isDepleted && _currentAmount > 0;
+    public bool CanGather => isActiveAndEnabled && !_isTransferring && !_isDepleted && _currentAmount > 0;
     public float RespawnProgress => _isDepleted && _nodeData.RespawnTime > 0f ? 1f - Mathf.Clamp01(_respawnTimer / _nodeData.RespawnTime) : 1f;
     #endregion
 
@@ -109,14 +110,44 @@ public class ResourceNode : MonoBehaviour
     /// <summary> KMJ: 사령관 및 채집원이 공유 저장량에서 자원 1개를 채집 시도 </summary>
     public bool TryGather(out CurrencyType resourceType)
     {
-        resourceType = _nodeData.Resource;
+        resourceType = _nodeData != null ? _nodeData.Resource : CurrencyType.None;
 
         if (!CanGather)
         {
             return false;
         }
 
-        _currentAmount--;
+        Consume(1);
+        return true;
+    }
+
+    /// <summary> CDX : 노드 잔량 안에서 적재하고 실제로 들어간 수량만 소모한다 </summary>
+    public int GatherInto(PlayerInventory inventory, InventoryItem item, int requested)
+    {
+        if (!CanGather || requested <= 0 || inventory == null || item == null)
+        {
+            return 0;
+        }
+
+        _isTransferring = true;
+        try
+        {
+            int stored = inventory.AddItems(item, Mathf.Min(requested, _currentAmount));
+            if (stored > 0)
+            {
+                Consume(stored);
+            }
+            return stored;
+        }
+        finally
+        {
+            _isTransferring = false;
+        }
+    }
+
+    private void Consume(int amount)
+    {
+        _currentAmount -= amount;
         RaiseAmountChanged(_currentAmount, _nodeData.MaxAmount);
         PlayGatherShake();
 
@@ -124,8 +155,6 @@ public class ResourceNode : MonoBehaviour
         {
             HandleDepletion();
         }
-
-        return true;
     }
 
     /// <summary> KMJ: 구역 개방 연출(FX-01) 등에서 노드를 즉시 솟아오르게 초기화 </summary>

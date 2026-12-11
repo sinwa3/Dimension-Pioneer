@@ -178,8 +178,11 @@ public sealed class PlayerFloatingFeedback : MonoBehaviour
     {
         foreach (Entry entry in _active)
         {
-            entry.Rect.gameObject.SetActive(false);
-            _pool.Push(entry);
+            if (entry.Rect != null)
+            {
+                entry.Rect.gameObject.SetActive(false);
+                _pool.Push(entry);
+            }
         }
 
         _active.Clear();
