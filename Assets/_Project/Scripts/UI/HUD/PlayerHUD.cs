@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary> CDX : 인벤토리와 크레딧을 담고 사령관 강화 팝업을 여는 HUD다 </summary>
+/// <summary> CDX : 인벤토리와 크레딧을 담고 메뉴, 고용, 사령관 강화 팝업을 여는 HUD다 </summary>
 public sealed class PlayerHUD : BaseHUD
 {
     [SerializeField] private TMP_FontAsset _font;
@@ -15,19 +15,37 @@ public sealed class PlayerHUD : BaseHUD
 
     protected override void OnStart()
     {
+        Button menuButton = CreateButton(transform, _font, _upgradeButtonSprite, "메뉴", new Vector2(0.92f, 0.90f), new Vector2(0.98f, 0.97f));
+        menuButton.onClick.AddListener(OpenMenu);
+
+        Button hireButton = CreateButton(transform, _font, _upgradeButtonSprite, "고용", new Vector2(0.79f, 0.03f), new Vector2(0.88f, 0.13f));
+        hireButton.onClick.AddListener(OpenHire);
+
         _upgrades = GameObject.FindGameObjectWithTag(TagKey.Player)?.GetComponent<CommanderUpgrades>();
 
         if (_upgrades == null)
         {
+            CPrint.Error("[PlayerHUD] 플레이어의 CommanderUpgrades를 찾을 수 없어 강화 버튼을 만들지 않습니다.");
             return;
         }
 
-        Button button = CreateButton(transform, _font, _upgradeButtonSprite, "사령관 강화", new Vector2(0.78f, 0.90f), new Vector2(0.98f, 0.97f));
-        button.onClick.AddListener(OpenUpgrades);
+        Button upgradeButton = CreateButton(transform, _font, _upgradeButtonSprite, "강화", new Vector2(0.89f, 0.03f), new Vector2(0.98f, 0.13f));
+        upgradeButton.onClick.AddListener(OpenUpgrades);
     }
 
     protected override void OnUpdate()
     {
+    }
+
+    private void OpenMenu()
+    {
+        Managers.UI.OpenPopup<GameMenuPopup>();
+    }
+
+    // TODO : CrewRoster와 이으면 Set과 SetHireInfo를 부른다. 그전에는 팝업에 "준비 중"이 뜬다
+    private void OpenHire()
+    {
+        Managers.UI.OpenPopup<CrewHirePopup>();
     }
 
     private void OpenUpgrades()
