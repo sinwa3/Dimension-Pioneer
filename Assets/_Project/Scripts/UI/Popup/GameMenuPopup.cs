@@ -23,7 +23,7 @@ public class GameMenuPopup : BasePopup
         Get<Button>(Buttons.SettingBtn).onClick.AddListener(HandleSettingClicked);
         Get<Button>(Buttons.TitleBtn).onClick.AddListener(HandleTitleClicked);
 
-        // 소리에서 예외가 나도 버튼은 연결되게 뒤에 둔다
+        // 소리 재생 중 예외가 나도 버튼이 동작하도록 버튼부터 연결한다
         Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
@@ -56,7 +56,7 @@ public class GameMenuPopup : BasePopup
         Managers.UI.OpenPopup<SettingsPopup>();
     }
 
-    // 씬 전환이 떠나기 직전에 저장한다
+    // 현재 씬을 떠나기 직전에 저장한다
     private void HandleTitleClicked()
     {
         Managers.Scene.LoadScene(SceneType.TitleScene);

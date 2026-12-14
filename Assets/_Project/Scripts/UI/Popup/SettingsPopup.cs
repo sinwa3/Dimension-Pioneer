@@ -34,7 +34,7 @@ public class SettingsPopup : BasePopup
         // 기능 안내(UI-10)가 생기기 전까지 꺼 둔다
         SetButtonEnabled(Buttons.GuideBtn, false);
 
-        // 소리에서 예외가 나도 버튼은 연결되게 뒤에 둔다
+        // 소리 재생 중 예외가 나도 버튼이 동작하도록 버튼부터 연결한다
         InitializeSliders();
         Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
@@ -57,7 +57,7 @@ public class SettingsPopup : BasePopup
         Get<Slider>(Sliders.SfxSlider)?.onValueChanged.RemoveAllListeners();
         Get<Button>(Buttons.ResetBtn)?.onClick.RemoveAllListeners();
 
-        // WebGL은 꺼질 때 PlayerPrefs가 써지지 않아 닫힐 때 쓴다. 슬라이더를 끌 때마다 쓰지는 않는다
+        // WebGL에서는 종료 시 PlayerPrefs를 저장하지 못해 팝업을 닫을 때 저장한다. 슬라이더를 끌 때마다 저장하지는 않는다
         PlayerPrefs.Save();
     }
 

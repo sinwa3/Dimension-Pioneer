@@ -14,6 +14,13 @@ public class TitleHUD : BaseHUD
 
     private const string NewGameTitle = "새 게임";
     private const string NewGameContent = "저장된 진행을 지우고 처음부터 시작할까요?";
+    private const string UnreadableContent = "저장 파일을 불러오지 못했습니다.\n파일은 옮겨 두고 처음부터 시작할까요?";
+    private const string RetryTitle = "이어하기";
+    private const string RetryFailedContent = "저장 파일을 아직 불러오지 못했습니다.\n잠시 후 다시 눌러 주세요.";
+    private const string NoProgressContent = "이어할 진행이 없습니다.\n새 게임으로 시작해 주세요.";
+
+    // 저장을 못 읽은 채 새로 시작한 뒤에는 다시 읽지 않고 하던 진행을 이어 간다
+    private static bool NeedsRetry => Managers.Data.LoadResult == SaveReadResult.Unavailable && !Managers.Data.Current.IsStarted;
 
     protected override void OnAwake()
     {
@@ -40,15 +47,15 @@ public class TitleHUD : BaseHUD
     {
     }
 
-    // 시작한 적 없으면 이어할 것이 없어 버튼째 숨긴다
+    // 게임을 시작한 적이 없으면 이어하기 버튼을 숨긴다
     private void RefreshContinueButton()
     {
-        Get<Button>(Buttons.ContinueBtn).gameObject.SetActive(Managers.Data.Current.IsStarted);
+        Get<Button>(Buttons.ContinueBtn).gameObject.SetActive(Managers.Data.Current.IsStarted || NeedsRetry);
     }
 
     private void HandleNewGameClicked()
     {
-        if (!Managers.Data.Current.IsStarted)
+        if (!Managers.Data.Current.IsStarted && !NeedsRetry)
         {
             StartNewGame();
             return;
@@ -61,11 +68,11 @@ public class TitleHUD : BaseHUD
             return;
         }
 
-        popup.Set(NewGameTitle, NewGameContent, true, StartNewGame);
+        string content = Managers.Data.LoadResult == SaveReadResult.Unavailable ? UnreadableContent : NewGameContent;
+        popup.Set(NewGameTitle, content, true, StartNewGame);
     }
 
-    /// <summary> GYH : 저장을 지우고 게임 씬으로 간다 </summary>
-    // 비운 데이터는 LoadSceneWithLoading이 씬을 떠나기 직전에 저장한다
+    /// <summary> GYH : 새 게임으로 게임 씬에 간다 </summary>
     private void StartNewGame()
     {
         if (Managers.Scene.IsChanging)
@@ -73,21 +80,33 @@ public class TitleHUD : BaseHUD
             return;
         }
 
-        if (!Managers.Data.DeleteSave())
-        {
-            CPrint.Error("[TitleHUD] 저장 파일을 지우지 못했습니다.");
-        }
-
-        if (!Managers.Scene.LoadSceneWithLoading(SceneType.GameScene))
-        {
-            // 저장은 이미 지워져 이어할 것이 없다
-            RefreshContinueButton();
-        }
+        Managers.Scene.StartNewGame();
     }
 
     private void HandleContinueClicked()
     {
+        if (NeedsRetry && !TryReload())
+        {
+            return;
+        }
+
         Managers.Scene.LoadSceneWithLoading(SceneType.GameScene);
+    }
+
+    /// <summary> GYH : 저장을 다시 읽는다. 이어할 진행이 없으면 알리고 false </summary>
+    private bool TryReload()
+    {
+        Managers.Data.Load();
+        RefreshContinueButton();
+
+        if (Managers.Data.Current.IsStarted)
+        {
+            return true;
+        }
+
+        Managers.UI.OpenPopup<AlertPopup>()?.Set(RetryTitle, NeedsRetry ? RetryFailedContent : NoProgressContent);
+
+        return false;
     }
 
     // 타이틀에는 게임 메뉴가 없어 설정 팝업을 바로 연다

@@ -6,7 +6,7 @@ using UnityEngine.AI;
 [RequireComponent(typeof(NavMeshAgent))]
 public sealed class PlayerMovement : MonoBehaviour
 {
-    private const float NavMeshSnapDistance = 0.25f;
+    private const float NavMeshSnapDistance = 3f;
     private const float TargetChangeDistance = 0.1f;
 
     private NavMeshAgent _agent;
