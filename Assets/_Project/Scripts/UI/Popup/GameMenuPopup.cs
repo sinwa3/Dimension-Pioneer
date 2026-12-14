@@ -2,7 +2,7 @@ using UnityEngine.UI;
 
 /// <summary> GYH : 게임 중 메뉴. 계속, 설정, 타이틀로를 고른다 </summary>
 // 방치형이라 열어 둔 동안에도 시간은 흐른다. 월드 입력은 팝업이 열려 있는 동안 UIManager가 막는다
-// GameScene에서 Esc로 연다. 설정은 이 위에 SettingsPopup으로 연다
+// GameScene의 Esc나 HUD의 메뉴 버튼으로 연다. 설정은 이 위에 SettingsPopup으로 연다
 public class GameMenuPopup : BasePopup
 {
     private enum Buttons
