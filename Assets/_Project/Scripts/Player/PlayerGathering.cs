@@ -14,6 +14,7 @@ public sealed class PlayerGathering : MonoBehaviour
     private float _elapsed;
     private SoundManager _gatheringSound;
     public bool IsGathering => isActiveAndEnabled && _currentNode != null;
+    public GatheringNode CurrentNode => IsGathering ? _currentNode : null;
 
     /// <summary> CDX : 인벤토리와 채집 설정을 준비한다 </summary>
     private void Awake()

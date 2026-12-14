@@ -30,6 +30,9 @@ public sealed class InventorySaleStand : MonoBehaviour
     /// <summary> CDX : 이번 판매에서 차감한 식별 ID별 수량과 판매자를 전달한다 </summary>
     public event Action<PlayerInventory, IReadOnlyDictionary<string, long>> OnSaleCompleted;
 
+    /// <summary> CDX : 실제 판매와 동일한 도착 조건을 만족한 판매자만 표시용으로 제공한다 </summary>
+    public PlayerInventory ReadySeller => _inventory != null && HasReachedApproachPoint() ? _inventory : null;
+
     /// <summary> CDX : 판매대 추가 시 기존 구체 반경을 사용해 고정 트리거를 구성한다 </summary>
     private void Reset()
     {

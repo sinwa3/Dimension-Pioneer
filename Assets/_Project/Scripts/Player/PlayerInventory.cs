@@ -54,6 +54,19 @@ public sealed class PlayerInventory : MonoBehaviour
         return IsValidSlot(column, row) ? _slots[column, row].Quantity : 0;
     }
 
+    /// <summary> CDX : 빈 슬롯 또는 같은 식별 ID의 묶음에 한 개 이상 적재할 수 있는지 확인한다 </summary>
+    public bool CanStore(InventoryItem item)
+    {
+        if (item == null) return false;
+        foreach (Slot slot in _slots)
+        {
+            if (slot.Item == null || (item.CanStackWith(slot.Item)
+                && slot.Quantity < slot.Item.MaxStackSize + _stackBonus)) return true;
+        }
+
+        return false;
+    }
+
     /// <summary> CDX : 위쪽 행부터 빈 슬롯을 찾아 아이템 하나를 넣는다 </summary>
     public bool TryAddItem(InventoryItem item)
     {
