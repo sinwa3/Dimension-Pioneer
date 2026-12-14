@@ -5,6 +5,9 @@ using UnityEngine.UI;
 /// <summary> CDX : 인벤토리와 크레딧을 담고 메뉴, 고용, 사령관 강화 팝업을 여는 HUD다 </summary>
 public sealed class PlayerHUD : BaseHUD
 {
+    // Crew.csv의 채집원 ID
+    private const int GathererId = 1;
+
     [SerializeField] private TMP_FontAsset _font;
     [SerializeField] private Sprite _upgradeButtonSprite;
     private CommanderUpgrades _upgrades;
@@ -42,10 +45,47 @@ public sealed class PlayerHUD : BaseHUD
         Managers.UI.OpenPopup<GameMenuPopup>();
     }
 
-    // TODO : CrewRoster와 이으면 Set과 SetHireInfo를 부른다. 그전에는 팝업에 "준비 중"이 뜬다
+    /// <summary> GYH : 채집원 고용 팝업을 열고 씬의 CrewRoster와 잇는다 </summary>
+    // TODO : 탐사원도 고를 수 있게 한다. 그때 RefreshHire의 고용 횟수도 직군에 맞춘다
     private void OpenHire()
     {
-        Managers.UI.OpenPopup<CrewHirePopup>();
+        CrewHirePopup popup = Managers.UI.OpenPopup<CrewHirePopup>();
+
+        if (popup == null)
+        {
+            return;
+        }
+
+        CrewRoster roster = FindObjectOfType<CrewRoster>();
+        CrewData gatherer = Managers.Table.Crew.Get(GathererId);
+
+        // 잇지 못하면 팝업에 "준비 중"이 뜬다
+        if (roster == null || gatherer == null)
+        {
+            CPrint.Error("[PlayerHUD] 씬의 CrewRoster나 채집원 데이터를 찾을 수 없어 고용할 수 없습니다.");
+            return;
+        }
+
+        popup.Set(gatherer.Name, () => TryHire(popup, roster, gatherer));
+        RefreshHire(popup, roster, gatherer);
+    }
+
+    private static bool TryHire(CrewHirePopup popup, CrewRoster roster, CrewData crew)
+    {
+        if (!roster.TryHire(crew))
+        {
+            return false;
+        }
+
+        RefreshHire(popup, roster, crew);
+        return true;
+    }
+
+    /// <summary> GYH : 대원 수, 침대 수, 다음 고용 비용을 팝업에 넣는다 </summary>
+    private static void RefreshHire(CrewHirePopup popup, CrewRoster roster, CrewData crew)
+    {
+        int hireCost = CrewRoster.GetHireCost(crew, roster.GathererHiredCount);
+        popup.SetHireInfo(roster.CrewCount, roster.BedCount, hireCost);
     }
 
     private void OpenUpgrades()
