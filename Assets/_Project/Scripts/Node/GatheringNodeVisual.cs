@@ -1,0 +1,274 @@
+using UnityEngine;
+using UnityEngine.AI;
+
+/// <summary> CDX : 채집 노드의 실제 잔량과 플레이어 행동을 월드 표지에 반영한다 </summary>
+[DefaultExecutionOrder(110)]
+[DisallowMultipleComponent]
+[RequireComponent(typeof(ResourceNode), typeof(GatheringNode), typeof(PlayerMoveTarget))]
+public sealed class GatheringNodeVisual : MonoBehaviour
+{
+    public enum State { Idle, Hover, Approaching, Gathering, InventoryFull, Depleted, Respawning, Respawned }
+
+    [SerializeField] private string _title = "크리스털 채집";
+    [SerializeField] private Color _accent = new Color(0.16f, 0.93f, 1f);
+    [SerializeField, Min(0.1f)] private float _ringRadius = 1.5f;
+    [SerializeField, Min(0)] private float _height = 1.5f;
+    [SerializeField, Min(1)] private float _hoverScale = 1.2f;
+
+    private ResourceNode _resource;
+    private GatheringNode _node;
+    private PlayerMoveTarget _target;
+    private PlayerGathering _player;
+    private PlayerInventory _inventory;
+    private PlayerCargoStack _cargo;
+    private float _clearance;
+    private NavMeshAgent _agent;
+    private Transform _root;
+    private GroundIndicator _ground;
+    private WorldInteractionIndicator _badge;
+    private ParticleSystem _particles;
+    private int _stock;
+    private int _percent;
+    private float _fill;
+    private float _scale = 1;
+    private float _brightness;
+    private float _flash;
+    private float _nextSpark;
+    private float _transitionEnd;
+    private float _arrivalUntil;
+
+    public State CurrentState { get; private set; }
+
+    private void Awake()
+    {
+        _resource = GetComponent<ResourceNode>();
+        _node = GetComponent<GatheringNode>();
+        _target = GetComponent<PlayerMoveTarget>();
+        _root = new GameObject("GatheringNodeVisual").transform;
+        _root.SetParent(transform, true);
+        _root.position = transform.position + Vector3.up * 0.025f;
+        _ground = new GameObject("GroundRing").AddComponent<GroundIndicator>();
+        _ground.transform.SetParent(_root, false);
+        _ground.Initialize(_ringRadius, _accent);
+        _badge = new GameObject("Billboard", typeof(RectTransform)).AddComponent<WorldInteractionIndicator>();
+        _badge.transform.SetParent(_root, false);
+        _badge.Initialize(_node.Item.Icon, _accent);
+        _badge.AddGauge();
+        InitializeParticles();
+    }
+
+    private void OnEnable()
+    {
+        _root.gameObject.SetActive(true);
+        _resource.OnAmountChanged += UpdateAmount;
+        _resource.OnDepleted += OnDepleted;
+        _resource.OnRespawned += OnRespawned;
+        _stock = _resource.CurrentAmount;
+        _fill = (float)_stock / Mathf.Max(1, _resource.MaxAmount);
+        _transitionEnd = _arrivalUntil = _flash = 0;
+        Show(_resource.IsDepleted ? State.Respawning : State.Idle);
+        _particles.Play();
+    }
+
+    private void OnDisable()
+    {
+        _resource.OnAmountChanged -= UpdateAmount;
+        _resource.OnDepleted -= OnDepleted;
+        _resource.OnRespawned -= OnRespawned;
+        _root.gameObject.SetActive(false);
+    }
+
+    private void Start()
+    {
+        var player = GameObject.FindGameObjectWithTag(TagKey.Player);
+        if (player == null) return;
+        _player = player.GetComponent<PlayerGathering>();
+        _inventory = player.GetComponent<PlayerInventory>();
+        _cargo = player.GetComponent<PlayerCargoStack>();
+        _agent = player.GetComponent<NavMeshAgent>();
+    }
+
+    private void UpdateAmount(int current, int maximum)
+    {
+        if (current < _stock)
+        {
+            _flash = 1;
+            Emit(6, _accent, false);
+        }
+        _stock = current;
+        _badge.SetQuantity($"{current} / {maximum}");
+    }
+
+    private void OnDepleted(ResourceNode node)
+    {
+        _transitionEnd = Time.time + 0.55f;
+        _particles.Clear();
+        Emit(15, _accent, false);
+        Show(State.Depleted);
+    }
+
+    private void OnRespawned(ResourceNode node)
+    {
+        _transitionEnd = Time.time + 0.7f;
+        _fill = 1;
+        _particles.Clear();
+        Emit(24, _accent, false);
+        Show(State.Respawned);
+    }
+
+    private State ResolveState(Vector3 point)
+    {
+        if (Time.time < _transitionEnd) return CurrentState;
+        if (_resource.IsDepleted) return State.Respawning;
+        if (_player != null && _player.CurrentNode == _node)
+            return _inventory.CanStore(_node.Item) ? State.Gathering : State.InventoryFull;
+
+        if (_agent != null && _agent.isActiveAndEnabled && _agent.isOnNavMesh && !_agent.isStopped)
+        {
+            if (_agent.hasPath && (_agent.destination - point).sqrMagnitude < 0.09f)
+            {
+                _arrivalUntil = Time.time + 0.12f;
+                return State.Approaching;
+            }
+            if (!_agent.hasPath && Time.time < _arrivalUntil &&
+                (_agent.transform.position - point).sqrMagnitude < 0.09f) return State.Approaching;
+        }
+
+        InputManager input = Managers.Input;
+        if (input != null && input.CanReceivePlayer && Time.timeScale > 0 &&
+            input.TryRaycast(Physics.DefaultRaycastLayers, out RaycastHit hit) &&
+            hit.transform.IsChildOf(transform) && !input.IsPointerOverUI) return State.Hover;
+        return State.Idle;
+    }
+
+    private void Show(State state)
+    {
+        CurrentState = state;
+        string title = state switch
+        {
+            State.Hover => "우클릭으로 채집",
+            State.Approaching => "채집지 이동 중",
+            State.Gathering => "채집 중",
+            State.InventoryFull => "인벤토리 가득 참",
+            State.Depleted => "자원 고갈",
+            State.Respawning => "재생 중",
+            State.Respawned => "재생 완료",
+            _ => _title
+        };
+        _badge.SetLabel(title, false, _resource.IsDepleted);
+        _percent = -1;
+        if (state != State.Respawning) _badge.SetQuantity($"{_stock} / {_resource.MaxAmount}");
+    }
+
+    private void LateUpdate()
+    {
+        Camera view = Camera.main;
+        if (view == null || !_target.TryGetApproachPosition(out Vector3 point)) return;
+        State state = ResolveState(point);
+        if (state != CurrentState) Show(state);
+        float blend = 1 - Mathf.Exp(-12 * Time.deltaTime);
+        bool approaching = state == State.Approaching;
+        float wave = 0.5f + 0.5f * Mathf.Sin(Time.time * 3);
+        float pulse = approaching ? 0.5f + 0.5f * Mathf.Sin(Time.time * 7) : state == State.Idle ? wave * 0.25f : 0;
+        float burst = state == State.Respawned ? Mathf.Sin(Mathf.PI * (_transitionEnd - Time.time) / 0.7f) : 0;
+        float light = state == State.Idle ? 0 : state == State.InventoryFull ? -0.2f : 1;
+        if (_resource.IsDepleted) light = Mathf.Lerp(-0.55f, 0.45f, _resource.RespawnProgress);
+        _brightness = Mathf.Lerp(_brightness, light, blend);
+        _scale = Mathf.Lerp(_scale, state == State.Hover ? _hoverScale : 1, blend);
+        _ground.Show(point, _brightness, pulse, burst, approaching);
+        float lift = _agent == null ? 0 : Mathf.Clamp01(1 - Vector3.Distance(_agent.transform.position, point) / 4);
+        Vector3 anchor = transform.position + Vector3.up * (_height + wave * 0.16f + lift * 1.4f);
+        anchor = AvoidCargo(view, anchor, blend);
+        _badge.FaceCamera(view, anchor, _scale + burst * 0.15f, 0, pulse);
+        RefreshGauge(blend, wave);
+        if (Time.time >= _nextSpark && (state == State.Idle || state == State.Hover || state == State.Respawning))
+        {
+            bool inward = state == State.Respawning;
+            Emit(1, inward ? RegenerationColor : _accent, inward);
+            _nextSpark = Time.time + (state == State.Idle ? 0.25f : 0.09f);
+        }
+    }
+
+    /// <summary> CDX : 등짐이 표지를 가릴 때만 화면상 높이를 보정한다 </summary>
+    private Vector3 AvoidCargo(Camera view, Vector3 anchor, float blend)
+    {
+        Vector3 position = view.WorldToViewportPoint(anchor);
+        if (position.z <= 0 || view.WorldToViewportPoint(transform.position).y > 1) return anchor;
+        float lift = 0;
+        if (_cargo != null && _cargo.isActiveAndEnabled && _inventory.TotalQuantity > 0)
+        {
+            Vector3 top = view.WorldToViewportPoint(_cargo.TopPosition);
+            float distance = Mathf.Abs(top.x - position.x) * view.aspect;
+            if (top.z > 0 && distance < 0.16f)
+                lift = Mathf.Max(0, top.y - position.y + 0.025f);
+        }
+        _clearance = Mathf.Lerp(_clearance, lift, blend);
+        position.y = Mathf.Min(position.y + _clearance, 0.84f);
+        return view.ViewportToWorldPoint(position);
+    }
+
+    private static readonly Color RegenerationColor = new Color(0.76f, 0.62f, 1f);
+
+    private void RefreshGauge(float blend, float wave)
+    {
+        _flash = Mathf.MoveTowards(_flash, 0, Time.deltaTime * 4);
+        if (CurrentState == State.Respawning)
+        {
+            _fill = _resource.RespawnProgress;
+            int percent = Mathf.FloorToInt(_fill * 100);
+            if (_percent != percent)
+            {
+                _percent = percent;
+                _badge.SetQuantity($"{percent}%");
+            }
+            _badge.SetGauge(_fill, RegenerationColor, 0);
+            return;
+        }
+
+        float ratio = (float)_stock / Mathf.Max(1, _resource.MaxAmount);
+        _fill = Mathf.Lerp(_fill, ratio, blend);
+        Color tint = ratio > 0.5f ? _accent : ratio > 0.2f ? new Color(1, 0.8f, 0.18f)
+            : new Color(1, 0.43f, 0.12f, 0.65f + 0.35f * wave);
+        _badge.SetGauge(_fill, tint, _flash);
+    }
+
+    private void InitializeParticles()
+    {
+        _particles = new GameObject("CrystalParticles").AddComponent<ParticleSystem>();
+        _particles.transform.SetParent(_root, false);
+        _particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = _particles.main;
+        main.playOnAwake = false;
+        main.maxParticles = 48;
+        var emission = _particles.emission;
+        emission.enabled = false;
+        var shape = _particles.shape;
+        shape.enabled = false;
+        var size = _particles.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, 1, 1, 0));
+        _particles.GetComponent<ParticleSystemRenderer>().sharedMaterial = _ground.GetComponent<SpriteRenderer>().sharedMaterial;
+    }
+
+    /// <summary> CDX : 하나의 입자 시스템으로 채집 파편과 재생 중 모이는 빛을 표현한다 </summary>
+    private void Emit(int count, Color tint, bool inward)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 direction = Random.onUnitSphere;
+            direction.y = Mathf.Abs(direction.y);
+            bool ambient = count == 1;
+            Vector3 offset = direction * (inward ? 1.5f : ambient ? 0.85f : 0.3f);
+            var particle = new ParticleSystem.EmitParams
+            {
+                position = Vector3.up * 0.45f + offset,
+                velocity = inward ? -offset / 0.8f : ambient ? Vector3.up * 0.6f : direction * Random.Range(1.4f, 3.2f),
+                startLifetime = ambient ? 0.8f : 0.48f,
+                startSize = Random.Range(0.09f, 0.18f),
+                startColor = Color.Lerp(tint, Color.white, Random.value * 0.6f),
+                rotation = 45
+            };
+            _particles.Emit(particle, 1);
+        }
+    }
+}

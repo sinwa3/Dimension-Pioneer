@@ -22,6 +22,9 @@ public sealed class PlayerCargoStack : MonoBehaviour
     private float _angularFrequency;
     private float _peakAngle;
 
+    /// <summary> CDX : 월드 표지가 등짐을 피할 수 있도록 흔들림을 반영한 최상단 위치를 제공한다 </summary>
+    public Vector3 TopPosition => _mount.TransformPoint(Vector3.up * (_cubes.Count * _cubeSize));
+
     /// <summary> CDX : 인벤토리와 적재 기점을 준비한다 </summary>
     private void Awake()
     {
