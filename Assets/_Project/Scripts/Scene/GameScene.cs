@@ -1,6 +1,11 @@
+using UnityEngine;
+
 /// <summary> GYH : 실제로 플레이하는 씬. 새 게임과 이어하기 모두 여기로 온다 </summary>
 public class GameScene : BaseScene
 {
+    [Header("크루 업그레이드용")]
+    [SerializeField] private CrewUpgrade _crewUpgrade;
+
     protected override void OnAwake()
     {
         Managers.Data.Current.IsStarted = true;
@@ -8,6 +13,10 @@ public class GameScene : BaseScene
 
     protected override void OnStart()
     {
+        if(_crewUpgrade != null)
+        {
+            Managers.Exploration.SetCrewUpgrade(_crewUpgrade);
+        }
     }
 
     protected override void OnUpdate()

@@ -22,6 +22,7 @@ public class ExplorationManager
     private readonly Dictionary<int, List<ExplorerMissionInfo>> _activeMissions = new();
     private ExplorationFlag _selectedFlag;
     private bool _isInitialized;
+    private CrewUpgrade _crewUpgrade;
     #endregion
 
     #region ===== 프레임워크 생명주기 (Managers에서 호출) =====
@@ -171,6 +172,11 @@ public class ExplorationManager
     #endregion
 
     #region ===== 탐사 진행 및 C 파트 연동 API =====
+    public void SetCrewUpgrade(CrewUpgrade upgrade)
+    {
+        _crewUpgrade = upgrade;
+    }
+
     /// <summary> KMJ: C 파트(탐사원 AI)에서 탐사원 파견 시작 시 호출 </summary>
     public bool AssignExplorer(int zoneId, int explorerId, float durationMultiplier = 1f)
     {
@@ -187,12 +193,32 @@ public class ExplorationManager
         }
 
         ExplorationData data = GetExplorationData(zoneId);
+
         if (data == null)
         {
             return false;
         }
 
-        float finalDuration = Mathf.Max(1f, data.ExploreDuration * durationMultiplier);
+        if(_crewUpgrade == null)
+        {
+            return false;
+        }
+
+        int explorerLevel = _crewUpgrade.ExplorerLevel;
+
+        CrewUpgradeData upgradeData = Managers.Table.CrewUpgrade.GetByRole(ECrewType.Explorer);
+
+        if(upgradeData == null)
+        {
+            return false;
+        }
+
+        float reductionPerLevel = upgradeData.ExploreTimeReductionPerLevel;
+
+        float durationValue = Mathf.Pow((1 - reductionPerLevel), explorerLevel);
+
+        float finalDuration = Mathf.Max(1f, (data.ExploreDuration * durationMultiplier) * durationValue);
+
         ExplorerMissionInfo mission = new()
         {
             ExplorerId = explorerId,

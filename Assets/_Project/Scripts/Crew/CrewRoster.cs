@@ -1,4 +1,3 @@
-using MCPForUnity.External.Tommy;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -21,10 +20,10 @@ public class CrewRoster : MonoBehaviour
     [SerializeField] private GameObject _spawnPoint;
 
     [Header("테스트용 보유한 침대 개수")]
-    [SerializeField] private int _bedCount = 3;
+    [SerializeField] private int _bedCount = 1;
 
     [Header("테스트용 같은 채집원 고용 인원 수")]
-    [SerializeField] private int _gathererHiredCount = 1;
+    [SerializeField] private int _gathererHiredCount = 0;
 
     [Header("테스트용 같은 탐사원 고용 인원 수")]
     [SerializeField] private int _explorerHiredCount = 0;
@@ -32,8 +31,19 @@ public class CrewRoster : MonoBehaviour
     [Header("테스트용 현재 크루원 수")]
     [SerializeField] private int _crewCount = 0;
 
+    [Header("크루 업그레이드용")]
+    [SerializeField] private CrewUpgrade _crewUpgrade;
+
 
     #endregion
+    // 프로퍼티
+
+    public int BedCount => _bedCount;
+    public int GathererHiredCount => _gathererHiredCount;
+    public int ExplorerHiredCount => _explorerHiredCount;
+    public int CrewCount => _crewCount;
+
+
 
     // TODO : 침대 개수 등 매니저에서 처리되는 수들 연결하기 인스펙터 지우고
 
@@ -91,38 +101,38 @@ public class CrewRoster : MonoBehaviour
     /// 고용 시도했을 때, 대원을 스폰시키고 비용을 차감하는 함수
     /// </summary>
     /// <param name="data"></param>
-    public void TryHire(CrewData data)
+    public bool TryHire(CrewData data)
     {
         // 데이터가 들어오지 않았을 경우
         if (data == null)
         {
-            return;
+            return false;
         }
 
         // 탐사원도, 채집원도 아닐경우
         if (data.Role != ECrewType.Explorer && data.Role != ECrewType.Gatherer)
         {
-            return;
+            return false;
         }
 
         // 고용 불가능한 상태일경우
         if (CheckHirable(data) != ECrewHirableState.Allow)
         {
             CPrint.Log("고용 불가능한 상태");
-            return;
+            return false;
         }
 
         // 스폰 포인트가 안들어가 있을 경우
         if (_spawnPoint == null)
         {
             CPrint.Warning("[CrewRoster] 대원 스폰 포인트 참조가 비어있다.");
-            return;
+            return false;
         }
 
         // 키값이 없거나 빈공백일 경우
         if (data.PrefabKey == null || string.IsNullOrWhiteSpace(data.PrefabKey))
         {
-            return;
+            return false;
         }
 
         //TODO : NevMash 위에 있는지도 확인하기
@@ -137,7 +147,7 @@ public class CrewRoster : MonoBehaviour
 
         if(hirable == false)
         {
-            return;
+            return false;
         }
 
         else
@@ -148,7 +158,7 @@ public class CrewRoster : MonoBehaviour
             if (prefab == null)
             {
                 Managers.Currency.Add(CurrencyType.Credit, hireCost);
-                return;
+                return false;
             }
 
             // 탐사원일 경우
@@ -159,13 +169,28 @@ public class CrewRoster : MonoBehaviour
 
             // 채집원일 경우
             else if(data.Role == ECrewType.Gatherer)
-            { 
+            {
+                GatherAgent agent = prefab.GetComponent<GatherAgent>();
+
+                if(agent == null)
+                {
+                    Destroy(prefab);
+                    Managers.Currency.Add(CurrencyType.Credit, hireCost);
+                    return false;
+                }
+
+                agent.Initialize(data, _crewUpgrade);
+
                 _gathererHiredCount++;
             }
+
+            
 
             _crewCount++;
 
             CPrint.Log("대원 고용 및 스폰 성공");
+
+            return true;
         }
 
 
