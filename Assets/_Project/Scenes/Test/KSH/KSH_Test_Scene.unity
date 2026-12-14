@@ -130,20 +130,25 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 745610328486050936, guid: b2f282f6ee1f77f489d53ebdf13bf328,
+        type: 3}
+      propertyPath: m_Radius
+      value: 1.48
+      objectReference: {fileID: 0}
     - target: {fileID: 6031532821592775623, guid: b2f282f6ee1f77f489d53ebdf13bf328,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 3
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6031532821592775623, guid: b2f282f6ee1f77f489d53ebdf13bf328,
         type: 3}
       propertyPath: m_LocalScale.y
-      value: 3
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6031532821592775623, guid: b2f282f6ee1f77f489d53ebdf13bf328,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 3
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6031532821592775623, guid: b2f282f6ee1f77f489d53ebdf13bf328,
         type: 3}
@@ -229,7 +234,28 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 149211055}
+    - targetCorrespondingSourceObject: {fileID: 7420471356205362581, guid: b2f282f6ee1f77f489d53ebdf13bf328,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 149211058}
   m_SourcePrefab: {fileID: 100100000, guid: b2f282f6ee1f77f489d53ebdf13bf328, type: 3}
+--- !u!114 &149211058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 149211053}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1888881608234d30a5da7fcf15f3631d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _title: 크리스털 채집
+  _accent: {r: 0.16, g: 0.93, b: 1, a: 1}
+  _ringRadius: 1.5
+  _height: 1.5
+  _hoverScale: 1.2
 --- !u!1 &149211053 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7420471356205362581, guid: b2f282f6ee1f77f489d53ebdf13bf328,
@@ -868,7 +894,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &915994634
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1965,7 +1991,7 @@ Transform:
   m_GameObject: {fileID: 2138502495}
   serializedVersion: 2
   m_LocalRotation: {x: -0.00000008146034, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.81666666, y: 0, z: 0}
+  m_LocalPosition: {x: -1.3, y: 0, z: 0}
   m_LocalScale: {x: 0.33333334, y: 0.33333334, z: 0.33333334}
   m_ConstrainProportionsScale: 0
   m_Children: []
