@@ -5,6 +5,7 @@ using UnityEngine.UI;
 /// <summary> CDX : 카메라를 향하는 시설 이름표를 구성하고 화면에서 크기를 유지한다 </summary>
 public sealed class WorldInteractionIndicator : MonoBehaviour
 {
+    private const float ReferenceHeight = 900f;
     private Image _plate;
     private Image _icon;
     private Image _arrow;
@@ -98,12 +99,22 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
         _icon.color = complete ? _accent : muted ? Color.gray : Color.white;
     }
 
+    /// <summary> CDX : 화면에 보이는 채집 노드의 표지와 화살표가 화면 가장자리에서 잘리지 않도록 한다 </summary>
+    public Vector3 FitGauge(Camera view, Vector3 position, float scale)
+    {
+        float unit = scale / ReferenceHeight;
+        float margin = Mathf.Min(0.5f, (_plate.rectTransform.rect.width * 0.5f + 10) * unit / view.aspect);
+        position.x = Mathf.Clamp(position.x, margin, 1 - margin);
+        position.y = Mathf.Clamp(position.y, 0.01f, 1 - 110 * unit);
+        return view.ViewportToWorldPoint(position);
+    }
+
     public void FaceCamera(Camera view, Vector3 anchor, float scale, float spin, float pulse)
     {
         float depth = Vector3.Dot(anchor - view.transform.position, view.transform.forward);
         float height = view.orthographic ? 2 * view.orthographicSize :
             2 * Mathf.Max(0.01f, depth) * Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
-        float unit = height * scale / 900f;
+        float unit = height * scale / ReferenceHeight;
         float offset = _fill == null ? 40 : 60;
         transform.SetPositionAndRotation(anchor + view.transform.up * (offset * unit), view.transform.rotation);
         transform.localScale = Vector3.one * unit;

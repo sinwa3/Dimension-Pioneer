@@ -237,25 +237,8 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7420471356205362581, guid: b2f282f6ee1f77f489d53ebdf13bf328,
         type: 3}
       insertIndex: -1
-      addedObject: {fileID: 149211058}
+      addedObject: {fileID: 149211060}
   m_SourcePrefab: {fileID: 100100000, guid: b2f282f6ee1f77f489d53ebdf13bf328, type: 3}
---- !u!114 &149211058
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 149211053}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1888881608234d30a5da7fcf15f3631d, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  _title: 크리스털 채집
-  _accent: {r: 0.16, g: 0.93, b: 1, a: 1}
-  _ringRadius: 1.5
-  _height: 1.5
-  _hoverScale: 1.2
 --- !u!1 &149211053 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7420471356205362581, guid: b2f282f6ee1f77f489d53ebdf13bf328,
@@ -310,6 +293,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec9c44c61bf2d2a408690f77912d1f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &149211060
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 149211053}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1888881608234d30a5da7fcf15f3631d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _title: "\uD06C\uB9AC\uC2A4\uD138 \uCC44\uC9D1"
+  _accent: {r: 0.16, g: 0.93, b: 1, a: 1}
+  _ringRadius: 1.5
+  _height: 1.5
+  _hoverScale: 1.2
 --- !u!1 &364262891
 GameObject:
   m_ObjectHideFlags: 0

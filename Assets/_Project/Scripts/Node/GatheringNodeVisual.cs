@@ -178,8 +178,9 @@ public sealed class GatheringNodeVisual : MonoBehaviour
         _ground.Show(point, _brightness, pulse, burst, approaching);
         float lift = _agent == null ? 0 : Mathf.Clamp01(1 - Vector3.Distance(_agent.transform.position, point) / 4);
         Vector3 anchor = transform.position + Vector3.up * (_height + wave * 0.16f + lift * 1.4f);
-        anchor = AvoidCargo(view, anchor, blend);
-        _badge.FaceCamera(view, anchor, _scale + burst * 0.15f, 0, pulse);
+        float scale = _scale + burst * 0.15f;
+        anchor = PositionBadge(view, anchor, blend, scale);
+        _badge.FaceCamera(view, anchor, scale, 0, pulse);
         RefreshGauge(blend, wave);
         if (Time.time >= _nextSpark && (state == State.Idle || state == State.Hover || state == State.Respawning))
         {
@@ -189,11 +190,16 @@ public sealed class GatheringNodeVisual : MonoBehaviour
         }
     }
 
-    /// <summary> CDX : 등짐이 표지를 가릴 때만 화면상 높이를 보정한다 </summary>
-    private Vector3 AvoidCargo(Camera view, Vector3 anchor, float blend)
+    /// <summary> CDX : 줌을 바꿔도 노드와 표지 사이의 여백을 유지하고 등짐을 피한다 </summary>
+    private Vector3 PositionBadge(Camera view, Vector3 anchor, float blend, float scale)
     {
         Vector3 position = view.WorldToViewportPoint(anchor);
-        if (position.z <= 0 || view.WorldToViewportPoint(transform.position).y > 1) return anchor;
+        Vector3 node = view.WorldToViewportPoint(transform.position);
+        if (node.z <= 0 || node.x < 0 || node.x > 1 || node.y < 0 || node.y > 1) return anchor;
+        if (position.z <= view.nearClipPlane)
+            position = new Vector3(node.x, 1, node.z);
+
+        position.y = Mathf.Max(position.y, node.y + 0.065f);
         float lift = 0;
         if (_cargo != null && _cargo.isActiveAndEnabled && _inventory.TotalQuantity > 0)
         {
@@ -203,8 +209,8 @@ public sealed class GatheringNodeVisual : MonoBehaviour
                 lift = Mathf.Max(0, top.y - position.y + 0.025f);
         }
         _clearance = Mathf.Lerp(_clearance, lift, blend);
-        position.y = Mathf.Min(position.y + _clearance, 0.84f);
-        return view.ViewportToWorldPoint(position);
+        position.y += _clearance;
+        return _badge.FitGauge(view, position, scale);
     }
 
     private static readonly Color RegenerationColor = new Color(0.76f, 0.62f, 1f);
