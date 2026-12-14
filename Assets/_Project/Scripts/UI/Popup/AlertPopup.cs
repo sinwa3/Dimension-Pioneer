@@ -32,7 +32,7 @@ public class AlertPopup : BasePopup
         Get<Button>(Buttons.YesBtn).onClick.AddListener(HandleYesClicked);
         Get<Button>(Buttons.NoBtn).onClick.AddListener(HandleNoClicked);
 
-        // 소리에서 예외가 나도 버튼은 연결되게 뒤에 둔다
+        // 소리 재생 중 예외가 나도 버튼이 동작하도록 버튼부터 연결한다
         Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
