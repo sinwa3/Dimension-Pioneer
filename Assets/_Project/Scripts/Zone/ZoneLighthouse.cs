@@ -1,7 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Text;
-using TMPro;
 using UnityEngine;
 
 /// <summary> YSW : 구역 경계의 조명탑. 탐사도 100%에 나타나고, 사령관이 위에 서 있으면 등짐에서 필요한 자원만 받는다 </summary>
@@ -28,9 +25,6 @@ public sealed class ZoneLighthouse : MonoBehaviour
     [SerializeField, Tooltip("구역이 열리면 켜는 불빛 (Light, 발광 머티리얼 오브젝트 등)")]
     private GameObject _lightOn;
 
-    [SerializeField, Tooltip("채운 양을 보여 줄 글자 (선택)")]
-    private TMP_Text _progressText;
-
     [SerializeField, Min(0.01f), Tooltip("자원 1개를 넣는 간격(초). 명세서: 0.1초")]
     private float _depositInterval = 0.1f;
 
@@ -44,7 +38,6 @@ public sealed class ZoneLighthouse : MonoBehaviour
     private double _nextDepositTime;
     private bool _isSubscribed;
     private ExplorationManager _exploration;
-    private readonly StringBuilder _sb = new();
 
     #endregion ===== 필드 =====
 
@@ -52,6 +45,20 @@ public sealed class ZoneLighthouse : MonoBehaviour
 
     public int ZoneId => _zoneId;
     public LighthouseState State { get; private set; } = LighthouseState.Hidden;
+
+    /// <summary> YSW : 사령관이 위에 서서 자원을 넣고 있는지 </summary>
+    public bool IsDepositing => _inventory != null;
+
+    /// <summary> YSW : 자원을 받는 범위의 반지름(월드 단위) </summary>
+    public float DepositRadius
+    {
+        get
+        {
+            SphereCollider trigger = _trigger != null ? _trigger : GetComponent<SphereCollider>();
+            Vector3 scale = transform.lossyScale;
+            return trigger.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+        }
+    }
 
     /// <summary> YSW : 보이는 단계가 바뀌면 (이전, 다음) 단계를 보낸다. 연출을 붙일 때 쓴다 </summary>
     public event Action<LighthouseState, LighthouseState> OnStateChanged;
@@ -77,7 +84,6 @@ public sealed class ZoneLighthouse : MonoBehaviour
 
     private void Start()
     {
-        // ExplorationManager가 Awake에서 Instance를 정하므로 Start에서 구독한다
         Subscribe();
         Refresh(isLoad: true);
     }
@@ -102,11 +108,11 @@ public sealed class ZoneLighthouse : MonoBehaviour
         if (zone != null)
         {
             zone.OnZoneOpened += HandleZoneOpened;
-            zone.OnDeposited += HandleDeposited;
             zone.OnStateLoaded += HandleStateLoaded;
         }
 
-        _exploration = ExplorationManager.Instance;
+        // 탐사도는 D의 Managers.Exploration이 갖고 있다
+        _exploration = Managers.Exploration;
         if (_exploration != null)
         {
             _exploration.OnExplorationUpdated += HandleExplorationUpdated;
@@ -131,7 +137,6 @@ public sealed class ZoneLighthouse : MonoBehaviour
             if (zone != null)
             {
                 zone.OnZoneOpened -= HandleZoneOpened;
-                zone.OnDeposited -= HandleDeposited;
                 zone.OnStateLoaded -= HandleStateLoaded;
             }
         }
@@ -147,14 +152,6 @@ public sealed class ZoneLighthouse : MonoBehaviour
     private void HandleZoneOpened(int zoneId)
     {
         Refresh(isLoad: false);
-    }
-
-    private void HandleDeposited(int zoneId, CurrencyType type, int total)
-    {
-        if (zoneId == _zoneId)
-        {
-            RefreshProgressText();
-        }
     }
 
     private void HandleStateLoaded()
@@ -196,8 +193,6 @@ public sealed class ZoneLighthouse : MonoBehaviour
         {
             ClearDepositor();
         }
-
-        RefreshProgressText();
 
         // 불러오기로 맞춘 단계에는 연출을 다시 틀지 않는다
         if (!isLoad && previous != next)
@@ -361,68 +356,13 @@ public sealed class ZoneLighthouse : MonoBehaviour
 
     #endregion ===== 자원 투입 =====
 
-    #region ===== 진행 표시 =====
-
-    /// <summary> YSW : "수정 37 / 100"처럼 자원마다 채운 양을 한 줄씩 쓴다 </summary>
-    private void RefreshProgressText()
-    {
-        if (_progressText == null)
-        {
-            return;
-        }
-
-        _progressText.gameObject.SetActive(State == LighthouseState.Ready);
-        if (State != LighthouseState.Ready)
-        {
-            return;
-        }
-
-        ZoneData data = Managers.Table?.Zone?.Get(_zoneId);
-        if (data == null)
-        {
-            _progressText.text = string.Empty;
-            return;
-        }
-
-        _sb.Clear();
-        List<CurrencyCost> costs = data.GetCosts();
-        foreach (CurrencyCost cost in costs)
-        {
-            if (_sb.Length > 0)
-            {
-                _sb.Append('\n');
-            }
-
-            int deposited = Managers.Zone.GetDeposited(_zoneId, cost.Type);
-            _sb.Append(GetDisplayName(cost.Type)).Append(' ')
-                .Append(deposited).Append(" / ").Append((int)cost.Amount);
-        }
-
-        _progressText.text = _sb.ToString();
-    }
-
-    private static string GetDisplayName(CurrencyType type)
-    {
-        return type switch
-        {
-            CurrencyType.Credit => "크레딧",
-            CurrencyType.Crystal => "수정",
-            CurrencyType.Spore => "포자",
-            CurrencyType.Ore => "광석",
-            CurrencyType.Resonance => "공명석",
-            _ => type.ToString(),
-        };
-    }
-
-    #endregion ===== 진행 표시 =====
-
     #region ===== 인스펙터 단독 테스트용 ContextMenu =====
 
 #if UNITY_EDITOR
     [ContextMenu("Test: 이 구역 탐사도 100%")]
     private void TestCompleteExploration()
     {
-        ExplorationManager.Instance?.SetProgress(_zoneId, 1f);
+        Managers.Exploration?.SetProgress(_zoneId, 1f);
     }
 
     [ContextMenu("Test: 필요한 자원 1개씩 넣기")]

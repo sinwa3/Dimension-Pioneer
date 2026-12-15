@@ -64,7 +64,6 @@ public sealed class ZoneFog : MonoBehaviour
 
     private void Start()
     {
-        // ExplorationManager가 Awake에서 Instance를 정하므로 Start에서 구독한다
         Subscribe();
         Sync(isInstant: true);
     }
@@ -98,7 +97,8 @@ public sealed class ZoneFog : MonoBehaviour
             zone.OnStateLoaded += HandleStateLoaded;
         }
 
-        _exploration = ExplorationManager.Instance;
+        // 탐사도는 D의 Managers.Exploration이 갖고 있다
+        _exploration = Managers.Exploration;
         if (_exploration != null)
         {
             _exploration.OnExplorationUpdated += HandleExplorationUpdated;
