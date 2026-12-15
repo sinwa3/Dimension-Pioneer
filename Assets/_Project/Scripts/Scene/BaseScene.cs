@@ -71,7 +71,7 @@ public abstract class BaseScene : MonoBehaviour
             return;
         }
 
-        // 켜 두면 마지막에 클릭한 버튼이 Enter, 스페이스로 또 눌린다. 팝업 뒤에 있어도 눌린다
+        // Enter, 스페이스로 마지막 버튼이 또 눌리는 것 방지
         eventSystem.sendNavigationEvents = false;
     }
 
