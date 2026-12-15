@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary> CDX : 인벤토리와 크레딧을 담고 메뉴, 고용, 사령관 강화 팝업을 여는 HUD다 </summary>
+/// <summary> CDX : 인벤토리와 크레딧을 담고 메뉴, 고용, 강화 팝업을 여는 HUD다 </summary>
 public sealed class PlayerHUD : BaseHUD
 {
     // Crew.csv의 채집원 ID
@@ -92,7 +92,7 @@ public sealed class PlayerHUD : BaseHUD
     {
         if (_upgrades != null)
         {
-            Managers.UI.OpenPopup<CommanderUpgradePopup>()?.SetCommander(_upgrades);
+            Managers.UI.OpenPopup<UpgradePopup>()?.SetCommander(_upgrades);
         }
     }
 
