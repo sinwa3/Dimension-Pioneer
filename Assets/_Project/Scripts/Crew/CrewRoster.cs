@@ -43,7 +43,8 @@ public class CrewRoster : MonoBehaviour
     public int ExplorerHiredCount => _explorerHiredCount;
     public int CrewCount => _crewCount;
 
-
+    /// <summary> GYH : 고용한 대원의 저장 칸. 되살리지 못한 대원도 남긴다 </summary>
+    private readonly List<CrewMemberSaveData> _members = new();
 
     // TODO : 침대 개수 등 매니저에서 처리되는 수들 연결하기 인스펙터 지우고
 
@@ -137,64 +138,148 @@ public class CrewRoster : MonoBehaviour
 
         //TODO : NevMash 위에 있는지도 확인하기
 
-        // 임시 경로를 담을 변수 만들고
-        string path = ResourceKey.Path.Prefab + data.PrefabKey;
+        int hireCost = GetHireCost(data, GetHiredCount(data.Role));
 
-        int hiredCount = GetHiredCount(data.Role);
-        int hireCost = GetHireCost(data, hiredCount);
-
-        bool hirable = Managers.Currency.TrySpend(CurrencyType.Credit, hireCost);
-
-        if(hirable == false)
+        if (Managers.Currency.TrySpend(CurrencyType.Credit, hireCost) == false)
         {
             return false;
         }
 
-        else
-        {       
-            // 임시 프리팹 넣을 변수 만들고 스폰
-            GameObject prefab = Managers.Resource.Spawn(path, _spawnPoint.transform.position, Quaternion.identity);
+        // GYH : 스폰에 실패하면 돈을 돌려준다
+        if (SpawnCrew(data) == false)
+        {
+            Managers.Currency.Add(CurrencyType.Credit, hireCost);
+            return false;
+        }
 
-            if (prefab == null)
+        AddHired(data, new CrewMemberSaveData { CrewId = data.ID });
+
+        CPrint.Log("대원 고용 및 스폰 성공");
+
+        return true;
+    }
+
+    /// <summary> GYH : 대원 프리팹을 스폰 포인트에 세우고 채집원이면 초기화한다 </summary>
+    // 스폰 포인트와 프리팹 키는 부르는 쪽이 먼저 확인한다. 돈과 고용 횟수는 건드리지 않는다
+    private bool SpawnCrew(CrewData data)
+    {
+        string path = ResourceKey.Path.Prefab + data.PrefabKey;
+        GameObject crew = Managers.Resource.Spawn(path, _spawnPoint.transform.position, Quaternion.identity);
+
+        if (crew == null)
+        {
+            CPrint.Error($"[CrewRoster] 대원 프리팹을 스폰하지 못했습니다. {path}");
+            return false;
+        }
+
+        if (data.Role == ECrewType.Gatherer)
+        {
+            GatherAgent agent = crew.GetComponent<GatherAgent>();
+
+            if (agent == null)
             {
-                Managers.Currency.Add(CurrencyType.Credit, hireCost);
+                CPrint.Error($"[CrewRoster] {data.PrefabKey}에 GatherAgent가 없습니다.");
+                Destroy(crew);
                 return false;
             }
 
-            // 탐사원일 경우
-            if (data.Role == ECrewType.Explorer)
-            {
-                _explorerHiredCount++;
-            }
-
-            // 채집원일 경우
-            else if(data.Role == ECrewType.Gatherer)
-            {
-                GatherAgent agent = prefab.GetComponent<GatherAgent>();
-
-                if(agent == null)
-                {
-                    Destroy(prefab);
-                    Managers.Currency.Add(CurrencyType.Credit, hireCost);
-                    return false;
-                }
-
-                agent.Initialize(data, _crewUpgrade);
-
-                _gathererHiredCount++;
-            }
-
-            
-
-            _crewCount++;
-
-            CPrint.Log("대원 고용 및 스폰 성공");
-
-            return true;
+            agent.Initialize(data, _crewUpgrade);
         }
 
+        return true;
+    }
 
+    /// <summary> GYH : 직군별 고용 횟수, 대원 수, 저장할 목록을 같이 올린다 </summary>
+    private void AddHired(CrewData data, CrewMemberSaveData member)
+    {
+        if (data.Role == ECrewType.Explorer)
+        {
+            _explorerHiredCount++;
+        }
 
+        else if (data.Role == ECrewType.Gatherer)
+        {
+            _gathererHiredCount++;
+        }
+
+        _crewCount++;
+        _members.Add(member);
+    }
+
+    /// <summary> GYH : 저장 칸에 지금 고용된 대원을 적는다 </summary>
+    public void Export(CrewSaveData saveData)
+    {
+        if (saveData == null)
+        {
+            CPrint.Error("[CrewRoster] 적을 저장 칸이 null입니다.");
+            return;
+        }
+
+        // 새 리스트로 적어 저장 뒤 고용이 저장 칸에 섞이지 않게 한다. 안의 대원 칸은 같은 객체다
+        saveData.Members = new List<CrewMemberSaveData>(_members);
+    }
+
+    /// <summary> GYH : 저장된 대원을 비용 없이 다시 스폰한다 </summary>
+    // 게임씬 시작할 때 한 번만 부른다. 이미 스폰한 대원은 지우지 않아 두 번 부르면 겹친다
+    public void Import(CrewSaveData saveData)
+    {
+        // 인스펙터 테스트 값 대신 저장된 목록으로 처음부터 센다
+        _gathererHiredCount = 0;
+        _explorerHiredCount = 0;
+        _crewCount = 0;
+        _members.Clear();
+
+        // SaveData가 칸을 늘 채우니 null이면 버그다
+        if (saveData == null)
+        {
+            CPrint.Error("[CrewRoster] 불러올 저장 칸이 null입니다.");
+            return;
+        }
+
+        // 옛 저장 파일은 null이 아니라 빈 목록으로 온다
+        if (saveData.Members == null)
+        {
+            return;
+        }
+
+        if (_spawnPoint == null)
+        {
+            CPrint.Error("[CrewRoster] 스폰 포인트가 비어 저장된 대원을 되살리지 못합니다.");
+        }
+
+        foreach (CrewMemberSaveData member in saveData.Members)
+        {
+            if (member == null)
+            {
+                continue;
+            }
+
+            // 표에 없는 ID면 Get이 에러를 남기고 null을 준다
+            CrewData data = Managers.Table.Crew.Get(member.CrewId);
+
+            if (data != null && CanRestore(data) && SpawnCrew(data))
+            {
+                AddHired(data, member);
+                continue;
+            }
+
+            // 되살리지 못해도 목록과 침대에는 남긴다. 고용 횟수에는 안 세어 다음 고용 비용이 그만큼 싸다
+            CPrint.Error($"[CrewRoster] 저장된 대원을 되살리지 못해 목록에만 남깁니다. {member.CrewId}");
+            _crewCount++;
+            _members.Add(member);
+        }
+    }
+
+    /// <summary> GYH : 저장된 대원을 스폰할 수 있는지 확인한다 </summary>
+    // 이미 고용한 대원이라 침대와 크레딧은 보지 않는다
+    private bool CanRestore(CrewData data)
+    {
+        if (_spawnPoint == null || string.IsNullOrWhiteSpace(data.PrefabKey))
+        {
+            return false;
+        }
+
+        return data.Role == ECrewType.Explorer || data.Role == ECrewType.Gatherer;
     }
 
     /// <summary>
