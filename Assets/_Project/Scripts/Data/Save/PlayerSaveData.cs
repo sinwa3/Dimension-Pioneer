@@ -5,4 +5,12 @@ using System;
 [Serializable]
 public class PlayerSaveData
 {
+    public System.Collections.Generic.List<CommanderUpgradeLevel> CommanderLevels = new();
+}
+
+[Serializable]
+public sealed class CommanderUpgradeLevel
+{
+    public CommanderStat Stat;
+    public int Level;
 }

@@ -10,9 +10,11 @@ public sealed class PlayerGathering : MonoBehaviour
     private PlayerInventory _inventory;
     private NavMeshAgent _agent;
     private GatheringNode _currentNode;
+    private CommanderUpgrades _upgrades;
     private float _elapsed;
     private SoundManager _gatheringSound;
     public bool IsGathering => isActiveAndEnabled && _currentNode != null;
+    public GatheringNode CurrentNode => IsGathering ? _currentNode : null;
 
     /// <summary> CDX : 인벤토리와 채집 설정을 준비한다 </summary>
     private void Awake()
@@ -25,6 +27,7 @@ public sealed class PlayerGathering : MonoBehaviour
     {
         _inventory = GetComponent<PlayerInventory>();
         _agent = GetComponent<NavMeshAgent>();
+        _upgrades = GetComponent<CommanderUpgrades>();
         _settings.Load();
     }
 
@@ -65,16 +68,28 @@ public sealed class PlayerGathering : MonoBehaviour
         }
 
         GatheringData data = _settings.Map[node.SettingsId];
+        float interval = data.Interval * Mathf.Max(0.01f, 1f + (_upgrades?.Bonus(CommanderStat.GatheringInterval) ?? 0f));
         _elapsed += deltaTime;
-        if (_elapsed < data.Interval)
+        if (_elapsed < interval)
         {
             return;
         }
 
-        int ticks = Mathf.FloorToInt(_elapsed / data.Interval);
-        _elapsed %= data.Interval;
+        int ticks = Mathf.FloorToInt(_elapsed / interval);
+        _elapsed %= interval;
         int amount = (int)System.Math.Min(int.MaxValue, (long)ticks * data.Amount);
-        _inventory.AddItems(node.Item, amount);
+        int stored = node.GatherInto(_inventory, amount);
+        if (stored > 0 && TryGetComponent(out PlayerFloatingFeedback feedback))
+        {
+            feedback.ShowItem(node.Item, stored);
+        }
+        if (!node.CanGather)
+        {
+            _currentNode = null;
+            _elapsed = 0f;
+            StopGatheringSound();
+            return;
+        }
         _gatheringSound?.PlaySfx(SoundKey.Name.SfxType.Gathering_Stone, maxAudioSourceCount: 1);
     }
 
@@ -97,7 +112,7 @@ public sealed class PlayerGathering : MonoBehaviour
         for (int i = 0; i < nodes.Count; i++)
         {
             GatheringNode node = nodes[i];
-            if (node.Item == null || !_settings.Map.TryGetValue(node.SettingsId, out GatheringData data)
+            if (!node.CanGather || node.Item == null || !_settings.Map.TryGetValue(node.SettingsId, out GatheringData data)
                 || data.Radius <= 0f || data.Interval <= 0f || data.Amount <= 0)
             {
                 continue;

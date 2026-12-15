@@ -13,6 +13,19 @@ public sealed class GatheringNode : MonoBehaviour
     [SerializeField, Min(1), Tooltip("Gathering 테이블의 채집 설정 ID")]
     private int _settingsId = 1;
 
+    private ResourceNode _resource;
+    public bool CanGather => _resource == null || _resource.CanGather;
+
+    private void Awake()
+    {
+        _resource = GetComponent<ResourceNode>();
+    }
+
+    public int GatherInto(PlayerInventory inventory, int amount)
+    {
+        return _resource != null ? _resource.GatherInto(inventory, _item, amount) : inventory.AddItems(_item, amount);
+    }
+
     public InventoryItem Item => _item;
     public int SettingsId => _settingsId;
 

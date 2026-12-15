@@ -1,17 +1,10 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 /// <summary> CDX : 슬롯 묶음을 드래그하고 확인한 물품을 플레이어 발밑에 놓는다 </summary>
 [RequireComponent(typeof(InventoryView))]
 public sealed class InventoryDropView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
-    [SerializeField] private GameObject _dialog;
-    [SerializeField] private TMP_Text _question;
-    [SerializeField] private TMP_InputField _amountInput;
-    [SerializeField] private Button _yes;
-    [SerializeField] private Button _no;
     [SerializeField] private DroppedInventoryStack _dropPrefab;
 
     private InventoryView _view;
@@ -21,6 +14,8 @@ public sealed class InventoryDropView : MonoBehaviour, IBeginDragHandler, IDragH
     private InventoryItem _item;
     private int _quantity;
     private InputManager _blockedInput;
+    private InventoryDropPopup _popup;
+    private bool _committing;
 
     /// <summary> CDX : 표시 패널과 최상위 캔버스를 찾는다 </summary>
     private void Awake()
@@ -29,20 +24,8 @@ public sealed class InventoryDropView : MonoBehaviour, IBeginDragHandler, IDragH
         _canvas = (RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform;
     }
 
-    /// <summary> CDX : 확인과 취소 버튼을 연결한다 </summary>
-    private void OnEnable()
-    {
-        _yes.onClick.AddListener(ConfirmDrop);
-        _no.onClick.AddListener(CancelDrop);
-        _amountInput.onValueChanged.AddListener(HandleAmountChanged);
-    }
-
-    /// <summary> CDX : 화면이 닫히면 진행 중인 드래그와 확인을 취소한다 </summary>
     private void OnDisable()
     {
-        _yes.onClick.RemoveListener(ConfirmDrop);
-        _no.onClick.RemoveListener(CancelDrop);
-        _amountInput.onValueChanged.RemoveListener(HandleAmountChanged);
         CancelDrop();
     }
 
@@ -104,64 +87,80 @@ public sealed class InventoryDropView : MonoBehaviour, IBeginDragHandler, IDragH
 
         Destroy(_ghost.gameObject);
         _ghost = null;
-        _question.text = $"{_item.name} · 내릴 수량 (1~{_quantity})";
-        _amountInput.SetTextWithoutNotify(_quantity.ToString());
-        _yes.interactable = true;
-        _dialog.SetActive(true);
-        _amountInput.ActivateInputField();
-    }
+        _popup = Managers.UI.OpenPopup<InventoryDropPopup>();
+        if (_popup == null)
+        {
+            CancelDrop();
+            return;
+        }
 
-    /// <summary> CDX : 입력한 수량이 현재 선택한 묶음 범위에 있을 때만 확인을 허용한다 </summary>
-    private bool TryGetAmount(out int amount)
-    {
-        return int.TryParse(_amountInput.text, out amount) && amount >= 1 && amount <= _quantity;
-    }
-
-    /// <summary> CDX : 수량 편집 중 확인 버튼을 갱신한다 </summary>
-    private void HandleAmountChanged(string text)
-    {
-        _yes.interactable = TryGetAmount(out _);
+        _popup.SetStack(_item.name, _quantity, ConfirmDrop, HandlePopupDestroyed);
     }
 
     /// <summary> CDX : 판매나 채집으로 선택한 묶음이 바뀌면 이전 선택을 취소한다 </summary>
     private void HandleInventoryChanged()
     {
-        if (_view.Inventory.GetItem(_cell.x, _cell.y) != _item ||
-            _view.Inventory.GetQuantity(_cell.x, _cell.y) != _quantity)
+        if (!_committing && (_view.Inventory.GetItem(_cell.x, _cell.y) != _item ||
+            _view.Inventory.GetQuantity(_cell.x, _cell.y) != _quantity))
         {
             CancelDrop();
         }
     }
 
     /// <summary> CDX : 발밑 바닥이 확인된 뒤 선택한 묶음 하나를 월드로 옮긴다 </summary>
-    private void ConfirmDrop()
+    private bool ConfirmDrop(int quantity)
     {
-        if (_item == null || !_dialog.activeSelf || !TryGetAmount(out int quantity))
-        {
-            return;
-        }
-
         PlayerInventory inventory = _view.Inventory;
         InventoryItem item = _item;
+        if (item == null || inventory.GetItem(_cell.x, _cell.y) != item ||
+            inventory.GetQuantity(_cell.x, _cell.y) != _quantity)
+        {
+            return false;
+        }
+
         Collider body = inventory.GetComponent<BoxCollider>();
         if (body == null || !_dropPrefab.TryFindPosition(body, out Vector3 position))
         {
-            _question.text = "주변에 내려놓을 공간이 없습니다.";
-            return;
+            return false;
         }
 
-        int expectedQuantity = _quantity;
-        CancelDrop();
-        DroppedInventoryStack drop = Instantiate(_dropPrefab, position, Quaternion.identity);
-        drop.Initialize(item, quantity, body);
-        if (!inventory.TryTakeStack(_cell.x, _cell.y, item, expectedQuantity, quantity))
+        _committing = true;
+        try
         {
+            DroppedInventoryStack drop = Instantiate(_dropPrefab, position, Quaternion.identity);
+            drop.Initialize(item, quantity, body);
+            if (inventory.TryTakeStack(_cell.x, _cell.y, item, _quantity, quantity))
+            {
+                return true;
+            }
+
             Destroy(drop.gameObject);
+            return false;
+        }
+        finally
+        {
+            _committing = false;
         }
     }
 
-    /// <summary> CDX : 임시 표시와 입력 차단을 정리한다 </summary>
+    private void HandlePopupDestroyed()
+    {
+        _popup = null;
+        ClearSelection();
+    }
+
     private void CancelDrop()
+    {
+        if (_popup != null)
+        {
+            _popup.RequestClose();
+        }
+
+        ClearSelection();
+    }
+
+    /// <summary> CDX : 임시 표시와 입력 차단을 정리한다 </summary>
+    private void ClearSelection()
     {
         if (_item != null)
         {
@@ -172,10 +171,6 @@ public sealed class InventoryDropView : MonoBehaviour, IBeginDragHandler, IDragH
         {
             Destroy(_ghost.gameObject);
             _ghost = null;
-        }
-        if (_dialog != null)
-        {
-            _dialog.SetActive(false);
         }
         _blockedInput?.SetInputBlocked(this, false);
         _blockedInput = null;

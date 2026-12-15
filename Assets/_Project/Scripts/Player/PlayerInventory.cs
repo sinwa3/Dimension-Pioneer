@@ -15,6 +15,15 @@ public sealed class PlayerInventory : MonoBehaviour
 
     private Slot[,] _slots = new Slot[2, 1];
 
+    private int _stackBonus;
+
+    public void SetStackBonus(int bonus)
+    {
+        if (_stackBonus == bonus) return;
+        _stackBonus = Mathf.Max(0, bonus);
+        OnInventoryChanged?.Invoke();
+    }
+
     public int Columns => _slots.GetLength(0);
     public int Rows => _slots.GetLength(1);
     public event Action OnInventoryChanged;
@@ -27,7 +36,7 @@ public sealed class PlayerInventory : MonoBehaviour
         int capacity = 0;
         foreach (Slot slot in _slots)
         {
-            capacity += slot.Item != null ? slot.Item.MaxStackSize : InventoryItem.DefaultMaxStackSize;
+            capacity += (slot.Item != null ? slot.Item.MaxStackSize : InventoryItem.DefaultMaxStackSize) + _stackBonus;
         }
 
         return capacity;
@@ -43,6 +52,19 @@ public sealed class PlayerInventory : MonoBehaviour
     public int GetQuantity(int column, int row)
     {
         return IsValidSlot(column, row) ? _slots[column, row].Quantity : 0;
+    }
+
+    /// <summary> CDX : 빈 슬롯 또는 같은 식별 ID의 묶음에 한 개 이상 적재할 수 있는지 확인한다 </summary>
+    public bool CanStore(InventoryItem item)
+    {
+        if (item == null) return false;
+        foreach (Slot slot in _slots)
+        {
+            if (slot.Item == null || (item.CanStackWith(slot.Item)
+                && slot.Quantity < slot.Item.MaxStackSize + _stackBonus)) return true;
+        }
+
+        return false;
     }
 
     /// <summary> CDX : 위쪽 행부터 빈 슬롯을 찾아 아이템 하나를 넣는다 </summary>
@@ -94,7 +116,7 @@ public sealed class PlayerInventory : MonoBehaviour
                     slot.Item = item;
                 }
 
-                int added = Mathf.Clamp(slot.Item.MaxStackSize - slot.Quantity, 0, remaining);
+                int added = Mathf.Clamp(slot.Item.MaxStackSize + _stackBonus - slot.Quantity, 0, remaining);
                 slot.Quantity += added;
                 remaining -= added;
             }

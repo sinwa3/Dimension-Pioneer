@@ -29,14 +29,12 @@ public sealed class PlayerInteractionContact : MonoBehaviour
         }
 
         Vector3 scale = transform.lossyScale;
-        Vector3 halfSize = Vector3.Scale(_body.size * 0.5f,
-            new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+        Vector3 halfSize = Vector3.Scale(_body.size * 0.5f, new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
         Vector3 center = transform.TransformPoint(_body.center);
         int count;
         while (true)
         {
-            count = Physics.OverlapBoxNonAlloc(center, halfSize, _hits, transform.rotation,
-                Physics.AllLayers, QueryTriggerInteraction.Collide);
+            count = Physics.OverlapBoxNonAlloc(center, halfSize, _hits, transform.rotation, Physics.AllLayers, QueryTriggerInteraction.Collide);
             if (count < _hits.Length)
             {
                 break;

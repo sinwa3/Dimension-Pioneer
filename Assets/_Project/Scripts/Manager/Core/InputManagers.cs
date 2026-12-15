@@ -96,6 +96,21 @@ public class InputManager
     public bool KeyDown_Esc => Input.GetKeyDown(KeyCode.Escape);
     public bool KeyDown_Enter => Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
 
+    private int _usedEscFrame = -1;
+
+    /// <summary> GYH : 이번 프레임에 눌린 Esc를 쓴다. 이미 누가 썼으면 false </summary>
+    // Esc 한 번에 팝업 닫기와 메뉴 열기가 같이 일어나지 않게 한다. Esc로 무언가를 하는 곳은 이것을 쓴다
+    public bool TryUseEsc()
+    {
+        if (!KeyDown_Esc || _usedEscFrame == Time.frameCount)
+        {
+            return false;
+        }
+
+        _usedEscFrame = Time.frameCount;
+        return true;
+    }
+
     #endregion ===== 키보드 =====
 
     #region ===== 상태 =====

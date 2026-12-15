@@ -29,10 +29,11 @@ public class AlertPopup : BasePopup
 
     protected override void OnStart()
     {
-        Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
-        
         Get<Button>(Buttons.YesBtn).onClick.AddListener(HandleYesClicked);
         Get<Button>(Buttons.NoBtn).onClick.AddListener(HandleNoClicked);
+
+        // 소리 재생 중 예외가 나도 버튼이 동작하도록 버튼부터 연결한다
+        Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
     protected override void OnUpdate()
@@ -45,7 +46,7 @@ public class AlertPopup : BasePopup
         {
             HandleYesClicked();
         }
-        else if (Managers.Input.KeyDown_Esc)
+        else if (Managers.Input.TryUseEsc())
         {
             HandleNoClicked();
         }

@@ -53,6 +53,7 @@ public class LoadingScene : BaseScene
             if (operation == null)
             {
                 CPrint.Error($"[LoadingScene] Scene 로드 실패: {Managers.Scene.NextScene}");
+                Managers.Scene.CancelLoading();
                 return;
             }
 
@@ -61,6 +62,8 @@ public class LoadingScene : BaseScene
             // 2. Scene 로딩 진행률 표시
             // 3. 씬 로딩 완료(operation.progress == 0.9)후 게이지를 100%까지 채운다.
             await ShowProgressAsync(operation, token);
+
+            Managers.Scene.ResetForNewGame();
 
             // 정리가 예외를 내도 다음 씬은 열어야 한다
             try
@@ -82,6 +85,7 @@ public class LoadingScene : BaseScene
         catch (Exception exception)
         {
             CPrint.Error($"[LoadingScene] {exception}");
+            Managers.Scene.CancelLoading();
         }
     }
 

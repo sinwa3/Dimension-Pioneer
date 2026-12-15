@@ -29,7 +29,19 @@ public class ScenesManager : MonoBehaviour
 
     public event Action OnSceneLoaded;
 
-    private bool _isSaveFailureNotified;
+    private const string NoticeTitle = "알림";
+    private const string SaveFailedNotice = "진행 상황을 저장하지 못했습니다.\n지금 끄면 최근 진행을 잃을 수 있습니다.";
+    private const string ResetFailedNotice = "저장 데이터를 초기화하지 못했습니다.\n기존 진행을 유지합니다.";
+    private const string CannotSaveNotice = "저장 파일에 접근할 수 없습니다.\n이번 플레이는 저장되지 않습니다.";
+    private const string LoadFailedNotice = "게임 화면을 열지 못했습니다.\n다시 시도해 주세요.";
+
+    // 같은 불러오기 결과를 씬마다 다시 알리지 않게 기억한다
+    private SaveReadResult _notifiedResult;
+
+    // 다음 씬이 열리면 보여 줄 알림
+    private string _nextNotice;
+
+    private bool _isNewGameReserved;
 
     private void Awake()
     {
@@ -87,10 +99,53 @@ public class ScenesManager : MonoBehaviour
         _nextScene = nextScene;
         CPrint.Log($"[ScenesManager] LoadSceneWithLoading [NextScene] : ({_nextScene})");
 
-        Managers.Data.Save();
+        SaveBeforeLeaving();
         ChangeScene(SceneType.LoadingScene.ToString());
 
         return true;
+    }
+
+    /// <summary> GYH : 새 게임을 예약하고 게임 씬으로 간다 </summary>
+    // 저장은 게임 씬을 다 읽은 뒤 ResetForNewGame이 지운다. 로딩에 실패하면 기존 진행이 남는다
+    public bool StartNewGame()
+    {
+        if (!LoadSceneWithLoading(SceneType.GameScene))
+        {
+            return false;
+        }
+
+        _isNewGameReserved = true;
+
+        return true;
+    }
+
+    /// <summary> GYH : 새 게임을 예약했으면 저장을 지운다. 로딩 씬이 게임 씬을 열기 직전에 부른다 </summary>
+    public void ResetForNewGame()
+    {
+        if (!_isNewGameReserved)
+        {
+            return;
+        }
+
+        _isNewGameReserved = false;
+
+        if (Managers.Data.DeleteSave())
+        {
+            // 지운 진행을 저장하지 못했다는 알림은 필요 없다
+            _nextNotice = null;
+            return;
+        }
+
+        _nextNotice = Managers.Data.LoadResult == SaveReadResult.Unavailable ? CannotSaveNotice : ResetFailedNotice;
+    }
+
+    /// <summary> GYH : 다음 씬을 읽지 못하면 타이틀로 돌아간다 </summary>
+    public void CancelLoading()
+    {
+        _isNewGameReserved = false;
+        _nextNotice = LoadFailedNotice;
+
+        ChangeScene(SceneType.TitleScene.ToString());
     }
 
     /// <summary> 로딩 씬을 거치지 않고 동기로 씬을 전환한다. </summary>
@@ -102,10 +157,20 @@ public class ScenesManager : MonoBehaviour
         }
 
         // 돌아온 씬이 옛 값을 읽지 않게 저장하고 떠난다
-        Managers.Data.Save();
+        SaveBeforeLeaving();
         ChangeScene(scene.ToString());
 
         return true;
+    }
+
+    /// <summary> GYH : 떠나기 전에 저장한다. 실패하면 다음 씬에서 알린다 </summary>
+    // 진행은 메모리에 남아 있어 실패해도 막지 않는다. 막으면 저장이 안 되는 PC에서 갇힌다
+    private void SaveBeforeLeaving()
+    {
+        if (!Managers.Data.Save())
+        {
+            _nextNotice = Managers.Data.LoadResult == SaveReadResult.Unavailable ? CannotSaveNotice : SaveFailedNotice;
+        }
     }
 
     /// <summary> GYH : 저장을 지우고 지금 씬을 처음부터 다시 연다 </summary>
@@ -119,16 +184,15 @@ public class ScenesManager : MonoBehaviour
             return false;
         }
 
-        bool isDeleted = Managers.Data.DeleteSave();
-
-        if (!isDeleted)
+        if (!Managers.Data.DeleteSave())
         {
-            CPrint.Error("[ScenesManager] 저장 파일을 지우지 못했습니다. 다음 실행 때 옛 저장이 보일 수 있습니다.");
+            TryShowNotice("저장 데이터를 초기화하지 못했습니다.\n다시 시도해 주세요.");
+            return false;
         }
 
         ChangeScene(sceneName);
 
-        return isDeleted;
+        return true;
     }
 
     /// <summary> 현재 등록된 씬을 정리한다. </summary>
@@ -222,30 +286,67 @@ public class ScenesManager : MonoBehaviour
 
     #region ===== 알림 =====
 
-    /// <summary> GYH : 저장 파일을 못 읽어 새로 시작했으면 한 번만 알린다 </summary>
+    /// <summary> GYH : 미뤄 둔 알림이나 저장을 불러온 결과를 알린다. 로딩 씬이 아닌 씬이 시작할 때 부른다 </summary>
     public void NotifySaveFailure()
     {
-        if (_isSaveFailureNotified || Managers.Data.LoadResult != SaveReadResult.Failed)
+        if (_nextNotice != null)
+        {
+            if (TryShowNotice(_nextNotice))
+            {
+                _nextNotice = null;
+            }
+
+            return;
+        }
+
+        SaveReadResult result = Managers.Data.LoadResult;
+
+        if (result == _notifiedResult)
         {
             return;
         }
 
-        // 알림이 실패해도 씬의 나머지 시작 코드는 돌아야 한다
+        string message = GetLoadResultMessage(result);
+
+        if (message == null || TryShowNotice(message))
+        {
+            _notifiedResult = result;
+        }
+    }
+
+    /// <summary> GYH : 불러오기 결과를 알릴 문장을 반환한다. 알릴 것이 없으면 null </summary>
+    private static string GetLoadResultMessage(SaveReadResult result)
+    {
+        return result switch
+        {
+            SaveReadResult.Recovered => "저장 파일이 깨져 사본을 불러왔습니다.\n최근 진행 일부가 다를 수 있습니다.",
+            SaveReadResult.Failed => "저장 파일을 읽지 못해 처음부터 시작합니다.",
+            SaveReadResult.Unavailable => "저장 파일을 불러오지 못했습니다.\n타이틀에서 이어하기를 다시 눌러 주세요.",
+            _ => null,
+        };
+    }
+
+    /// <summary> GYH : 확인 버튼만 있는 알림을 띄운다. 띄우지 못하면 false </summary>
+    private static bool TryShowNotice(string message)
+    {
+        // 알림이 실패해도 부른 쪽의 나머지 코드는 돌아야 한다
         try
         {
             AlertPopup popup = Managers.UI.OpenPopup<AlertPopup>();
 
             if (popup == null)
             {
-                return;
+                return false;
             }
 
-            popup.Set("저장 데이터", "저장 파일을 읽지 못해 처음부터 시작합니다.");
-            _isSaveFailureNotified = true;
+            popup.Set(NoticeTitle, message);
+
+            return true;
         }
         catch (Exception exception)
         {
-            CPrint.Error($"[ScenesManager] 저장 깨짐 알림을 띄우다가 예외가 났습니다.\n{exception}");
+            CPrint.Error($"[ScenesManager] 알림을 띄우다가 예외가 났습니다.\n{exception}");
+            return false;
         }
     }
 

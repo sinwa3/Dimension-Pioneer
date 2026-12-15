@@ -3,28 +3,28 @@ using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
 
-/// <summary> KMJ: Å½»ç ±ê¹ß È°¼ºÈ­ »óÅÂ °ü¸® ¹× UIÆË¾÷ Á¦¾î </summary>
+/// <summary> KMJ: íƒì‚¬ ê¹ƒë°œ í™œì„±í™” ìƒíƒœ ê´€ë¦¬ ë° UIíŒì—… ì œì–´ </summary>
 public class ExplorationFlag : MonoBehaviour
 {
-    #region ===== ÀÎ½ºÆåÅÍ ¼³Á¤ =====
-    [Header("±¸¿ª ½Äº°")]
+    #region ===== ì¸ìŠ¤í™í„° ì„¤ì • =====
+    [Header("êµ¬ì—­ ì‹ë³„")]
     [SerializeField] private int _zoneId = 2;
     #endregion
 
-    #region ===== ÇÊµå =====
+    #region ===== í•„ë“œ =====
     private Transform _waypoint;
     private GameObject _flagBody;
     private Collider _triggerCollider;
     private UI_ExplorationFlagPopup _openedPopup;
     #endregion
 
-    #region ===== ÇÁ·ÎÆÛÆ¼ =====
+    #region ===== í”„ë¡œí¼í‹° =====
     public int ZoneId => _zoneId;
     public Transform Waypoint => _waypoint != null ? _waypoint : transform;
     public bool IsPopupOpen => _openedPopup != null;
     #endregion
 
-    #region ===== À¯´ÏÆ¼ »ı¸íÁÖ±â =====
+    #region ===== ìœ ë‹ˆí‹° ìƒëª…ì£¼ê¸° =====
     private void Awake()
     {
         _triggerCollider = GetComponent<Collider>();
@@ -59,22 +59,22 @@ public class ExplorationFlag : MonoBehaviour
     }
     #endregion
 
-    #region ===== ÀÌº¥Æ® ±¸µ¶ =====
+    #region ===== ì´ë²¤íŠ¸ êµ¬ë… =====
     private void SubscribeEvents()
     {
-        if (ExplorationManager.Instance != null)
+        if (Managers.Exploration != null)
         {
-            ExplorationManager.Instance.OnFlagConditionChanged += HandleFlagConditionChanged;
-            ExplorationManager.Instance.OnExplorationUpdated += HandleExplorationUpdated;
+            Managers.Exploration.OnFlagConditionChanged += HandleFlagConditionChanged;
+            Managers.Exploration.OnExplorationUpdated += HandleExplorationUpdated;
         }
     }
 
     private void UnsubscribeEvents()
     {
-        if (ExplorationManager.Instance != null)
+        if (Managers.Exploration != null)
         {
-            ExplorationManager.Instance.OnFlagConditionChanged -= HandleFlagConditionChanged;
-            ExplorationManager.Instance.OnExplorationUpdated -= HandleExplorationUpdated;
+            Managers.Exploration.OnFlagConditionChanged -= HandleFlagConditionChanged;
+            Managers.Exploration.OnExplorationUpdated -= HandleExplorationUpdated;
         }
     }
 
@@ -92,16 +92,17 @@ public class ExplorationFlag : MonoBehaviour
     }
     #endregion
 
-    #region ===== ±ê¹ß »óÅÂ °»½Å =====
-    /// <summary> KMJ: ÀÎÁ¢ ±¸¿ª °³¹æ ¿©ºÎ¿¡ µû¶ó ±ê¹ß È°¼º/ºñÈ°¼º °»½Å </summary>
+    #region ===== ê¹ƒë°œ ìƒíƒœ ê°±ì‹  =====
+    /// <summary> KMJ: ì¸ì ‘ êµ¬ì—­ ê°œë°© ì—¬ë¶€ì— ë”°ë¼ ê¹ƒë°œ í™œì„±/ë¹„í™œì„± ê°±ì‹  </summary>
     public void RefreshFlagState()
     {
-        if (ExplorationManager.Instance == null)
+        if (Managers.Exploration == null)
         {
             return;
         }
 
-        bool isVisible = ExplorationManager.Instance.IsFlagVisible(_zoneId);
+        bool isVisible = Managers.Exploration.IsFlagVisible(_zoneId);
+        CPrint.Log($"[Flag {_zoneId}] Visible: {isVisible} / CanExplore: {Managers.Zone?.CanExplore(_zoneId)} / IsOpened: {Managers.Zone?.IsOpened(_zoneId)}");
         if (_flagBody != null)
         {
             _flagBody.SetActive(isVisible);
@@ -116,8 +117,8 @@ public class ExplorationFlag : MonoBehaviour
     }
     #endregion
 
-    #region ===== UIÆË¾÷ ¿­±â/´İ±â API =====
-    /// <summary> KMJ: Å¬¸¯ °¨Áö ¸Å´ÏÀú¿¡¼­ ÀÌ ±ê¹ßÀÌ ¼±ÅÃµÇ¾úÀ» ¶§ È£Ãâ </summary>
+    #region ===== UIíŒì—… ì—´ê¸°/ë‹«ê¸° API =====
+    /// <summary> KMJ: í´ë¦­ ê°ì§€ ë§¤ë‹ˆì €ì—ì„œ ì´ ê¹ƒë°œì´ ì„ íƒë˜ì—ˆì„ ë•Œ í˜¸ì¶œ </summary>
     public void OpenFlagPopup()
     {
         if (_openedPopup != null)
@@ -129,7 +130,7 @@ public class ExplorationFlag : MonoBehaviour
         GameObject popupGo = Managers.Resource.Spawn(ResourceKey.Path.Prefab + "UI/Exploration_UI/UI_ExplorationFlagPopup");
         if (popupGo == null)
         {
-            CPrint.Error("[ExplorationFlag] UI_ExplorationFlagPopup ÇÁ¸®ÆÕÀ» ·ÎµåÇÒ ¼ö ¾ø½À´Ï´Ù.");
+            CPrint.Error("[ExplorationFlag] UI_ExplorationFlagPopup í”„ë¦¬íŒ¹ì„ ë¡œë“œí•  ìˆ˜ ì—†ìŠµë‹ˆë‹¤.");
             return;
         }
 
@@ -137,7 +138,7 @@ public class ExplorationFlag : MonoBehaviour
         _openedPopup.Bind(this);
     }
 
-    /// <summary> KMJ: ¿­·Á ÀÖ´Â UIÆË¾÷ ´İ±â </summary>
+    /// <summary> KMJ: ì—´ë ¤ ìˆëŠ” UIíŒì—… ë‹«ê¸° </summary>
     public void CloseFlagPopup()
     {
         if (_openedPopup != null)
@@ -146,9 +147,9 @@ public class ExplorationFlag : MonoBehaviour
             _openedPopup = null;
         }
 
-        if (ExplorationManager.Instance != null)
+        if (Managers.Exploration != null)
         {
-            ExplorationManager.Instance.ClearSelectedFlag(this);
+            Managers.Exploration.ClearSelectedFlag(this);
         }
     }
     #endregion
