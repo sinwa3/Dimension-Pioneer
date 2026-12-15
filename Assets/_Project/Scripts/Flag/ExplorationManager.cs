@@ -525,6 +525,77 @@ public class ExplorationManager
     }
     #endregion
 
+    #region ===== 저장 =====
+
+    /// <summary> GYH : 저장 칸에 아직 안 열린 구역의 탐사도를 적는다 </summary>
+    public void Export(ExplorationSaveData saveData)
+    {
+        if (saveData == null)
+        {
+            CPrint.Error("[ExplorationManager] 적을 저장 칸이 null입니다.");
+            return;
+        }
+
+        saveData.Zones = new List<ZoneProgressSaveData>();
+
+        foreach (ZoneExplorationState state in _zoneStates.Values)
+        {
+            // 열린 구역은 구역 저장이 맡는다
+            if (state.IsOpened || state.Progress <= 0f)
+            {
+                continue;
+            }
+
+            saveData.Zones.Add(new ZoneProgressSaveData { ZoneId = state.ZoneId, Progress = state.Progress });
+        }
+    }
+
+    /// <summary> GYH : 안 열린 구역의 탐사도를 저장 칸의 값으로 바꾼다. 저장에 없으면 0으로 돌린다 </summary>
+    // SetProgress가 구역이 열렸는지 보고 값을 정하니 구역을 불러온 뒤에 부른다
+    public void Import(ExplorationSaveData saveData)
+    {
+        ResetProgress();
+
+        if (saveData == null)
+        {
+            CPrint.Error("[ExplorationManager] 불러올 저장 칸이 null입니다.");
+            return;
+        }
+
+        if (saveData.Zones == null)
+        {
+            return;
+        }
+
+        foreach (ZoneProgressSaveData zone in saveData.Zones)
+        {
+            if (!_zoneStates.ContainsKey(zone.ZoneId))
+            {
+                CPrint.Error($"[ExplorationManager] 저장 파일에 테이블에 없는 구역이 있습니다. {zone.ZoneId}");
+                continue;
+            }
+
+            SetProgress(zone.ZoneId, zone.Progress);
+        }
+    }
+
+    /// <summary> GYH : 파견을 비우고 안 열린 구역의 탐사도를 0으로 돌린다 </summary>
+    private void ResetProgress()
+    {
+        // 남겨 두면 새 게임에서 옛 파견이 끝나 탐사도가 오른다
+        foreach (List<ExplorerMissionInfo> missions in _activeMissions.Values)
+        {
+            missions.Clear();
+        }
+
+        foreach (int zoneId in _zoneStates.Keys)
+        {
+            SetProgress(zoneId, 0f);
+        }
+    }
+
+    #endregion ===== 저장 =====
+
     #region ===== 테스트용 단축키 및 ContextMenu =====
     private void HandleEditorTestInput()
     {

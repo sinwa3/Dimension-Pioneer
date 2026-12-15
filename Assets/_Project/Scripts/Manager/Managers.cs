@@ -191,7 +191,7 @@ public class Managers : MonoBehaviour
         return true;
     }
 
-    /// <summary> GYH : 재화를 저장에 연결하고 저장 파일을 불러온다 </summary>
+    /// <summary> GYH : 매니저들을 저장에 연결하고 저장 파일을 불러온다 </summary>
     private void LoadSave()
     {
         _data.OnBeforeSave += () => _data.Current.Currencies = _currency.Export();
@@ -201,6 +201,10 @@ public class Managers : MonoBehaviour
         _data.OnBeforeSave += () => _zone.Export(_data.Current.Zone);
         _data.OnLoaded += () => _zone.Import(_data.Current.Zone);
         _zone.OnZoneOpened += _ => _data.Save();
+
+        // 구역이 열렸는지 보고 탐사도를 정하니 구역보다 뒤에 건다
+        _data.OnBeforeSave += () => _exploration.Export(_data.Current.Exploration);
+        _data.OnLoaded += () => _exploration.Import(_data.Current.Exploration);
 
         _data.Load();
     }
