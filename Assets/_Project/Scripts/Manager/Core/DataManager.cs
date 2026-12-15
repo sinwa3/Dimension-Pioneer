@@ -20,7 +20,7 @@ public class DataManager
     private bool _isSaving;
 
     /// <summary> GYH : 지금 저장 데이터 </summary>
-    // 불러오거나 저장을 지우면 새 객체로 바뀌니 필드에 담아 두지 않는다
+    // 불러오기, 초기화 때 새 객체로 바뀌니 캐싱 금지
     public SaveData Current { get; private set; } = new();
 
     /// <summary> GYH : 마지막 불러오기 결과 </summary>
@@ -57,10 +57,10 @@ public class DataManager
     }
 
     /// <summary> 현재 게임 데이터를 로컬 파일에 저장한다. </summary>
-    // 자동 저장이 있으니 구역 개방 같은 큰 순간에만 직접 부른다
+    // 자동 저장이 있어 구역 개방 같은 큰 순간에만 직접 호출
     public bool Save()
     {
-        // 불러오기 전에 저장하면 있던 저장을 빈 데이터로 덮는다
+        // 불러오기 전에 저장하면 기존 저장이 빈 데이터로 덮임
         if (!_isLoaded)
         {
             CPrint.Error("[DataManager] 저장을 불러오지 못한 상태라 저장하지 않습니다.");
@@ -87,7 +87,7 @@ public class DataManager
     }
 
     /// <summary> 로컬 파일에서 게임 데이터를 불러오거나 새로 만든다. </summary>
-    // 시작할 때와 타이틀에서 다시 읽을 때 부른다. 플레이 중에 부르면 저장 안 한 진행을 잃는다
+    // 플레이 중에 부르면 저장 안 한 진행이 사라짐
     public void Load()
     {
         _isLoaded = false;
@@ -107,7 +107,7 @@ public class DataManager
             CPrint.Warning($"[DataManager] 저장 파일 버전이 다릅니다. 파일: {saveData.Version}, 지금: {SaveData.CurrentVersion}");
         }
 
-        // 더 새로운 버전의 저장은 모르는 칸이 지워지니 쓰지 않는다
+        // 더 새로운 버전은 모르는 칸이 지워져서 사용 X
         bool isReadable = LoadResult != SaveReadResult.Unavailable && saveData.Version <= SaveData.CurrentVersion;
 
         if (isReadable && SetCurrent(saveData))
@@ -116,7 +116,7 @@ public class DataManager
             return;
         }
 
-        // 있던 저장을 덮지 않게 저장을 막고, 빈 데이터로 플레이만 되게 한다
+        // 기존 저장은 그대로 두고 빈 데이터로 플레이
         LoadResult = SaveReadResult.Unavailable;
         CPrint.Error($"[DataManager] 저장을 불러오지 못해 저장을 막습니다. Path: {SavePath}");
         SetCurrent(new SaveData());
@@ -125,17 +125,17 @@ public class DataManager
     /// <summary> GYH : 저장 글자를 데이터로 바꾼다. 저장이 아니면 null </summary>
     private static SaveData ParseSave(string json)
     {
-        // JsonUtility는 다른 내용의 JSON도 빈 데이터로 읽어 준다. 저장할 때 꼭 적는 시각으로 가린다
+        // 다른 JSON도 읽히니 저장 시각으로 구분
         SaveData saveData = JsonUtility.FromJson<SaveData>(json);
 
         return saveData?.LastSaveUnixSeconds > 0 ? saveData : null;
     }
 
     /// <summary> 세이브 데이터를 삭제한다. </summary>
-    // 지운 뒤 바로 씬을 다시 불러야 옛 상태가 다시 저장되지 않는다
+    // 지운 뒤 바로 씬을 다시 불러야 함
     public bool DeleteSave()
     {
-        // 못 읽은 파일에는 진행이 남아 있을 수 있어 지우지 않고 옮겨 둔다
+        // 진행이 남아 있을 수 있어 지우지 않고 옮겨 둠
         bool isCleared = LoadResult == SaveReadResult.Unavailable
             ? SaveFile.MoveAside(SavePath)
             : SaveFile.Delete(SavePath);
@@ -172,7 +172,7 @@ public class DataManager
 
     private bool Write()
     {
-        // 하나라도 못 모으면 앞뒤가 안 맞는 진행이 남으니 저장하지 않는다
+        // 하나라도 실패하면 저장 X
         if (!TryRaise(OnBeforeSave, nameof(OnBeforeSave)))
         {
             return false;
@@ -232,7 +232,7 @@ public class DataManager
 
     private static long GetOfflineSeconds(long lastSaveUnixSeconds)
     {
-        // 저장한 적이 없으면 0, 시계를 뒤로 돌려 음수가 나와도 0
+        // 저장한 적 없거나 시계를 뒤로 돌렸으면 0
         if (lastSaveUnixSeconds <= 0)
         {
             return 0;

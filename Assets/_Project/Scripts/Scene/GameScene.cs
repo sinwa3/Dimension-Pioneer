@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 /// <summary> GYH : 실제로 플레이하는 씬. 새 게임과 이어하기 모두 여기로 온다 </summary>
 public class GameScene : BaseScene
@@ -6,6 +7,7 @@ public class GameScene : BaseScene
     [Header("크루 업그레이드용")]
     [SerializeField] private CrewUpgrade _crewUpgrade;
 
+    private NavMeshAgent _player;
     private CrewRoster _crewRoster;
 
     protected override void OnAwake()
@@ -20,6 +22,8 @@ public class GameScene : BaseScene
             Managers.Exploration.SetCrewUpgrade(_crewUpgrade);
         }
 
+        // 씬의 Awake가 끝나야 사령관 옮기기, 대원 스폰 가능
+        LoadPlayer();
         LoadCrew();
     }
 
@@ -33,42 +37,96 @@ public class GameScene : BaseScene
         HandleMenuInput();
     }
 
-    /// <summary> GYH : 씬의 CrewRoster에 저장된 대원을 불러오고 저장에 잇는다 </summary>
-    // 씬의 Awake가 다 끝나 NavMesh가 올라온 뒤라 Start에서 스폰한다
+    /// <summary> GYH : 사령관을 저장된 위치로 옮기고 저장에 연결한다 </summary>
+    private void LoadPlayer()
+    {
+        GameObject playerObject = GameObject.FindGameObjectWithTag(TagKey.Player);
+
+        // 없으면 저장된 위치 유지
+        if (playerObject == null || !playerObject.TryGetComponent(out _player))
+        {
+            CPrint.Error("[GameScene] 씬에 사령관이나 NavMeshAgent가 없어 위치를 불러오지 않습니다.");
+            return;
+        }
+
+        MovePlayerToSaved(Managers.Data.Current.Player);
+        SubscribePlayerEvents();
+    }
+
+    /// <summary> GYH : 사령관을 저장된 위치로 옮긴다 </summary>
+    // 걸어갈 수 없는 자리면 시작 자리에 둠
+    private void MovePlayerToSaved(PlayerSaveData saveData)
+    {
+        if (!saveData.HasPosition)
+        {
+            return;
+        }
+
+        NavMeshPath path = new NavMeshPath();
+
+        if (!_player.CalculatePath(saveData.Position, path) || path.status != NavMeshPathStatus.PathComplete
+            || !_player.Warp(saveData.Position))
+        {
+            CPrint.Warning($"[GameScene] 저장된 위치로 갈 수 없어 시작 자리에 둡니다. {saveData.Position}");
+        }
+    }
+
+    /// <summary> GYH : 씬의 CrewRoster에 저장된 대원을 불러오고 저장에 연결한다 </summary>
     private void LoadCrew()
     {
         _crewRoster = FindObjectOfType<CrewRoster>();
 
-        // 못 찾으면 잇지 않는다. 저장 칸은 불러온 값 그대로 다시 저장돼 대원이 남는다
+        // 없으면 저장된 대원 목록 유지
         if (_crewRoster == null)
         {
             CPrint.Error("[GameScene] 씬에 CrewRoster가 없어 대원을 불러오지 않습니다.");
             return;
         }
 
-        // 불러오다 예외가 나면 덜 찬 목록이 저장을 덮으니 다 불러온 뒤에 건다
+        // 다 불러온 뒤에 저장 연결
         _crewRoster.Import(Managers.Data.Current.Crew);
-        SubscribeEvents();
+        SubscribeCrewEvents();
     }
 
-    private void SubscribeEvents()
+    // 하나가 실패해도 다른 하나는 저장되게 따로 등록
+    private void SubscribePlayerEvents()
     {
-        Managers.Data.OnBeforeSave += HandleBeforeSave;
+        Managers.Data.OnBeforeSave += HandleBeforeSavePlayer;
     }
 
-    // CrewRoster가 먼저 파괴될 수 있으니 _crewRoster는 보지 않고 꼭 뗀다
+    private void SubscribeCrewEvents()
+    {
+        Managers.Data.OnBeforeSave += HandleBeforeSaveCrew;
+    }
+
+    // 사령관, CrewRoster가 먼저 파괴돼도 해제
     private void UnsubscribeEvents()
     {
         if (Managers.Data != null)
         {
-            Managers.Data.OnBeforeSave -= HandleBeforeSave;
+            Managers.Data.OnBeforeSave -= HandleBeforeSavePlayer;
+            Managers.Data.OnBeforeSave -= HandleBeforeSaveCrew;
         }
     }
 
-    /// <summary> GYH : 저장하기 직전에 고용된 대원을 저장 칸에 적는다 </summary>
-    private void HandleBeforeSave()
+    /// <summary> GYH : 저장하기 직전에 사령관 위치를 저장 칸에 적는다 </summary>
+    private void HandleBeforeSavePlayer()
     {
-        // 저장을 초기화하고 씬을 다시 여는 동안 적으면 지운 대원이 되살아난다
+        // 초기화 직후 옛 위치가 다시 저장되는 것 방지
+        if (Managers.Scene.IsChanging)
+        {
+            return;
+        }
+
+        PlayerSaveData saveData = Managers.Data.Current.Player;
+        saveData.HasPosition = true;
+        saveData.Position = _player.transform.position;
+    }
+
+    /// <summary> GYH : 저장하기 직전에 고용된 대원을 저장 칸에 적는다 </summary>
+    private void HandleBeforeSaveCrew()
+    {
+        // 초기화 직후 지운 대원이 다시 저장되는 것 방지
         if (Managers.Scene.IsChanging)
         {
             return;
@@ -78,7 +136,7 @@ public class GameScene : BaseScene
     }
 
     /// <summary> GYH : Esc를 누르면 메뉴를 연다 </summary>
-    // 팝업이나 화면이 열려 있으면 Esc는 그쪽이 받아 닫는다. 그쪽이 같은 프레임에 먼저 쓴 Esc는 받지 않는다
+    // 팝업이나 화면이 열려 있으면 Esc는 그쪽에서 처리
     private void HandleMenuInput()
     {
         if (Managers.UI.CurrentPopup != null || Managers.UI.CurrentScreen != null || Managers.UI.IsLoading
