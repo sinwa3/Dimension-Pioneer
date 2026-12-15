@@ -20,6 +20,7 @@ public sealed class GatheringNodeVisual : MonoBehaviour
     private GatheringNode _node;
     private PlayerMoveTarget _target;
     private PlayerGathering _player;
+    private PlayerMovement _movement;
     private PlayerInventory _inventory;
     private PlayerCargoStack _cargo;
     private float _clearance;
@@ -94,6 +95,7 @@ public sealed class GatheringNodeVisual : MonoBehaviour
         var player = GameObject.FindGameObjectWithTag(TagKey.Player);
         if (player == null) return;
         _player = player.GetComponent<PlayerGathering>();
+        _movement = player.GetComponent<PlayerMovement>();
         _inventory = player.GetComponent<PlayerInventory>();
         _cargo = player.GetComponent<PlayerCargoStack>();
         _agent = player.GetComponent<NavMeshAgent>();
@@ -206,6 +208,9 @@ public sealed class GatheringNodeVisual : MonoBehaviour
     private void UpdateVisual(Camera view)
     {
         if (!_target.TryGetApproachPosition(out Vector3 point)) return;
+        if (_movement != null && _movement.RequestedTarget == point &&
+            _agent != null && _agent.isActiveAndEnabled && _agent.isOnNavMesh && _agent.hasPath)
+            point = _agent.destination;
         State state = ResolveState(point);
         if (state != CurrentState) Show(state);
         float blend = 1 - Mathf.Exp(-12 * Time.deltaTime);
