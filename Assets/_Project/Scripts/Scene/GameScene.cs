@@ -9,6 +9,7 @@ public class GameScene : BaseScene
 
     private NavMeshAgent _player;
     private CrewRoster _crewRoster;
+    private PlayerInventory _inventory;
 
     protected override void OnAwake()
     {
@@ -25,6 +26,7 @@ public class GameScene : BaseScene
         // 씬의 Awake가 끝나야 사령관 옮기기, 대원 스폰 가능
         LoadPlayer();
         LoadCrew();
+        LoadInventory();
     }
 
     private void OnDestroy()
@@ -88,7 +90,23 @@ public class GameScene : BaseScene
         SubscribeCrewEvents();
     }
 
-    // 하나가 실패해도 다른 하나는 저장되게 따로 등록
+    /// <summary> GYH : 저장된 물건을 가방에 채우고 저장에 연결한다 </summary>
+    private void LoadInventory()
+    {
+        _inventory = FindObjectOfType<PlayerInventory>();
+
+        // 없으면 저장된 물건 유지
+        if (_inventory == null)
+        {
+            CPrint.Error("[GameScene] 씬에 PlayerInventory가 없어 가방을 불러오지 않습니다.");
+            return;
+        }
+
+        _inventory.Import(Managers.Data.Current.Player);
+        SubscribeInventoryEvents();
+    }
+
+    // 하나를 못 불러와도 나머지는 저장되게 따로 등록
     private void SubscribePlayerEvents()
     {
         Managers.Data.OnBeforeSave += HandleBeforeSavePlayer;
@@ -99,13 +117,19 @@ public class GameScene : BaseScene
         Managers.Data.OnBeforeSave += HandleBeforeSaveCrew;
     }
 
-    // 사령관, CrewRoster가 먼저 파괴돼도 해제
+    private void SubscribeInventoryEvents()
+    {
+        Managers.Data.OnBeforeSave += HandleBeforeSaveInventory;
+    }
+
+    // 저장할 대상이 먼저 파괴돼도 해제
     private void UnsubscribeEvents()
     {
         if (Managers.Data != null)
         {
             Managers.Data.OnBeforeSave -= HandleBeforeSavePlayer;
             Managers.Data.OnBeforeSave -= HandleBeforeSaveCrew;
+            Managers.Data.OnBeforeSave -= HandleBeforeSaveInventory;
         }
     }
 
@@ -133,6 +157,18 @@ public class GameScene : BaseScene
         }
 
         _crewRoster.Export(Managers.Data.Current.Crew);
+    }
+
+    /// <summary> GYH : 저장하기 직전에 가방을 저장 칸에 적는다 </summary>
+    private void HandleBeforeSaveInventory()
+    {
+        // 초기화 직후 옛 물건이 다시 저장되는 것 방지
+        if (Managers.Scene.IsChanging)
+        {
+            return;
+        }
+
+        _inventory.Export(Managers.Data.Current.Player);
     }
 
     /// <summary> GYH : Esc를 누르면 메뉴를 연다 </summary>
