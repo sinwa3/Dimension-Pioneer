@@ -17,7 +17,14 @@ public class ExplorationManager
     public event Action<int, int> OnExplorerMissionCompleted;
     #endregion
 
-    #region ===== 필드 =====
+    #region ==== 상수 ====
+    private const float LootDropChance = 0.2f;
+    private const string RewardChestPrefabPath = ResourceKey.Path.Prefab + "Exploration/ExplorationRewardChest";
+    #endregion
+
+    #region ==== 필드 ====
+    private readonly Dictionary<int, ExplorationFlag> _flagsByZone = new();
+    private Transform _playerTransform;
     private readonly Dictionary<int, ZoneExplorationState> _zoneStates = new();
     private readonly Dictionary<int, List<ExplorerMissionInfo>> _activeMissions = new();
     private ExplorationFlag _selectedFlag;
@@ -57,6 +64,7 @@ public class ExplorationManager
         _zoneStates.Clear();
         _activeMissions.Clear();
         _selectedFlag = null;
+        _playerTransform = null;
         _isInitialized = false;
     }
     #endregion
@@ -252,6 +260,7 @@ public class ExplorationManager
         }
 
         OnExplorerMissionCompleted?.Invoke(zoneId, explorerId);
+        TrySpawnExplorationRewardChest(zoneId);
         CPrint.Log($"[ExplorationManager] {zoneId}구역 탐사원({explorerId}) 귀환 완료. 현재 탐사도: {GetProgress(zoneId):P0}");
     }
 
@@ -426,6 +435,96 @@ public class ExplorationManager
     }
     #endregion
 
+    #region ==== 탐사 보상 상자 연출 ====
+    /// <summary> KMJ: 구역별 탐사 깃발 인스턴스 등록 </summary>
+    public void RegisterFlag(int zoneId, ExplorationFlag flag)
+    {
+        if (flag != null)
+        {
+            _flagsByZone[zoneId] = flag;
+        }
+    }
+
+    /// <summary> KMJ: 구역별 탐사 깃발 인스턴스 해제 </summary>
+    public void UnregisterFlag(int zoneId, ExplorationFlag flag)
+    {
+        if (_flagsByZone.TryGetValue(zoneId, out ExplorationFlag current) && current == flag)
+        {
+            _flagsByZone.Remove(zoneId);
+        }
+    }
+
+    /// <summary> KMJ: 탐사원 귀환 시 20% 확률로 보상 상자 스폰 판정 </summary>
+    private void TrySpawnExplorationRewardChest(int zoneId)
+    {
+        if (UnityEngine.Random.value > LootDropChance)
+        {
+            return;
+        }
+
+        if (Managers.Table == null || Managers.Table.Loot == null)
+        {
+            CPrint.Warning("[ExplorationManager] LootTable이 로드되지 않았습니다.");
+            return;
+        }
+
+        LootData lootData = Managers.Table.Loot.Get(1);
+        if (lootData == null)
+        {
+            return;
+        }
+
+        int creditAmount = UnityEngine.Random.Range(lootData.MinAmount, lootData.MaxAmount + 1);
+        Vector3 spawnPos = GetRewardSpawnPosition(zoneId);
+        Transform playerTarget = GetPlayerTransform();
+
+        PoolObj chestPoolObj = Managers.Pool != null ? Managers.Pool.Get(RewardChestPrefabPath) : null;
+        if (chestPoolObj == null)
+        {
+            // 프리팹 미배치 상태에서도 테스트 가능하도록 즉시 지급 폴백
+            CPrint.Warning($"[ExplorationManager] 보상 상자 프리팹이 없어 즉시 지급합니다: {RewardChestPrefabPath}");
+            Managers.Currency?.Add(CurrencyType.Credit, creditAmount);
+            Managers.UI?.OpenToastMessage($"탐사 보상 획득! 크레딧 +{creditAmount:N0}", allowDuplicate: true);
+            return;
+        }
+
+        ExplorationRewardChest chest = chestPoolObj.GetComponent<ExplorationRewardChest>();
+        if (chest == null)
+        {
+            CPrint.Error("[ExplorationManager] 프리팹에 ExplorationRewardChest 컴포넌트가 없습니다.");
+            Managers.Pool.Return(chestPoolObj);
+            return;
+        }
+
+        chest.OpenChest(spawnPos, lootData.CoinCount, creditAmount, playerTarget);
+        CPrint.Log($"[ExplorationManager] {zoneId}구역 깃발 위치에 보상 상자 스폰! 지급 예정 크레딧: {creditAmount}");
+    }
+
+    private Vector3 GetRewardSpawnPosition(int zoneId)
+    {
+        if (_flagsByZone.TryGetValue(zoneId, out ExplorationFlag flag) && flag != null)
+        {
+            return flag.RewardPoint.position;
+        }
+
+        return Vector3.zero;
+    }
+
+    private Transform GetPlayerTransform()
+    {
+        if (_playerTransform == null)
+        {
+            PlayerInventory player = UnityEngine.Object.FindObjectOfType<PlayerInventory>();
+            if (player != null)
+            {
+                _playerTransform = player.transform;
+            }
+        }
+
+        return _playerTransform;
+    }
+    #endregion
+
     #region ===== 테스트용 단축키 및 ContextMenu =====
     private void HandleEditorTestInput()
     {
@@ -453,6 +552,10 @@ public class ExplorationManager
         {
             int dummyId = GetAssignedExplorerCount(2) + 1;
             AssignExplorer(2, dummyId);
+        }
+        else if (Input.GetKeyDown(KeyCode.F6))
+        {
+            TestSpawnRewardChestZone2();
         }
     }
 
@@ -506,6 +609,41 @@ public class ExplorationManager
         OnFlagConditionChanged?.Invoke();
 
         CPrint.Log("[Test F4] 탐사 및 구역 상태 초기화 완료 (1구역만 개방 -> 2번 깃발 활성화)");
+    }
+
+    /// <summary> KMJ: 에디터 테스트용 2구역 보상 상자 강제 스폰 (F6) </summary>
+    private void TestSpawnRewardChestZone2()
+    {
+        if (Managers.Table == null || Managers.Table.Loot == null)
+        {
+            CPrint.Warning("[Test F6] LootTable이 로드되지 않았습니다.");
+            return;
+        }
+
+        LootData lootData = Managers.Table.Loot.Get(1);
+        if (lootData == null)
+        {
+            CPrint.Warning("[Test F6] LootTable에서 1번 데이터를 찾을 수 없습니다.");
+            return;
+        }
+
+        int creditAmount = UnityEngine.Random.Range(lootData.MinAmount, lootData.MaxAmount + 1);
+        Vector3 spawnPos = GetRewardSpawnPosition(2);
+        Transform playerTarget = GetPlayerTransform();
+
+        PoolObj chestPoolObj = Managers.Pool != null ? Managers.Pool.Get(RewardChestPrefabPath) : null;
+        if (chestPoolObj == null)
+        {
+            CPrint.Warning($"[Test F6] 프리팹 로드 실패: {RewardChestPrefabPath}");
+            return;
+        }
+
+        ExplorationRewardChest chest = chestPoolObj.GetComponent<ExplorationRewardChest>();
+        if (chest != null)
+        {
+            chest.OpenChest(spawnPos, lootData.CoinCount, creditAmount, playerTarget);
+            CPrint.Log($"[Test F6] 2구역 상자 강제 스폰 완료! 지급 크레딧: {creditAmount}");
+        }
     }
     #endregion
 }

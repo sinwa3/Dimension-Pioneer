@@ -13,6 +13,7 @@ public class ExplorationFlag : MonoBehaviour
 
     #region ===== 필드 =====
     private Transform _waypoint;
+    private Transform _rewardPoint;
     private GameObject _flagBody;
     private Collider _triggerCollider;
     private UI_ExplorationFlagPopup _openedPopup;
@@ -22,6 +23,9 @@ public class ExplorationFlag : MonoBehaviour
     public int ZoneId => _zoneId;
     public Transform Waypoint => _waypoint != null ? _waypoint : transform;
     public bool IsPopupOpen => _openedPopup != null;
+
+    /// <summary> KMJ: 보상 상자가 스폰될 월드 기준점 </summary>
+    public Transform RewardPoint => _rewardPoint != null ? _rewardPoint : Waypoint;
     #endregion
 
     #region ===== 유니티 생명주기 =====
@@ -35,6 +39,9 @@ public class ExplorationFlag : MonoBehaviour
 
         Transform wp = gameObject.FindChild<Transform>("Waypoint", recursive: true);
         _waypoint = wp != null ? wp : transform;
+
+        Transform rp = gameObject.FindChild<Transform>("RewardPoint", recursive: true);
+        _rewardPoint = rp != null ? rp : _waypoint;
 
         Transform bodyTr = gameObject.FindChild<Transform>("FlagBody", recursive: true);
         if (bodyTr != null)
@@ -51,10 +58,20 @@ public class ExplorationFlag : MonoBehaviour
     private void OnEnable()
     {
         SubscribeEvents();
+
+        if (Managers.Exploration != null)
+        {
+            Managers.Exploration.RegisterFlag(_zoneId, this);
+        }
     }
 
     private void OnDisable()
     {
+        if (Managers.Exploration != null)
+        {
+            Managers.Exploration.UnregisterFlag(_zoneId, this);
+        }
+
         UnsubscribeEvents();
     }
     #endregion
