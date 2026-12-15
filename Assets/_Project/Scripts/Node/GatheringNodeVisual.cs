@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -36,6 +37,12 @@ public sealed class GatheringNodeVisual : MonoBehaviour
     private float _nextSpark;
     private float _transitionEnd;
     private float _arrivalUntil;
+    private Canvas _canvas;
+    private Rect _screenRect;
+    private int _priority;
+    private static readonly List<GatheringNodeVisual> Active = new();
+    private static readonly List<Rect> Occupied = new();
+    private static GatheringNodeVisual _hovered;
 
     public State CurrentState { get; private set; }
 
@@ -54,11 +61,13 @@ public sealed class GatheringNodeVisual : MonoBehaviour
         _badge.transform.SetParent(_root, false);
         _badge.Initialize(_node.Item.Icon, _accent);
         _badge.AddGauge();
+        _canvas = _badge.GetComponent<Canvas>();
         InitializeParticles();
     }
 
     private void OnEnable()
     {
+        Active.Add(this);
         _root.gameObject.SetActive(true);
         _resource.OnAmountChanged += UpdateAmount;
         _resource.OnDepleted += OnDepleted;
@@ -72,6 +81,8 @@ public sealed class GatheringNodeVisual : MonoBehaviour
 
     private void OnDisable()
     {
+        Active.Remove(this);
+        if (_hovered == this) _hovered = null;
         _resource.OnAmountChanged -= UpdateAmount;
         _resource.OnDepleted -= OnDepleted;
         _resource.OnRespawned -= OnRespawned;
@@ -134,11 +145,7 @@ public sealed class GatheringNodeVisual : MonoBehaviour
                 (_agent.transform.position - point).sqrMagnitude < 0.09f) return State.Approaching;
         }
 
-        InputManager input = Managers.Input;
-        if (input != null && input.CanReceivePlayer && Time.timeScale > 0 &&
-            input.TryRaycast(Physics.DefaultRaycastLayers, out RaycastHit hit) &&
-            hit.transform.IsChildOf(transform) && !input.IsPointerOverUI) return State.Hover;
-        return State.Idle;
+        return _hovered == this ? State.Hover : State.Idle;
     }
 
     private void Show(State state)
@@ -162,8 +169,43 @@ public sealed class GatheringNodeVisual : MonoBehaviour
 
     private void LateUpdate()
     {
+        // 모든 표지의 위치를 갱신한 뒤 화면에서 겹치는 표지만 숨긴다.
+        if (Active.Count == 0 || Active[0] != this) return;
         Camera view = Camera.main;
-        if (view == null || !_target.TryGetApproachPosition(out Vector3 point)) return;
+        if (view == null) return;
+        _hovered = null;
+        InputManager input = Managers.Input;
+        if (input != null && input.CanReceivePlayer && Time.timeScale > 0 &&
+            input.TryRaycast(Physics.DefaultRaycastLayers, out RaycastHit hit) &&
+            hit.collider.TryGetComponent<GatheringNode>(out _) && !input.IsPointerOverUI)
+        {
+            var selected = PlayerMoveInput.ResolveNodeHit(view.ScreenPointToRay(input.MousePosition), hit);
+            _hovered = selected.collider.GetComponent<GatheringNodeVisual>();
+        }
+
+        foreach (var node in Active) node.UpdateVisual(view);
+        Occupied.Clear();
+        for (int priority = 3; priority >= 0; priority--)
+        {
+            foreach (var node in Active)
+            {
+                if (node._priority != priority) continue;
+                bool visible = true;
+                foreach (Rect rect in Occupied)
+                {
+                    if (!rect.Overlaps(node._screenRect)) continue;
+                    visible = false;
+                    break;
+                }
+                node._canvas.enabled = visible;
+                if (visible) Occupied.Add(node._screenRect);
+            }
+        }
+    }
+
+    private void UpdateVisual(Camera view)
+    {
+        if (!_target.TryGetApproachPosition(out Vector3 point)) return;
         State state = ResolveState(point);
         if (state != CurrentState) Show(state);
         float blend = 1 - Mathf.Exp(-12 * Time.deltaTime);
@@ -181,6 +223,15 @@ public sealed class GatheringNodeVisual : MonoBehaviour
         float scale = _scale + burst * 0.15f;
         anchor = PositionBadge(view, anchor, blend, scale);
         _badge.FaceCamera(view, anchor, scale, 0, pulse);
+        Vector3 screen = view.WorldToViewportPoint(_badge.transform.position);
+        _priority = _hovered == this ? 3 : state == State.Idle ? 0 : state == State.Respawning ? 1 : 2;
+        if (screen.z <= 0 || screen.x < 0 || screen.x > 1 || screen.y < 0 || screen.y > 1)
+        {
+            _priority = -1;
+            _canvas.enabled = false;
+        }
+        Vector2 size = new Vector2(222f / view.aspect, 110f) * (scale / 900f);
+        _screenRect = new Rect((Vector2)screen - size * 0.5f, size);
         RefreshGauge(blend, wave);
         if (Time.time >= _nextSpark && (state == State.Idle || state == State.Hover || state == State.Respawning))
         {

@@ -50,7 +50,7 @@ public sealed class PlayerMoveInput
             return false;
         }
 
-        return TryResolveTarget(hit, out targetPosition);
+        return TryResolveTarget(ResolveNodeHit(Camera.main.ScreenPointToRay(input.MousePosition), hit), out targetPosition);
     }
 
     /// <summary> CDX : 첫 충돌 대상에서 시설 접근 지점이나 바닥 좌표를 구한다 </summary>
@@ -62,7 +62,30 @@ public sealed class PlayerMoveInput
             return false;
         }
 
-        return TryResolveTarget(hit, out targetPosition);
+        return TryResolveTarget(ResolveNodeHit(ray, hit), out targetPosition);
+    }
+
+    /// <summary> CDX : 채집 범위가 겹치면 광선에 가장 가까운 모델 중심을 기준으로 대상을 정한다 </summary>
+    public static RaycastHit ResolveNodeHit(Ray ray, RaycastHit first)
+    {
+        if (!first.collider.TryGetComponent<GatheringNode>(out var node)) return first;
+        RaycastHit selected = first;
+        float best = float.PositiveInfinity;
+        foreach (var candidate in GatheringNode.ActiveNodes)
+        {
+            var body = candidate.GetComponent<Collider>();
+            if (body == null || !body.enabled || body.isTrigger ||
+                !first.collider.bounds.Intersects(body.bounds) ||
+                !body.Raycast(ray, out var hit, Mathf.Infinity)) continue;
+
+            var model = candidate.GetComponentInChildren<Renderer>();
+            Vector3 center = model != null ? model.bounds.center : body.bounds.center;
+            float distance = Vector3.Cross(center - ray.origin, ray.direction).sqrMagnitude;
+            if (distance >= best) continue;
+            selected = hit;
+            best = distance;
+        }
+        return selected;
     }
 
     /// <summary> CDX : 충돌한 대상의 이동 목적지를 판정한다 </summary>
