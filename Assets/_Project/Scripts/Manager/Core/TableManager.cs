@@ -11,6 +11,7 @@ public class TableManager
     public ZoneTable Zone { get; } = new();
     public CrewTable Crew { get; } = new();
     public CrewUpgradeTable CrewUpgrade { get; } = new();
+    public ShelterUpgradeTable ShelterUpgrade { get; } = new();
 
     public LootTable Loot { get; } = new();
     public GatheringTable Gathering { get; } = new();
@@ -27,6 +28,7 @@ public class TableManager
         Zone.Load();
         Crew.Load();
         CrewUpgrade.Load();
+        ShelterUpgrade.Load();
         Loot.Load();
         Gathering.Load();
         Offline.Load();
