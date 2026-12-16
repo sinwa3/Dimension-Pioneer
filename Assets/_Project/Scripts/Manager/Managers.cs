@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary> 게임 전역에서 사용하는 매니저들을 생성하고 관리한다. </summary>
-// 다른 스크립트의 Update가 이번 프레임 입력을 보게 먼저 돈다
+// 다른 Update보다 먼저 입력 갱신
 [DefaultExecutionOrder(-100)]
 public class Managers : MonoBehaviour
 {
@@ -120,14 +120,14 @@ public class Managers : MonoBehaviour
             return;
         }
 
-        // UI가 입력 차단 여부를 먼저 정해야 같은 프레임의 월드 입력에 반영된다
+        // UI가 입력 차단을 먼저 정해야 월드 입력에 반영
         _ui.OnUpdate();
         _input.OnUpdate();
 
         // KMJ : 탐사 미션 타이머 및 깃발 클릭 처리
         _exploration.OnUpdate(Time.deltaTime);
 
-        // 일시정지로 시간이 멈춰도 자동 저장은 돈다
+        // 일시정지 중에도 자동 저장
         _data.OnUpdate(Time.unscaledDeltaTime);
     }
 
@@ -138,16 +138,16 @@ public class Managers : MonoBehaviour
             return;
         }
 
-        // 다른 창에 갔다 오면 누르기를 취소한다
+        // 다른 창에 갔다 오면 누르기 취소
         _input.CancelPress();
 
-        // WebGL은 OnApplicationQuit이 오지 않아 창을 떠날 때 저장한다
+        // WebGL은 OnApplicationQuit이 안 와서 여기서 저장
         _data.Save();
     }
 
     private void OnApplicationQuit()
     {
-        // 듣는 쪽이 Managers를 쓸 수 있게 종료 표시보다 먼저 저장한다
+        // 종료 표시 전에 저장
         _data.Save();
         _isQuitting = true;
     }
@@ -172,14 +172,14 @@ public class Managers : MonoBehaviour
         
         _instance = managerObject.AddComponent<Managers>();
 
-        // 테이블 읽기가 Managers.Resource를 쓰므로 _instance를 넣은 뒤에 부른다
+        // 테이블이 Managers.Resource를 써서 _instance를 넣은 뒤에 호출
         try
         {
             _instance._table.Load();
         }
         catch (System.Exception exception)
         {
-            // 테이블에서 예외가 나도 아래에서 저장은 불러온다
+            // 테이블에서 예외가 나도 저장은 불러오기
             CPrint.Error($"[Managers] 테이블을 읽다가 예외가 났습니다.\n{exception}");
         }
 
@@ -202,7 +202,7 @@ public class Managers : MonoBehaviour
         _data.OnLoaded += () => _zone.Import(_data.Current.Zone);
         _zone.OnZoneOpened += _ => _data.Save();
 
-        // 구역이 열렸는지 보고 탐사도를 정하니 구역보다 뒤에 건다
+        // 구역을 불러온 뒤에 탐사도 불러오기
         _data.OnBeforeSave += () => _exploration.Export(_data.Current.Exploration);
         _data.OnLoaded += () => _exploration.Import(_data.Current.Exploration);
 

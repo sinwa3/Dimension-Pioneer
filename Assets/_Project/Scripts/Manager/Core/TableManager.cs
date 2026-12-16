@@ -13,6 +13,8 @@ public class TableManager
     public CrewUpgradeTable CrewUpgrade { get; } = new();
 
     public LootTable Loot { get; } = new();
+    public GatheringTable Gathering { get; } = new();
+    public OfflineTable Offline { get; } = new();
 
     #endregion ===== 테이블 =====
 
@@ -26,5 +28,7 @@ public class TableManager
         Crew.Load();
         CrewUpgrade.Load();
         Loot.Load();
+        Gathering.Load();
+        Offline.Load();
     }
 }
