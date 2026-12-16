@@ -48,6 +48,12 @@ public sealed class PlayerCargoStack : MonoBehaviour
         HandleInventoryChanged();
     }
 
+    // 부모 오브젝트 비활성화 도중에는 풀로 이동할 수 없으므로 종료 직전에 먼저 반환한다.
+    private void OnApplicationQuit()
+    {
+        ReturnExcessCubes(0);
+    }
+
     /// <summary> CDX : 구독을 해제하고 표시를 정리한다 </summary>
     private void OnDisable()
     {
