@@ -11,6 +11,9 @@ public sealed class PlayerHUD : BaseHUD
     [SerializeField] private TMP_FontAsset _font;
     [SerializeField] private Sprite _upgradeButtonSprite;
     private CommanderUpgrades _upgrades;
+    private CrewRoster _crewRoster;
+    private CrewData _gatherer;
+    private GameObject _hireDot;
 
     protected override void OnAwake()
     {
@@ -23,6 +26,10 @@ public sealed class PlayerHUD : BaseHUD
 
         Button hireButton = CreateButton(transform, _font, _upgradeButtonSprite, "고용", new Vector2(0.79f, 0.03f), new Vector2(0.88f, 0.13f));
         hireButton.onClick.AddListener(OpenHire);
+
+        _crewRoster = FindObjectOfType<CrewRoster>();
+        _gatherer = Managers.Table.Crew.Get(GathererId);
+        _hireDot = Managers.Resource.Spawn(ResourceKey.Path.UI + "RedDot", hireButton.transform);
 
         _upgrades = GameObject.FindGameObjectWithTag(TagKey.Player)?.GetComponent<CommanderUpgrades>();
 
@@ -38,6 +45,10 @@ public sealed class PlayerHUD : BaseHUD
 
     protected override void OnUpdate()
     {
+        if (_hireDot != null)
+        {
+            _hireDot.SetActive(CanHireGatherer());
+        }
     }
 
     private void OpenMenu()
@@ -46,7 +57,7 @@ public sealed class PlayerHUD : BaseHUD
     }
 
     /// <summary> GYH : 채집원 고용 팝업을 열고 씬의 CrewRoster와 잇는다 </summary>
-    // TODO : 탐사원도 고를 수 있게 한다. 그때 RefreshHire의 고용 횟수도 직군에 맞춘다
+    // TODO : 탐사원 고용 추가 (고용 횟수와 빨간 점 조건도 직군별로)
     private void OpenHire()
     {
         CrewHirePopup popup = Managers.UI.OpenPopup<CrewHirePopup>();
@@ -56,18 +67,15 @@ public sealed class PlayerHUD : BaseHUD
             return;
         }
 
-        CrewRoster roster = FindObjectOfType<CrewRoster>();
-        CrewData gatherer = Managers.Table.Crew.Get(GathererId);
-
         // 잇지 못하면 팝업에 "준비 중"이 뜬다
-        if (roster == null || gatherer == null)
+        if (_crewRoster == null || _gatherer == null)
         {
             CPrint.Error("[PlayerHUD] 씬의 CrewRoster나 채집원 데이터를 찾을 수 없어 고용할 수 없습니다.");
             return;
         }
 
-        popup.Set(gatherer.Name, () => TryHire(popup, roster, gatherer));
-        RefreshHire(popup, roster, gatherer);
+        popup.Set(_gatherer.Name, () => TryHire(popup, _crewRoster, _gatherer));
+        RefreshHire(popup, _crewRoster, _gatherer);
     }
 
     private static bool TryHire(CrewHirePopup popup, CrewRoster roster, CrewData crew)
@@ -86,6 +94,18 @@ public sealed class PlayerHUD : BaseHUD
     {
         int hireCost = CrewRoster.GetHireCost(crew, roster.GathererHiredCount);
         popup.SetHireInfo(roster.CrewCount, roster.BedCount, hireCost);
+    }
+
+    // CheckHirable은 고용할 수 없을 때마다 로그를 찍어 사용 X
+    private bool CanHireGatherer()
+    {
+        if (_crewRoster == null || _gatherer == null || _crewRoster.CrewCount >= _crewRoster.BedCount)
+        {
+            return false;
+        }
+
+        int hireCost = CrewRoster.GetHireCost(_gatherer, _crewRoster.GathererHiredCount);
+        return Managers.Currency.CanSpend(CurrencyType.Credit, hireCost);
     }
 
     private void OpenUpgrades()
