@@ -1,9 +1,13 @@
+using System;
 using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary> GYH : 실제로 플레이하는 씬. 새 게임과 이어하기 모두 여기로 온다 </summary>
 public class GameScene : BaseScene
 {
+    // Crew.csv의 채집원 ID
+    private const int GathererId = 1;
+
     [Header("크루 업그레이드용")]
     [SerializeField] private CrewUpgrade _crewUpgrade;
 
@@ -27,6 +31,9 @@ public class GameScene : BaseScene
         LoadPlayer();
         LoadCrew();
         LoadInventory();
+
+        // 고용된 채집원 수를 쓰니 다 불러온 뒤에 호출
+        SettleOffline();
     }
 
     private void OnDestroy()
@@ -106,6 +113,58 @@ public class GameScene : BaseScene
         SubscribeInventoryEvents();
     }
 
+    #region ===== 오프라인 정산 =====
+
+    /// <summary> GYH : 비운 동안 채집원이 번 크레딧을 계산해 정산 팝업을 연다 </summary>
+    private void SettleOffline()
+    {
+        OfflineData offline = Managers.Table.Offline.Get(OfflineTable.DefaultId);
+        CrewData gatherer = Managers.Table.Crew.Get(GathererId);
+        GatheringData gathering = gatherer == null ? null : Managers.Table.Gathering.Get(gatherer.GatheringSettingsId);
+
+        // 정산할 수 없으면 마지막 시각 유지
+        if (_crewRoster == null || offline == null || gathering == null)
+        {
+            CPrint.Error("[GameScene] CrewRoster나 표가 없어 오프라인 정산을 하지 않습니다.");
+            return;
+        }
+
+        long lastPlaySeconds = Managers.Data.Current.LastPlayUnixSeconds;
+        long awaySeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - lastPlaySeconds;
+
+        int gathererCount = _crewRoster.GathererHiredCount;
+        long credit = offline.GetCredit(awaySeconds, gathererCount, gatherer, gathering);
+
+        // 시각이 0(새 게임, 옛 저장)이거나 시계를 되돌렸으면 정산 X
+        if (lastPlaySeconds <= 0 || awaySeconds < offline.MinSeconds || credit <= 0)
+        {
+            SubscribePlayTimeEvents();
+            return;
+        }
+
+        OfflineResultPopup popup = Managers.UI.OpenPopup<OfflineResultPopup>();
+
+        // 팝업을 못 열어도 크레딧은 지급
+        if (popup == null)
+        {
+            ReceiveOfflineCredit(credit);
+            return;
+        }
+
+        popup.Set(awaySeconds, offline.MaxSeconds, gathererCount, credit, () => ReceiveOfflineCredit(credit));
+    }
+
+    /// <summary> GYH : 정산한 크레딧을 지급하고 바로 저장한다 </summary>
+    // 받기 전에 꺼도 다음에 다시 정산 (마지막 시각 유지)
+    private void ReceiveOfflineCredit(long credit)
+    {
+        Managers.Currency.Add(CurrencyType.Credit, credit);
+        SubscribePlayTimeEvents();
+        Managers.Data.Save();
+    }
+
+    #endregion ===== 오프라인 정산 =====
+
     // 하나를 못 불러와도 나머지는 저장되게 따로 등록
     private void SubscribePlayerEvents()
     {
@@ -122,6 +181,11 @@ public class GameScene : BaseScene
         Managers.Data.OnBeforeSave += HandleBeforeSaveInventory;
     }
 
+    private void SubscribePlayTimeEvents()
+    {
+        Managers.Data.OnBeforeSave += HandleBeforeSavePlayTime;
+    }
+
     // 저장할 대상이 먼저 파괴돼도 해제
     private void UnsubscribeEvents()
     {
@@ -130,10 +194,23 @@ public class GameScene : BaseScene
             Managers.Data.OnBeforeSave -= HandleBeforeSavePlayer;
             Managers.Data.OnBeforeSave -= HandleBeforeSaveCrew;
             Managers.Data.OnBeforeSave -= HandleBeforeSaveInventory;
+            Managers.Data.OnBeforeSave -= HandleBeforeSavePlayTime;
         }
     }
 
-    /// <summary> GYH : 저장하기 직전에 사령관 위치를 저장 칸에 적는다 </summary>
+    /// <summary> GYH : 저장하기 직전에 마지막 플레이 시각을 갱신한다 </summary>
+    private void HandleBeforeSavePlayTime()
+    {
+        // 초기화 직후 새 게임에 시각이 남는 것 방지
+        if (Managers.Scene.IsChanging)
+        {
+            return;
+        }
+
+        Managers.Data.Current.LastPlayUnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+    }
+
+    /// <summary> GYH : 저장하기 직전에 사령관 위치를 저장 칸에 담는다 </summary>
     private void HandleBeforeSavePlayer()
     {
         // 초기화 직후 옛 위치가 다시 저장되는 것 방지
@@ -147,7 +224,7 @@ public class GameScene : BaseScene
         saveData.Position = _player.transform.position;
     }
 
-    /// <summary> GYH : 저장하기 직전에 고용된 대원을 저장 칸에 적는다 </summary>
+    /// <summary> GYH : 저장하기 직전에 고용된 대원을 저장 칸에 담는다 </summary>
     private void HandleBeforeSaveCrew()
     {
         // 초기화 직후 지운 대원이 다시 저장되는 것 방지
@@ -159,7 +236,7 @@ public class GameScene : BaseScene
         _crewRoster.Export(Managers.Data.Current.Crew);
     }
 
-    /// <summary> GYH : 저장하기 직전에 가방을 저장 칸에 적는다 </summary>
+    /// <summary> GYH : 저장하기 직전에 가방을 저장 칸에 담는다 </summary>
     private void HandleBeforeSaveInventory()
     {
         // 초기화 직후 옛 물건이 다시 저장되는 것 방지

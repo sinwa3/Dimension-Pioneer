@@ -26,9 +26,6 @@ public class DataManager
     /// <summary> GYH : 마지막 불러오기 결과 </summary>
     public SaveReadResult LoadResult { get; private set; }
 
-    /// <summary> GYH : 불러온 저장이 마지막으로 저장된 뒤 지난 시간(초). 새 게임은 0 </summary>
-    public long OfflineSeconds { get; private set; }
-
     /// <summary> GYH : 저장 파일 경로 </summary>
     public string SavePath => _customPath ?? Path.Combine(Application.persistentDataPath, SaveFileName);
 
@@ -37,11 +34,11 @@ public class DataManager
 
     #region ===== 이벤트 =====
 
-    /// <summary> GYH : 저장 직전에 부른다 </summary>
-    // 이 안에서 Save를 부르지 않는다
+    /// <summary> GYH : 저장 직전 알림 </summary>
+    // 이 안에서 Save 호출 금지
     public event Action OnBeforeSave;
 
-    /// <summary> GYH : 불러오거나 저장을 지워 Current가 새로 바뀐 직후에 부른다 </summary>
+    /// <summary> GYH : 불러오기, 초기화로 Current가 바뀐 직후 알림 </summary>
     public event Action OnLoaded;
 
     #endregion ===== 이벤트 =====
@@ -189,7 +186,7 @@ public class DataManager
             return true;
         }
 
-        // 못 썼으면 저장 시각을 되돌린다
+        // 저장에 실패하면 저장 시각 되돌리기
         Current.LastSaveUnixSeconds = lastSaveUnixSeconds;
         return false;
     }
@@ -224,21 +221,9 @@ public class DataManager
         saveData.FillMissing();
 
         Current = saveData;
-        OfflineSeconds = GetOfflineSeconds(saveData.LastSaveUnixSeconds);
         _autoSaveTimer = 0f;
 
         return TryRaise(OnLoaded, nameof(OnLoaded));
-    }
-
-    private static long GetOfflineSeconds(long lastSaveUnixSeconds)
-    {
-        // 저장한 적 없거나 시계를 뒤로 돌렸으면 0
-        if (lastSaveUnixSeconds <= 0)
-        {
-            return 0;
-        }
-
-        return Math.Max(0, DateTimeOffset.UtcNow.ToUnixTimeSeconds() - lastSaveUnixSeconds);
     }
 
     /// <summary> GYH : 듣는 쪽을 하나씩 부른다. 하나라도 예외를 내면 false </summary>
@@ -251,7 +236,7 @@ public class DataManager
 
         bool isSuccess = true;
 
-        // 하나가 예외를 내도 나머지는 부른다
+        // 하나가 예외를 내도 나머지는 호출
         foreach (Delegate handler in handlers.GetInvocationList())
         {
             try
@@ -276,7 +261,7 @@ public class DataManager
 #endif
 
     /// <summary> GYH : 저장 파일을 브라우저 저장소로 넘긴다 </summary>
-    // WebGL은 넘겨야 다음에 켤 때 남는다
+    // WebGL은 넘겨야 다음에 켤 때도 유지
     private static void SyncToBrowser()
     {
 #if UNITY_WEBGL && !UNITY_EDITOR
