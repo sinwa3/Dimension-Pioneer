@@ -20,7 +20,9 @@ public class CrewHirePopup : BasePopup
         ExplorerText,
     }
 
-    private const float DisabledAlpha = 0.5f;
+    [Header("버튼 글자")]
+    [SerializeField] private Color _textColor = Color.black;
+    [SerializeField] private Color _blockedTextColor = Color.white;
 
     // 탐사원을 고용할 수 있게 되는 구역
     private const int ExplorerZoneId = 3;
@@ -155,7 +157,7 @@ public class CrewHirePopup : BasePopup
 
         Button hireButton = Get<Button>(Buttons.HireBtn);
         hireButton.interactable = blockReason == null;
-        hireButton.gameObject.GetOrAddComponent<CanvasGroup>().alpha = blockReason == null ? 1f : DisabledAlpha;
+        Get<TMP_Text>(Texts.HireText).color = blockReason == null ? _textColor : _blockedTextColor;
 
         // TODO : 탐사원이 깃발을 오가게 되면 고용 버튼으로 교체
         Get<TMP_Text>(Texts.ExplorerText).text = Managers.Zone.IsOpened(ExplorerZoneId)

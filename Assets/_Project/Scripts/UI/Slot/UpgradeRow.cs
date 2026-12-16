@@ -19,7 +19,14 @@ public class UpgradeRow : SlotUI
         BuyText,
     }
 
-    private const float DisabledAlpha = 0.5f;
+    private enum Sliders
+    {
+        LevelSlider,
+    }
+
+    [Header("버튼 글자")]
+    [SerializeField] private Color _textColor = Color.black;
+    [SerializeField] private Color _blockedTextColor = Color.white;
 
     private int _maxLevel;
     private Func<int> _getLevel;
@@ -30,6 +37,7 @@ public class UpgradeRow : SlotUI
     {
         Bind<Button>(typeof(Buttons));
         Bind<TMP_Text>(typeof(Texts));
+        Bind<Slider>(typeof(Sliders));
 
         Get<Button>(Buttons.BuyBtn).onClick.AddListener(HandleBuyClicked);
     }
@@ -53,13 +61,14 @@ public class UpgradeRow : SlotUI
     public override void UpdateUI()
     {
         Get<TMP_Text>(Texts.LevelText).text = $"{_getLevel()} / {_maxLevel}";
+        Get<Slider>(Sliders.LevelSlider).value = (float)_getLevel() / _maxLevel;
 
         string blockReason = GetBlockReason();
         Get<TMP_Text>(Texts.BuyText).text = blockReason ?? $"{_getCost():#,0} 크레딧";
 
         Button buyButton = Get<Button>(Buttons.BuyBtn);
         buyButton.interactable = blockReason == null;
-        buyButton.gameObject.GetOrAddComponent<CanvasGroup>().alpha = blockReason == null ? 1f : DisabledAlpha;
+        Get<TMP_Text>(Texts.BuyText).color = blockReason == null ? _textColor : _blockedTextColor;
     }
 
     private void HandleBuyClicked()
