@@ -14,12 +14,16 @@ public class CrewHirePopup : BasePopup
 
     private enum Texts
     {
-        TitleText,
+        NameText,
         BedText,
         HireText,
+        ExplorerText,
     }
 
     private const float DisabledAlpha = 0.5f;
+
+    // 탐사원을 고용할 수 있게 되는 구역
+    private const int ExplorerZoneId = 3;
 
     private CurrencyManager _currency;
     private Func<bool> _tryHire;
@@ -86,7 +90,7 @@ public class CrewHirePopup : BasePopup
     public void Set(string crewName, Func<bool> tryHire)
     {
         _tryHire = tryHire;
-        Get<TMP_Text>(Texts.TitleText).text = $"{crewName} 고용";
+        Get<TMP_Text>(Texts.NameText).text = crewName;
         Refresh();
     }
 
@@ -152,6 +156,10 @@ public class CrewHirePopup : BasePopup
         Button hireButton = Get<Button>(Buttons.HireBtn);
         hireButton.interactable = blockReason == null;
         hireButton.gameObject.GetOrAddComponent<CanvasGroup>().alpha = blockReason == null ? 1f : DisabledAlpha;
+
+        // TODO : 탐사원이 깃발을 오가게 되면 고용 버튼으로 교체
+        Get<TMP_Text>(Texts.ExplorerText).text = Managers.Zone.IsOpened(ExplorerZoneId)
+            ? "준비 중" : $"{ExplorerZoneId}구역 개방 후 고용";
     }
 
     private void HandleCurrencyChanged(CurrencyType type, double amount)
