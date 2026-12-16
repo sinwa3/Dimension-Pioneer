@@ -966,8 +966,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1888881608234d30a5da7fcf15f3631d, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _title: "\uD06C\uB9AC\uC2A4\uD138 \uCC44\uC9D1"
   _accent: {r: 0.16, g: 0.93, b: 1, a: 1}
   _ringRadius: 1.5
@@ -8167,8 +8167,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1888881608234d30a5da7fcf15f3631d, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _title: "\uD06C\uB9AC\uC2A4\uD138 \uCC44\uC9D1"
   _accent: {r: 0.16, g: 0.93, b: 1, a: 1}
   _ringRadius: 1.5
@@ -10807,8 +10807,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1888881608234d30a5da7fcf15f3631d, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _title: "\uD06C\uB9AC\uC2A4\uD138 \uCC44\uC9D1"
   _accent: {r: 0.16, g: 0.93, b: 1, a: 1}
   _ringRadius: 1.5
@@ -11124,6 +11124,8 @@ GameObject:
   - component: {fileID: 1393679547}
   - component: {fileID: 1393679546}
   - component: {fileID: 1393679545}
+  - component: {fileID: 1393679549}
+  - component: {fileID: 1393679548}
   m_Layer: 0
   m_Name: CrewRoster
   m_TagString: Untagged
@@ -11144,11 +11146,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _spawnPoint: {fileID: 954928109}
-  _bedCount: 3
   _gathererHiredCount: 0
   _explorerHiredCount: 0
   _crewCount: 0
   _crewUpgrade: {fileID: 1393679546}
+  _shelter: {fileID: 1393679549}
 --- !u!114 &1393679546
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11176,6 +11178,33 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1393679548
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1393679544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0be7d8f68b8e8646b6e1a1a25f940c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1393679549
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1393679544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5098278aebda2ad498ac6576962f69c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _bedCount: 3
+  _shelterLevel: 1
+  _shelterUpgrade: {fileID: 1393679548}
 --- !u!1001 &1401939039
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -14162,8 +14191,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1888881608234d30a5da7fcf15f3631d, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _title: "\uD06C\uB9AC\uC2A4\uD138 \uCC44\uC9D1"
   _accent: {r: 0.16, g: 0.93, b: 1, a: 1}
   _ringRadius: 1.5
@@ -14838,8 +14867,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1888881608234d30a5da7fcf15f3631d, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _title: "\uD06C\uB9AC\uC2A4\uD138 \uCC44\uC9D1"
   _accent: {r: 0.16, g: 0.93, b: 1, a: 1}
   _ringRadius: 1.5
@@ -15084,8 +15113,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1888881608234d30a5da7fcf15f3631d, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _title: "\uD06C\uB9AC\uC2A4\uD138 \uCC44\uC9D1"
   _accent: {r: 0.16, g: 0.93, b: 1, a: 1}
   _ringRadius: 1.5
@@ -15399,8 +15428,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1888881608234d30a5da7fcf15f3631d, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _title: "\uD06C\uB9AC\uC2A4\uD138 \uCC44\uC9D1"
   _accent: {r: 0.16, g: 0.93, b: 1, a: 1}
   _ringRadius: 1.5

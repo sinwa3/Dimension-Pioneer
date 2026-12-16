@@ -5,11 +5,16 @@ using UnityEngine.UI;
 /// <summary> CDX : 인벤토리와 크레딧을 담고 메뉴, 고용, 강화 팝업을 여는 HUD다 </summary>
 public sealed class PlayerHUD : BaseHUD
 {
+    private enum Buttons
+    {
+        MenuBtn,
+        HireBtn,
+        UpgradeBtn,
+    }
+
     // Crew.csv의 채집원 ID
     private const int GathererId = 1;
 
-    [SerializeField] private TMP_FontAsset _font;
-    [SerializeField] private Sprite _upgradeButtonSprite;
     private CommanderUpgrades _upgrades;
     private CrewRoster _crewRoster;
     private CrewData _gatherer;
@@ -17,14 +22,14 @@ public sealed class PlayerHUD : BaseHUD
 
     protected override void OnAwake()
     {
+        Bind<Button>(typeof(Buttons));
     }
 
     protected override void OnStart()
     {
-        Button menuButton = CreateButton(transform, _font, _upgradeButtonSprite, "메뉴", new Vector2(0.92f, 0.90f), new Vector2(0.98f, 0.97f));
-        menuButton.onClick.AddListener(OpenMenu);
+        Get<Button>(Buttons.MenuBtn).onClick.AddListener(OpenMenu);
 
-        Button hireButton = CreateButton(transform, _font, _upgradeButtonSprite, "고용", new Vector2(0.79f, 0.03f), new Vector2(0.88f, 0.13f));
+        Button hireButton = Get<Button>(Buttons.HireBtn);
         hireButton.onClick.AddListener(OpenHire);
 
         _crewRoster = FindObjectOfType<CrewRoster>();
@@ -33,13 +38,15 @@ public sealed class PlayerHUD : BaseHUD
 
         _upgrades = GameObject.FindGameObjectWithTag(TagKey.Player)?.GetComponent<CommanderUpgrades>();
 
+        Button upgradeButton = Get<Button>(Buttons.UpgradeBtn);
+
         if (_upgrades == null)
         {
-            CPrint.Error("[PlayerHUD] 플레이어의 CommanderUpgrades를 찾을 수 없어 강화 버튼을 만들지 않습니다.");
+            CPrint.Error("[PlayerHUD] 플레이어의 CommanderUpgrades를 찾을 수 없어 강화 버튼을 숨깁니다.");
+            upgradeButton.gameObject.SetActive(false);
             return;
         }
 
-        Button upgradeButton = CreateButton(transform, _font, _upgradeButtonSprite, "강화", new Vector2(0.89f, 0.03f), new Vector2(0.98f, 0.13f));
         upgradeButton.onClick.AddListener(OpenUpgrades);
     }
 
@@ -56,7 +63,7 @@ public sealed class PlayerHUD : BaseHUD
         Managers.UI.OpenPopup<GameMenuPopup>();
     }
 
-    /// <summary> GYH : 채집원 고용 팝업을 열고 씬의 CrewRoster와 잇는다 </summary>
+    /// <summary> GYH : 채집원 고용 팝업을 열고 씬의 CrewRoster와 연결한다 </summary>
     // TODO : 탐사원 고용 추가 (고용 횟수와 빨간 점 조건도 직군별로)
     private void OpenHire()
     {
@@ -67,7 +74,7 @@ public sealed class PlayerHUD : BaseHUD
             return;
         }
 
-        // 잇지 못하면 팝업에 "준비 중"이 뜬다
+        // 연결하지 못하면 팝업에 "준비 중" 표시
         if (_crewRoster == null || _gatherer == null)
         {
             CPrint.Error("[PlayerHUD] 씬의 CrewRoster나 채집원 데이터를 찾을 수 없어 고용할 수 없습니다.");

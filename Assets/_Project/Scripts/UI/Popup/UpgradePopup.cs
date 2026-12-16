@@ -4,11 +4,11 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary> GYH : 사령관, 대원, 숙소 강화를 탭으로 나눠 보여 주는 팝업 </summary>
-// 연 쪽이 바로 SetCommander를 한 번만 부른다. 다시 부르면 줄이 겹친다
-// TODO : 대원 탭은 CrewUpgrade와 잇고, 숙소 탭은 강화 기능이 생기면 줄을 넣는다. 그전에는 "준비 중"이 뜬다
+// 연 쪽에서 SetCommander를 한 번만 호출 (또 부르면 줄이 겹침)
+// TODO : 대원 탭은 CrewUpgrade, 숙소 탭은 ShelterUpgrade 연결
 public class UpgradePopup : BasePopup
 {
-    // ShowTab이 번호로 버튼을 찾으니 Buttons와 순서를 맞춘다
+    // Buttons와 순서 맞추기 (ShowTab이 번호로 찾음)
     private enum Tab
     {
         Commander,
@@ -60,7 +60,7 @@ public class UpgradePopup : BasePopup
         Get<Button>(Buttons.CrewTabBtn).onClick.AddListener(() => ShowTab(Tab.Crew));
         Get<Button>(Buttons.DormTabBtn).onClick.AddListener(() => ShowTab(Tab.Dorm));
 
-        // 소리 재생 중 예외가 나도 버튼이 동작하도록 버튼부터 연결한다
+        // 소리에서 예외가 나도 동작하게 버튼부터 연결
         Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
@@ -124,7 +124,7 @@ public class UpgradePopup : BasePopup
 
         foreach (CommanderUpgradeRule rule in commander.Rules)
         {
-            // 꺼진 칸에 만들면 UpgradeRow의 Awake가 돌지 않아 Set에서 예외가 난다
+            // 꺼진 칸에 만들면 UpgradeRow의 Awake가 안 돌아 Set에서 예외
             UpgradeRow row = Managers.UI.MakeSlot<UpgradeRow>(Get<RectTransform>(Rects.CommanderRows));
 
             if (row == null)

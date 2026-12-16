@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary> GYH : 침대 수와 비용을 보여 주고 대원을 고용하는 팝업 </summary>
-// 연 쪽이 바로 Set과 SetHireInfo를 부른다. 고용한 뒤에도 SetHireInfo를 다시 불러 침대와 비용을 맞춘다
+// 연 쪽에서 Set, SetHireInfo 호출 (고용 뒤에는 SetHireInfo만 다시)
 public class CrewHirePopup : BasePopup
 {
     private enum Buttons
@@ -50,7 +50,7 @@ public class CrewHirePopup : BasePopup
     {
         Get<Button>(Buttons.HireBtn).onClick.AddListener(HandleHireClicked);
 
-        // 소리 재생 중 예외가 나도 버튼이 동작하도록 버튼부터 연결한다
+        // 소리에서 예외가 나도 동작하게 버튼부터 연결
         Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
@@ -88,7 +88,7 @@ public class CrewHirePopup : BasePopup
     #region ===== 설정 =====
 
     /// <summary> GYH : 직군 이름과 고용할 때 부를 함수를 받는다 </summary>
-    // tryHire가 크레딧도 뺀다. 고용했으면 true를 돌려준다
+    // 크레딧도 tryHire에서 차감, 고용했으면 true
     public void Set(string crewName, Func<bool> tryHire)
     {
         _tryHire = tryHire;
@@ -113,7 +113,7 @@ public class CrewHirePopup : BasePopup
 
     private void HandleHireClicked()
     {
-        // 열고 닫히는 연출 중이거나 그사이 조건이 바뀌었으면 고용하지 않는다
+        // 연출 중이거나 조건이 바뀌었으면 고용 X
         if (!IsRaycastEnabled || GetBlockReason() != null)
         {
             Refresh();
