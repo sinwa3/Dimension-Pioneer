@@ -1,7 +1,7 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 
-/// <summary> GYH : 크레딧과 자원을 입력한 만큼 더하고 뺀다 </summary>
+/// <summary> GYH : 재화를 더하고 뺀다 </summary>
 public class CurrencyCheat : BaseCheat
 {
     private static readonly CurrencyType[] Types =
@@ -26,7 +26,7 @@ public class CurrencyCheat : BaseCheat
         }
     }
 
-    /// <summary> GYH : 재화를 뺀다. 모자라면 가진 만큼만 뺀다 </summary>
+    /// <summary> GYH : 가진 만큼만 뺀다 </summary>
     private static void Spend(CurrencyType type, int amount)
     {
         Managers.Currency.TrySpend(type, Math.Min(amount, Managers.Currency.Get(type)));

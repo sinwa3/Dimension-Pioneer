@@ -1,7 +1,7 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using UnityEngine;
 
-/// <summary> GYH : 바로 저장하고, 타이틀로 가고, 저장을 지운다 </summary>
+/// <summary> GYH : 저장하거나 초기화하고 타이틀로 나간다 </summary>
 public class SaveCheat : BaseCheat
 {
     private bool _isConfirming;
@@ -39,7 +39,7 @@ public class SaveCheat : BaseCheat
         _result = Managers.Data.Save() ? "(저장함)" : "(저장 실패)";
     }
 
-    /// <summary> GYH : 저장을 지우고 지금 씬을 처음부터 다시 연다 </summary>
+    /// <summary> GYH : 저장을 지우고 씬을 다시 연다 </summary>
     private void DeleteSave()
     {
         _isConfirming = false;

@@ -1,7 +1,7 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using UnityEngine;
 
-/// <summary> GYH : 사령관 강화 단계를 크레딧 없이 올리고 내린다 </summary>
+/// <summary> GYH : 사령관 강화 단계를 바꾼다 </summary>
 public class CommanderCheat : BaseCheat
 {
     private CommanderUpgrades _upgrades;
@@ -29,7 +29,7 @@ public class CommanderCheat : BaseCheat
         }
     }
 
-    /// <summary> GYH : 비용을 먼저 채워 주고 구매한다. 실패하면 채운 만큼 다시 뺀다 </summary>
+    /// <summary> GYH : 비용을 채워 주고 구매한다 </summary>
     private void Increase(CommanderStat stat)
     {
         double cost = _upgrades.Cost(stat);
@@ -41,8 +41,8 @@ public class CommanderCheat : BaseCheat
         }
     }
 
-    /// <summary> GYH : 두 단계 내리고 한 단계 구매한다 </summary>
-    // 능력치 반영과 저장을 구매가 해 줌
+    /// <summary> GYH : 한 단계 내린다 </summary>
+    // 능력치 반영과 저장이 구매에 있어 두 단계 내리고 한 단계 구매
     private void Decrease(CommanderStat stat)
     {
         CommanderUpgradeLevel saved = Managers.Data.Current.Player.CommanderLevels.Find(entry => entry != null && entry.Stat == stat);

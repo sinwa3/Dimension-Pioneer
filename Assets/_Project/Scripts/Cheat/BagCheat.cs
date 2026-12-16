@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-/// <summary> GYH : 사령관 가방에 자원을 입력한 만큼 넣고 뺀다 </summary>
+/// <summary> GYH : 가방의 자원 수량을 바꾼다 </summary>
 public class BagCheat : BaseCheat
 {
     private readonly List<(CurrencyType Type, InventoryItem Item)> _items = new();
@@ -38,7 +38,7 @@ public class BagCheat : BaseCheat
         }
     }
 
-    /// <summary> GYH : 가방에 들어가는 자원을 모은다 </summary>
+    /// <summary> GYH : 가방에 넣을 수 있는 자원을 찾는다 </summary>
     private void FindItems()
     {
         foreach (CurrencyType type in Enum.GetValues(typeof(CurrencyType)))
@@ -78,7 +78,7 @@ public class BagCheat : BaseCheat
         _bag.AddItems(item, Mathf.Min(amount, _bag.GetCapacity() - _bag.TotalQuantity));
     }
 
-    /// <summary> GYH : 앞 칸부터 뺀다. 모자라면 있는 만큼만 뺀다 </summary>
+    /// <summary> GYH : 있는 만큼만 뺀다 </summary>
     private void Take(InventoryItem item, int amount)
     {
         for (int row = 0; row < _bag.Rows; row++)

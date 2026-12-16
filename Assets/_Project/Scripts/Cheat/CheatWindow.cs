@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary> GYH : 개발 빌드에서만 생기는 치트 창. F8이나 화면 왼쪽 버튼으로 여닫는다 </summary>
+/// <summary> GYH : 개발 빌드용 치트 창 (F8) </summary>
 // 열어도 게임은 멈추지 않음
 public class CheatWindow : MonoBehaviour
 {
@@ -44,7 +44,7 @@ public class CheatWindow : MonoBehaviour
 
     #endregion ===== 상태 =====
 
-    /// <summary> GYH : 게임을 시작할 때 치트 창 오브젝트를 만든다 </summary>
+    /// <summary> GYH : 치트 창을 생성한다 </summary>
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Create()
     {
@@ -92,7 +92,7 @@ public class CheatWindow : MonoBehaviour
 
     #region ===== 초기화 =====
 
-    /// <summary> GYH : 창에 보일 순서대로 치트를 넣는다 </summary>
+    /// <summary> GYH : 창에 보일 치트를 순서대로 등록한다 </summary>
     private void InitializeCheats()
     {
         AddCheat(new CurrencyCheat());
@@ -110,7 +110,7 @@ public class CheatWindow : MonoBehaviour
         _cheats.Add(cheat);
     }
 
-    /// <summary> GYH : 창 뒤의 게임 버튼과 땅이 눌리지 않게 막는 투명한 UI를 만든다 </summary>
+    /// <summary> GYH : 창 뒤가 클릭되지 않게 막는다 </summary>
     private void InitializeClickBlocker()
     {
         Canvas canvas = gameObject.AddComponent<Canvas>();
@@ -128,7 +128,7 @@ public class CheatWindow : MonoBehaviour
         _clickBlocker.pivot = Vector2.up;
     }
 
-    /// <summary> GYH : 창 글씨 크기를 정한다 </summary>
+    /// <summary> GYH : 글씨 크기를 설정한다 </summary>
     // GUI.skin은 OnGUI 안에서만 읽힘
     private void InitializeStyles()
     {
@@ -204,7 +204,7 @@ public class CheatWindow : MonoBehaviour
         IsOpen = false;
     }
 
-    /// <summary> GYH : 입력칸에서 커서를 뺀다 </summary>
+    /// <summary> GYH : 입력칸 포커스를 해제한다 </summary>
     // 남겨 두면 게임이 키 입력을 못 받음
     private static void ReleaseInputFocus()
     {
@@ -215,7 +215,7 @@ public class CheatWindow : MonoBehaviour
 
     #region ===== 갱신 =====
 
-    /// <summary> GYH : 치트마다 지금 씬의 대상을 다시 찾게 한다 </summary>
+    /// <summary> GYH : 치트 대상을 다시 찾는다 </summary>
     private void RefreshCheats()
     {
         foreach (BaseCheat cheat in _cheats)
@@ -233,7 +233,7 @@ public class CheatWindow : MonoBehaviour
         }
     }
 
-    /// <summary> GYH : 클릭을 막는 자리를 창이나 여는 버튼에 맞춘다 </summary>
+    /// <summary> GYH : 클릭을 막는 영역을 갱신한다 </summary>
     private void UpdateClickBlocker()
     {
         Rect rect = IsOpen ? _windowRect : OpenButtonRect;
@@ -268,13 +268,13 @@ public class CheatWindow : MonoBehaviour
         _windowRect.y = Mathf.Clamp(_windowRect.y, 0f, ReferenceHeight - WindowHeight);
     }
 
-    /// <summary> GYH : 지금 씬에서 쓸 수 있는 치트만 칸을 나눠 그린다 </summary>
+    /// <summary> GYH : 쓸 수 있는 치트만 표시한다 </summary>
     private void DrawWindowContents(int windowId)
     {
         // 입력칸이 먼저 키를 가져가기 전에 확인
         HandleToggleKey();
 
-        // 입력칸을 누른 것이면 그 칸이 커서를 다시 가져감
+        // 입력칸을 클릭했으면 포커스가 다시 잡힘
         if (Event.current.type == EventType.MouseDown)
         {
             ReleaseInputFocus();

@@ -18,6 +18,9 @@ public class AlertPopup : BasePopup
         ContentsText,
     }
 
+    [Header("되돌릴 수 없는 선택")]
+    [SerializeField] private Color _dangerColor = Color.red;
+
     private Action _yesAction;
     private bool _isPausing;
 
@@ -66,7 +69,9 @@ public class AlertPopup : BasePopup
     }
 
     /// <summary> 팝업의 내용과 선택 시 실행할 동작을 설정한다. </summary>
-    public void Set(string title, string content, bool showCancelButton = false, Action yesAction = null, bool pauseGameplay = false)
+    // dangerText를 넣으면 확인 버튼이 빨간색이 되고 그 글로 바뀜
+    public void Set(string title, string content, bool showCancelButton = false, Action yesAction = null, bool pauseGameplay = false,
+        string dangerText = null)
     {
         _yesAction = yesAction;
         _isPausing = pauseGameplay;
@@ -79,6 +84,16 @@ public class AlertPopup : BasePopup
         Get<TMP_Text>(Texts.TitleText).text = title;
         Get<TMP_Text>(Texts.ContentsText).text = content;
         Get<Button>(Buttons.NoBtn).gameObject.SetActive(showCancelButton);
+
+        if (dangerText != null)
+        {
+            Button yesButton = Get<Button>(Buttons.YesBtn);
+            yesButton.image.color = _dangerColor;
+
+            TMP_Text yesText = yesButton.GetComponentInChildren<TMP_Text>();
+            yesText.text = dangerText;
+            yesText.color = Color.white;
+        }
     }
 
     /// <summary> Yes 버튼을 선택했을 때 팝업을 닫고 지정된 동작을 실행한다. </summary>

@@ -18,10 +18,10 @@ public abstract class BaseCheat
 
     public abstract string Title { get; }
 
-    /// <summary> GYH : 지금 씬에서 쓸 수 있는지. false면 창에 안 보인다 </summary>
+    /// <summary> GYH : 지금 씬에서 쓸 수 있는지 </summary>
     public virtual bool IsAvailable => true;
 
-    /// <summary> GYH : 타이틀과 로딩이 아닌 씬인지 </summary>
+    /// <summary> GYH : 게임 씬인지 (타이틀, 로딩 제외) </summary>
     // BaseScene이 없는 테스트 씬도 포함
     protected static bool IsInGame => Managers.Scene.CurrentScene == null
         || (Managers.Scene.CurrentScene.Type != SceneType.TitleScene && Managers.Scene.CurrentScene.Type != SceneType.LoadingScene);
@@ -41,7 +41,8 @@ public abstract class BaseCheat
         action?.Invoke();
     }
 
-    /// <summary> GYH : 씬에서 치트 대상을 찾는다. 창을 열거나 씬이 바뀌면 부른다 </summary>
+    /// <summary> GYH : 씬에서 치트 대상을 찾는다 </summary>
+    // 창을 열거나 씬이 바뀔 때 호출
     public virtual void Refresh()
     {
     }
@@ -72,7 +73,7 @@ public abstract class BaseCheat
         GUI.enabled = wasEnabled;
     }
 
-    /// <summary> GYH : 이름, - 버튼, 숫자 입력칸, + 버튼을 한 줄에 그린다 </summary>
+    /// <summary> GYH : 입력칸이 있는 -, + 버튼을 표시한다 </summary>
     protected void DrawAmountRow(string label, ref string input, Action<int> decrease, Action<int> increase, bool isEnabled = true)
     {
         int amount = ParseAmount(input);
@@ -86,7 +87,7 @@ public abstract class BaseCheat
         GUILayout.EndHorizontal();
     }
 
-    /// <summary> GYH : 이름과 하나씩 바꾸는 -, + 버튼을 한 줄에 그린다 </summary>
+    /// <summary> GYH : 한 단계씩 바꾸는 -, + 버튼을 표시한다 </summary>
     protected void DrawStepRow(string label, Action decrease, Action increase, bool canDecrease, bool canIncrease)
     {
         GUILayout.BeginHorizontal();

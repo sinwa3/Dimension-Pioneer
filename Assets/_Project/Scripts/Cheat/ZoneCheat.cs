@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-/// <summary> GYH : 고른 구역의 탐사도를 바꾸고 구역을 열고 닫는다 </summary>
+/// <summary> GYH : 구역의 탐사도와 열림 상태를 바꾼다 </summary>
 public class ZoneCheat : BaseCheat
 {
     private const string RewardChestPath = ResourceKey.Path.Prefab + "Exploration/ExplorationRewardChest";
@@ -70,7 +70,7 @@ public class ZoneCheat : BaseCheat
         _selectedIndex = (_selectedIndex + direction + _zoneIds.Length) % _zoneIds.Length;
     }
 
-    /// <summary> GYH : 깃발 자리에 탐사 보상 상자를 놓는다 </summary>
+    /// <summary> GYH : 깃발 위치에 보상 상자를 놓는다 </summary>
     private static void SpawnRewardChest(ExplorationFlag flag)
     {
         LootData loot = Managers.Table.Loot.Get(1);
@@ -106,7 +106,7 @@ public class ZoneCheat : BaseCheat
 
     #region ===== 열고 닫기 =====
 
-    /// <summary> GYH : 탐사도와 조명탑을 채워 게임에서 여는 순서 그대로 연다 </summary>
+    /// <summary> GYH : 탐사도와 조명탑을 채워 구역을 연다 </summary>
     private static void OpenZone(int zoneId)
     {
         Managers.Exploration.SetProgress(zoneId, 1f);
@@ -122,7 +122,7 @@ public class ZoneCheat : BaseCheat
         }
     }
 
-    /// <summary> GYH : 구역을 닫는다. 이 구역이 있어야 열리는 뒤 구역도 같이 닫는다 </summary>
+    /// <summary> GYH : 구역과 뒤 구역을 같이 닫는다 </summary>
     private static void CloseZone(int zoneId)
     {
         ZoneSaveData saveData = new();
@@ -142,7 +142,7 @@ public class ZoneCheat : BaseCheat
         }
     }
 
-    /// <summary> GYH : 열린 구역 목록에서 이 구역과 뒤 구역을 뺀다 </summary>
+    /// <summary> GYH : 열린 목록에서 뒤 구역까지 뺀다 </summary>
     private static void RemoveOpened(int zoneId, List<int> openedIds)
     {
         if (!openedIds.Remove(zoneId))
