@@ -203,6 +203,7 @@ GameObject:
   - component: {fileID: 2132861564954862068}
   - component: {fileID: 5855030087929789986}
   - component: {fileID: 3069846095877321764}
+  - component: {fileID: 7508742740573487060}
   m_Layer: 0
   m_Name: Explorer
   m_TagString: Untagged
@@ -300,6 +301,18 @@ MonoBehaviour:
   _targetPoint1: {fileID: 0}
   _targetPoint2: {fileID: 0}
   _workLimitTime: 5
+--- !u!114 &7508742740573487060
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1354167143532374696}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6e67945ab721ee4c80c4aadb99ec798, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1799871584144440695
 GameObject:
   m_ObjectHideFlags: 0

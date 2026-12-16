@@ -11,6 +11,7 @@ public class TableManager
     public ZoneTable Zone { get; } = new();
     public CrewTable Crew { get; } = new();
     public CrewUpgradeTable CrewUpgrade { get; } = new();
+    public ShelterUpgradeTable ShelterUpgrade { get; } = new();
 
     #endregion ===== 테이블 =====
 
@@ -23,5 +24,6 @@ public class TableManager
         Zone.Load();
         Crew.Load();
         CrewUpgrade.Load();
+        ShelterUpgrade.Load();
     }
 }
