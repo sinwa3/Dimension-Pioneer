@@ -259,6 +259,90 @@ public sealed class PlayerInventory : MonoBehaviour
         return true;
     }
 
+    /// <summary> GYH : 물건이 든 칸을 저장 칸에 적는다 </summary>
+    public void Export(PlayerSaveData saveData)
+    {
+        if (saveData == null)
+        {
+            CPrint.Error("[PlayerInventory] 적을 저장 칸이 null입니다.");
+            return;
+        }
+
+        saveData.Inventory = new List<InventorySlotSaveData>();
+
+        for (int row = 0; row < Rows; row++)
+        {
+            for (int column = 0; column < Columns; column++)
+            {
+                Slot slot = _slots[column, row];
+
+                if (slot.Item == null)
+                {
+                    continue;
+                }
+
+                saveData.Inventory.Add(new InventorySlotSaveData
+                {
+                    ItemId = slot.Item.ItemId,
+                    Quantity = slot.Quantity,
+                    Column = column,
+                    Row = row
+                });
+            }
+        }
+    }
+
+    /// <summary> GYH : 가방을 비우고 저장된 칸을 같은 자리에 채운다 </summary>
+    public void Import(PlayerSaveData saveData)
+    {
+        Array.Clear(_slots, 0, _slots.Length);
+        TotalQuantity = 0;
+
+        if (saveData == null)
+        {
+            CPrint.Error("[PlayerInventory] 불러올 저장 칸이 null입니다.");
+        }
+        else if (saveData.Inventory != null)
+        {
+            foreach (InventorySlotSaveData saved in saveData.Inventory)
+            {
+                ImportSlot(saved);
+            }
+        }
+
+        OnInventoryChanged?.Invoke();
+    }
+
+    /// <summary> GYH : 저장된 칸 하나를 가방에 채운다 </summary>
+    private void ImportSlot(InventorySlotSaveData saved)
+    {
+        if (saved == null)
+        {
+            return;
+        }
+
+        if (saved.Column < 0 || saved.Row < 0 || saved.Quantity <= 0)
+        {
+            CPrint.Error($"[PlayerInventory] 잘못된 칸을 건너뜁니다. ({saved.Column}, {saved.Row}) {saved.Quantity}개");
+            return;
+        }
+
+        InventoryItem item = Managers.Resource.Load<InventoryItem>(saved.ItemId);
+
+        if (item == null)
+        {
+            CPrint.Error($"[PlayerInventory] 아이템을 찾지 못해 {saved.Quantity}개를 버립니다. ID: {saved.ItemId}");
+            return;
+        }
+
+        // 강화보다 먼저 불릴 수 있어 칸부터 늘림
+        TryExpand(Mathf.Max(Columns, saved.Column + 1), Mathf.Max(Rows, saved.Row + 1));
+
+        // 묶음 강화 전일 수 있어 개수 상한 검사 X
+        _slots[saved.Column, saved.Row] = new Slot { Item = item, Quantity = saved.Quantity };
+        TotalQuantity += saved.Quantity;
+    }
+
     /// <summary> CDX : 좌표가 인벤토리 범위 안인지 확인한다 </summary>
     private bool IsValidSlot(int column, int row)
     {

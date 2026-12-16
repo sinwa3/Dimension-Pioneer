@@ -13,6 +13,8 @@ public class TableManager
     public CrewUpgradeTable CrewUpgrade { get; } = new();
     public ShelterUpgradeTable ShelterUpgrade { get; } = new();
 
+    public LootTable Loot { get; } = new();
+
     #endregion ===== 테이블 =====
 
     /// <summary> GYH : 모든 테이블을 읽는다. [새로운 테이블을 추가할 때 여기에도 추가] </summary>
@@ -25,5 +27,6 @@ public class TableManager
         Crew.Load();
         CrewUpgrade.Load();
         ShelterUpgrade.Load();
+        Loot.Load();
     }
 }

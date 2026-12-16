@@ -666,6 +666,7 @@ GameObject:
   - component: {fileID: -7193653710519514734}
   - component: {fileID: 9063573231622375834}
   - component: {fileID: 6557580752703652813}
+  - component: {fileID: 1927334641569701096}
   m_Layer: 0
   m_Name: Gatherer
   m_TagString: Untagged
@@ -763,6 +764,18 @@ MonoBehaviour:
   _targetPoint1: {fileID: 0}
   _targetPoint2: {fileID: 0}
   _workLimitTime: 5
+--- !u!114 &1927334641569701096
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4840692916484196339}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f73781a68cc60ba4882408a37d742b63, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &4866920052288746417
 GameObject:
   m_ObjectHideFlags: 0
