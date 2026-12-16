@@ -23,6 +23,7 @@ public sealed class InventorySaleStand : MonoBehaviour
     private PlayerMoveTarget _requiredApproachTarget;
 
     private Collider _playerBody;
+    private CreditSettlement _settlement;
     private PlayerInventory _inventory;
     private double _nextSaleTime;
     private readonly Dictionary<string, InventoryItem> _saleItems = new();
@@ -32,6 +33,11 @@ public sealed class InventorySaleStand : MonoBehaviour
 
     /// <summary> CDX : 실제 판매와 동일한 도착 조건을 만족한 판매자만 표시용으로 제공한다 </summary>
     public PlayerInventory ReadySeller => _inventory != null && HasReachedApproachPoint() ? _inventory : null;
+
+    private void Awake()
+    {
+        _settlement = GetComponent<CreditSettlement>();
+    }
 
     /// <summary> CDX : 판매대 추가 시 기존 구체 반경을 사용해 고정 트리거를 구성한다 </summary>
     private void Reset()
@@ -60,6 +66,7 @@ public sealed class InventorySaleStand : MonoBehaviour
         if (isActiveAndEnabled && !other.isTrigger && other.CompareTag(TagKey.Player)
             && other.TryGetComponent(out PlayerInventory inventory))
         {
+            if (_inventory != inventory) _settlement?.Collect();
             _playerBody = other;
             _inventory = inventory;
             _nextSaleTime = Time.fixedTimeAsDouble + SaleInterval;
@@ -88,6 +95,7 @@ public sealed class InventorySaleStand : MonoBehaviour
         _nextSaleTime = now + SaleInterval;
         if (_inventory.TotalQuantity == 0)
         {
+            _settlement?.Collect();
             return;
         }
 
@@ -111,7 +119,15 @@ public sealed class InventorySaleStand : MonoBehaviour
             var upgrades = seller.GetComponent<CommanderUpgrades>();
             double unitPrice = _creditsPerItem + Mathf.RoundToInt(upgrades?.Bonus(CommanderStat.DeliveryPrice) ?? 0f);
             double credits = soldCount * unitPrice;
-            currency.Add(CurrencyType.Credit, credits);
+            bool deferred = _settlement != null && _settlement.isActiveAndEnabled;
+            if (deferred)
+            {
+                _settlement.Record(credits, seller.transform.position, seller.TotalQuantity == 0);
+            }
+            else
+            {
+                currency.Add(CurrencyType.Credit, credits);
+            }
             if (feedback != null)
             {
                 foreach (var pair in quantities)
@@ -120,9 +136,9 @@ public sealed class InventorySaleStand : MonoBehaviour
                     feedback.ShowItem(item, -pair.Value);
                 }
 
-                feedback.ShowCredit(credits);
+                if (!deferred) feedback.ShowCredit(credits);
             }
-            Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.CreditGet);
+            if (!deferred) Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.CreditGet);
             OnSaleCompleted?.Invoke(seller, quantities);
         }
         else
@@ -177,12 +193,14 @@ public sealed class InventorySaleStand : MonoBehaviour
     /// <summary> CDX : 판매대를 비활성화할 때 현재 판매자를 해제한다 </summary>
     private void OnDisable()
     {
+        _settlement?.Flush();
         ClearSeller();
     }
 
     /// <summary> CDX : 판매 중인 플레이어의 참조를 해제한다 </summary>
     private void ClearSeller()
     {
+        _settlement?.Collect();
         _playerBody = null;
         _inventory = null;
     }
