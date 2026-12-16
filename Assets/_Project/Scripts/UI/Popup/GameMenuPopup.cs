@@ -1,8 +1,8 @@
 using UnityEngine.UI;
 
 /// <summary> GYH : 게임 중 메뉴. 계속, 설정, 타이틀로를 고른다 </summary>
-// 방치형이라 열어 둔 동안에도 시간은 흐른다. 월드 입력은 팝업이 열려 있는 동안 UIManager가 막는다
-// GameScene의 Esc나 HUD의 메뉴 버튼으로 연다. 설정은 이 위에 SettingsPopup으로 연다
+// 열어 둔 동안에도 시간은 흐름 (월드 입력은 UIManager가 차단)
+// Esc나 HUD 메뉴 버튼으로 열기
 public class GameMenuPopup : BasePopup
 {
     private enum Buttons
@@ -23,7 +23,7 @@ public class GameMenuPopup : BasePopup
         Get<Button>(Buttons.SettingBtn).onClick.AddListener(HandleSettingClicked);
         Get<Button>(Buttons.TitleBtn).onClick.AddListener(HandleTitleClicked);
 
-        // 소리 재생 중 예외가 나도 버튼이 동작하도록 버튼부터 연결한다
+        // 소리에서 예외가 나도 동작하게 버튼부터 연결
         Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
