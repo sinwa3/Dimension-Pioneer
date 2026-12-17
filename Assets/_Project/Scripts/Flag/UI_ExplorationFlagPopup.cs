@@ -186,7 +186,7 @@ public class UI_ExplorationFlagPopup : MonoBehaviour
         }
 
         Vector3 targetWorldPos = _ownerFlag.transform.position + _worldOffset;
-        Vector3 screenPos = Camera.main.WorldToScreenPoint(_ownerFlag.transform.position);
+        Vector3 screenPos = Camera.main.WorldToScreenPoint(targetWorldPos);
 
         // 카메라 뒤쪽에 있을 경우 숨김 처리
         if (screenPos.z < 0f)
