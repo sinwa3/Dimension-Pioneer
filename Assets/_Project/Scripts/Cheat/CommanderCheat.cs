@@ -15,17 +15,15 @@ public class CommanderCheat : BaseCheat
         _upgrades = Object.FindObjectOfType<CommanderUpgrades>();
     }
 
-    public override void Draw()
+    protected override void BuildRows()
     {
         foreach (CommanderUpgradeRule rule in _upgrades.Rules)
         {
             CommanderStat stat = rule.Stat;
-            int level = _upgrades.Level(stat);
 
             // 가방은 한 번 늘어나면 줄지 않아 내리기 제외
-            bool canDecrease = level > 0 && stat != CommanderStat.InventoryColumns;
-
-            DrawStepRow($"{rule.Label} {level} / {rule.MaxLevel}", () => Decrease(stat), () => Increase(stat), canDecrease, level < rule.MaxLevel);
+            AddStepRow(() => $"{rule.Label} {_upgrades.Level(stat)} / {rule.MaxLevel}", () => Decrease(stat), () => Increase(stat),
+                () => _upgrades.Level(stat) > 0 && stat != CommanderStat.InventoryColumns, () => _upgrades.Level(stat) < rule.MaxLevel);
         }
     }
 

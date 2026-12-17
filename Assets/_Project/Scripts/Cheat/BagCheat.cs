@@ -8,7 +8,6 @@ using Object = UnityEngine.Object;
 public class BagCheat : BaseCheat
 {
     private readonly List<(CurrencyType Type, InventoryItem Item)> _items = new();
-    private readonly Dictionary<CurrencyType, string> _inputs = new();
 
     private PlayerInventory _bag;
 
@@ -26,15 +25,12 @@ public class BagCheat : BaseCheat
         }
     }
 
-    public override void Draw()
+    protected override void BuildRows()
     {
         foreach ((CurrencyType type, InventoryItem item) in _items)
         {
-            string label = $"{ZoneLighthouseView.GetDisplayName(type)} {CountItem(item)}개";
-            string input = _inputs[type];
-
-            DrawAmountRow(label, ref input, amount => Take(item, amount), amount => Put(item, amount));
-            _inputs[type] = input;
+            AddAmountRow(() => $"{ZoneLighthouseView.GetDisplayName(type)} {CountItem(item)}개", "10",
+                amount => Take(item, amount), amount => Put(item, amount));
         }
     }
 
@@ -49,7 +45,6 @@ public class BagCheat : BaseCheat
             if (item != null)
             {
                 _items.Add((type, item));
-                _inputs[type] = "10";
             }
         }
     }

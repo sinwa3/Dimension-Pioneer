@@ -15,23 +15,18 @@ public class SaveCheat : BaseCheat
         _result = "";
     }
 
-    public override void Draw()
+    protected override void BuildRows()
     {
-        GUILayout.BeginHorizontal();
+        Transform row = AddRow();
+        AddButton(row, "지금 저장", Save);
+        AddButton(row, "타이틀로", () => Managers.Scene.LoadScene(SceneType.TitleScene), () => IsInGame);
+        AddButton(row, "저장 지우기", () => _isConfirming = true);
+        ShowWhen(row, () => !_isConfirming);
 
-        if (_isConfirming)
-        {
-            DrawButton("정말 지우기", DeleteSave);
-            DrawButton("취소", () => _isConfirming = false);
-        }
-        else
-        {
-            DrawButton("지금 저장", Save);
-            DrawButton("타이틀로", () => Managers.Scene.LoadScene(SceneType.TitleScene), IsInGame);
-            DrawButton("저장 지우기", () => _isConfirming = true);
-        }
-
-        GUILayout.EndHorizontal();
+        Transform confirmRow = AddRow();
+        AddButton(confirmRow, "정말 지우기", DeleteSave);
+        AddButton(confirmRow, "취소", () => _isConfirming = false);
+        ShowWhen(confirmRow, () => _isConfirming);
     }
 
     private void Save()

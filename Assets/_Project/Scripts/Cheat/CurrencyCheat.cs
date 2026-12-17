@@ -9,20 +9,18 @@ public class CurrencyCheat : BaseCheat
         CurrencyType.Credit, CurrencyType.Crystal, CurrencyType.Spore, CurrencyType.Ore, CurrencyType.Resonance
     };
 
-    private readonly string[] _inputs = { "1000", "100", "100", "100", "100" };
-
     public override string Title => "재화";
 
     public override bool IsAvailable => IsInGame;
 
-    public override void Draw()
+    protected override void BuildRows()
     {
-        for (int i = 0; i < Types.Length; i++)
+        foreach (CurrencyType type in Types)
         {
-            CurrencyType type = Types[i];
-            string label = $"{ZoneLighthouseView.GetDisplayName(type)} {Managers.Currency.Get(type):N0}";
+            string amountText = type == CurrencyType.Credit ? "1000" : "100";
 
-            DrawAmountRow(label, ref _inputs[i], amount => Spend(type, amount), amount => Managers.Currency.Add(type, amount));
+            AddAmountRow(() => $"{ZoneLighthouseView.GetDisplayName(type)} {Managers.Currency.Get(type):N0}", amountText,
+                amount => Spend(type, amount), amount => Managers.Currency.Add(type, amount));
         }
     }
 
