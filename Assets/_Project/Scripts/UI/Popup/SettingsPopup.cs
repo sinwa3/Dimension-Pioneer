@@ -28,7 +28,7 @@ public class SettingsPopup : BasePopup
     private const string ResetContent = "저장된 진행을 모두 지울까요?\n지운 진행은 되돌릴 수 없습니다.";
     private const string ResetConfirm = "초기화";
 
-    private const float DisabledAlpha = 0.5f;
+    private const string GuideLastLabel = "닫기";
 
     protected override void OnAwake()
     {
@@ -39,12 +39,10 @@ public class SettingsPopup : BasePopup
 
     protected override void OnStart()
     {
+        Get<Button>(Buttons.GuideBtn).onClick.AddListener(HandleGuideClicked);
         Get<Button>(Buttons.ResetBtn).onClick.AddListener(HandleResetClicked);
 
-        // 기능 안내(UI-10)가 생기기 전까지 꺼 둔다
-        SetButtonEnabled(Buttons.GuideBtn, false);
-
-        // 소리 재생 중 예외가 나도 버튼이 동작하도록 버튼부터 연결한다
+        // 소리에서 예외가 나도 동작하게 버튼부터 연결
         InitializeSlider(Sliders.BgmSlider, Texts.BgmValueText, Managers.Sound.GetBgmVolume(), Managers.Sound.SetBgmVolume);
         InitializeSlider(Sliders.SfxSlider, Texts.SfxValueText, Managers.Sound.GetSfxVolume(), Managers.Sound.SetSfxVolume);
         Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
@@ -66,9 +64,10 @@ public class SettingsPopup : BasePopup
     {
         Get<Slider>(Sliders.BgmSlider)?.onValueChanged.RemoveAllListeners();
         Get<Slider>(Sliders.SfxSlider)?.onValueChanged.RemoveAllListeners();
+        Get<Button>(Buttons.GuideBtn)?.onClick.RemoveAllListeners();
         Get<Button>(Buttons.ResetBtn)?.onClick.RemoveAllListeners();
 
-        // WebGL에서는 종료 시 PlayerPrefs를 저장하지 못해 팝업을 닫을 때 저장한다. 슬라이더를 끌 때마다 저장하지는 않는다
+        // WebGL은 종료 때 PlayerPrefs가 저장되지 않아 팝업을 닫을 때 저장
         PlayerPrefs.Save();
     }
 
@@ -88,12 +87,16 @@ public class SettingsPopup : BasePopup
         Get<TMP_Text>(textType).text = $"{Mathf.RoundToInt(volume * 100f)}%";
     }
 
-    /// <summary> GYH : 버튼을 켜고 끈다. 꺼지면 글자까지 흐리게 한다 </summary>
-    private void SetButtonEnabled(Buttons buttonType, bool isEnabled)
+    private void HandleGuideClicked()
     {
-        Button button = Get<Button>(buttonType);
-        button.interactable = isEnabled;
-        button.gameObject.GetOrAddComponent<CanvasGroup>().alpha = isEnabled ? 1f : DisabledAlpha;
+        GuideCardPopup popup = Managers.UI.OpenPopup<GuideCardPopup>();
+
+        if (popup == null)
+        {
+            return;
+        }
+
+        popup.SetLastLabel(GuideLastLabel);
     }
 
     private void HandleResetClicked()
@@ -108,7 +111,7 @@ public class SettingsPopup : BasePopup
         popup.Set(ResetTitle, ResetContent, true, HandleResetConfirmed, dangerText: ResetConfirm);
     }
 
-    // 지금 씬을 처음부터 다시 열어서 열려 있던 팝업도 같이 닫힌다
+    // 지금 씬을 다시 열어서 팝업도 같이 닫힘
     private void HandleResetConfirmed()
     {
         Managers.Scene.DeleteSaveAndReload();
