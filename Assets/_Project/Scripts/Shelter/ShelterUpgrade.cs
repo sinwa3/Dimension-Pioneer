@@ -68,4 +68,13 @@ public class ShelterUpgrade : MonoBehaviour
 
         return true;
     }
+
+    /// <summary> GYH : 저장된 업그레이드 횟수를 불러온다 </summary>
+    public void Import(CrewSaveData saveData)
+    {
+        _upgradeCount = saveData.ShelterUpgradeCount;
+
+        // 숙소 모델도 저장된 횟수에 맞게 변경
+        OnShelterUpgraded?.Invoke(_upgradeCount);
+    }
 }

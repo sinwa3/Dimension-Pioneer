@@ -12,6 +12,7 @@ public class GameScene : BaseScene
     [SerializeField] private CrewUpgrade _crewUpgrade;
 
     private NavMeshAgent _player;
+    private ShelterUpgrade _shelterUpgrade;
     private CrewRoster _crewRoster;
     private PlayerInventory _inventory;
 
@@ -27,8 +28,9 @@ public class GameScene : BaseScene
             Managers.Exploration.SetCrewUpgrade(_crewUpgrade);
         }
 
-        // 씬의 Awake가 끝나야 사령관 옮기기, 대원 스폰 가능
+        // 씬의 Awake가 끝나야 사령관, 숙소, 대원 불러오기 가능
         LoadPlayer();
+        LoadShelter();
         LoadCrew();
         LoadInventory();
 
@@ -78,6 +80,23 @@ public class GameScene : BaseScene
         {
             CPrint.Warning($"[GameScene] 저장된 위치로 갈 수 없어 시작 자리에 둡니다. {saveData.Position}");
         }
+    }
+
+    /// <summary> GYH : 저장된 숙소 업그레이드 횟수를 불러오고 저장에 연결한다 </summary>
+    private void LoadShelter()
+    {
+        _shelterUpgrade = FindObjectOfType<ShelterUpgrade>();
+
+        // 없으면 저장된 횟수 유지
+        if (_shelterUpgrade == null)
+        {
+            CPrint.Error("[GameScene] 씬에 ShelterUpgrade가 없어 숙소를 불러오지 않습니다.");
+            return;
+        }
+
+        // 다 불러온 뒤에 저장 연결
+        _shelterUpgrade.Import(Managers.Data.Current.Crew);
+        SubscribeShelterEvents();
     }
 
     /// <summary> GYH : 씬의 CrewRoster에 저장된 대원을 불러오고 저장에 연결한다 </summary>
@@ -171,6 +190,11 @@ public class GameScene : BaseScene
         Managers.Data.OnBeforeSave += HandleBeforeSavePlayer;
     }
 
+    private void SubscribeShelterEvents()
+    {
+        _shelterUpgrade.OnShelterUpgraded += HandleShelterUpgraded;
+    }
+
     private void SubscribeCrewEvents()
     {
         Managers.Data.OnBeforeSave += HandleBeforeSaveCrew;
@@ -186,16 +210,28 @@ public class GameScene : BaseScene
         Managers.Data.OnBeforeSave += HandleBeforeSavePlayTime;
     }
 
-    // 저장할 대상이 먼저 파괴돼도 해제
     private void UnsubscribeEvents()
     {
         if (Managers.Data != null)
         {
+            // 저장할 대상이 먼저 파괴돼도 해제
             Managers.Data.OnBeforeSave -= HandleBeforeSavePlayer;
             Managers.Data.OnBeforeSave -= HandleBeforeSaveCrew;
             Managers.Data.OnBeforeSave -= HandleBeforeSaveInventory;
             Managers.Data.OnBeforeSave -= HandleBeforeSavePlayTime;
         }
+
+        if (_shelterUpgrade != null)
+        {
+            _shelterUpgrade.OnShelterUpgraded -= HandleShelterUpgraded;
+        }
+    }
+
+    /// <summary> GYH : 숙소를 업그레이드하면 횟수를 바로 저장한다 </summary>
+    private void HandleShelterUpgraded(int upgradeCount)
+    {
+        Managers.Data.Current.Crew.ShelterUpgradeCount = upgradeCount;
+        Managers.Data.Save();
     }
 
     /// <summary> GYH : 저장하기 직전에 마지막 플레이 시각을 갱신한다 </summary>

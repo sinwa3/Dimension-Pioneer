@@ -1,26 +1,47 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary> GYH : 개발 빌드용 치트 창 (F8) </summary>
 // 열어도 게임은 멈추지 않음
-public class CheatWindow : MonoBehaviour
+// 입력칸에서 누른 Esc를 게임보다 먼저 쓰기 위한 순서
+[DefaultExecutionOrder(-200)]
+public class CheatWindow : MonoBehaviour, IDragHandler
 {
     #region ===== 수치 =====
 
     private const KeyCode ToggleKey = KeyCode.F8;
-    private const int WindowId = 8008;
     private const string WindowTitle = "치트 (F8)";
 
-    private const float ReferenceHeight = 1080f;
-    private const float WindowWidth = 440f;
-    private const float WindowHeight = 820f;
-    private const int FontSize = 18;
+    private const float FontSize = 18f;
     private const float RowHeight = 32f;
+    private const float Spacing = 4f;
+    private const int Padding = 8;
+    private const float ScrollSpeed = 60f;
+    private const float ScrollbarWidth = 12f;
 
+    private static readonly Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
     private static readonly Rect OpenButtonRect = new Rect(10f, 520f, 70f, 40f);
+    private static readonly Rect WindowRect = new Rect(10f, 130f, 440f, 820f);
+
+    private static readonly Color PanelColor = new Color32(35, 40, 48, 255);
+    private static readonly Color SectionColor = new Color32(58, 67, 80, 255);
+    private static readonly Color InputColor = new Color32(22, 26, 32, 255);
+
+    private static readonly ColorBlock ButtonColors = new ColorBlock
+    {
+        normalColor = new Color32(95, 109, 131, 255),
+        highlightedColor = new Color32(115, 131, 156, 255),
+        pressedColor = new Color32(69, 80, 97, 255),
+        selectedColor = new Color32(95, 109, 131, 255),
+        disabledColor = new Color32(48, 55, 66, 255),
+        colorMultiplier = 1f
+    };
 
     #endregion ===== 수치 =====
 
@@ -28,19 +49,12 @@ public class CheatWindow : MonoBehaviour
 
     private readonly List<BaseCheat> _cheats = new();
 
-    private Rect _windowRect = new Rect(10f, 130f, WindowWidth, WindowHeight);
-    private Vector2 _scrollPosition;
-    private RectTransform _clickBlocker;
-    private GUIStyle _windowStyle;
-    private GUIStyle _titleStyle;
+    private Canvas _canvas;
+    private Button _openButton;
+    private RectTransform _window;
+    private ScrollRect _scroll;
 
-    public bool IsOpen { get; private set; }
-
-    public GUIStyle ButtonStyle { get; private set; }
-    public GUIStyle LabelStyle { get; private set; }
-    public GUIStyle InputStyle { get; private set; }
-
-    private static float Scale => Screen.height / ReferenceHeight;
+    public bool IsOpen => _window.gameObject.activeSelf;
 
     #endregion ===== 상태 =====
 
@@ -55,34 +69,19 @@ public class CheatWindow : MonoBehaviour
 
     private void Awake()
     {
+        InitializeCanvas();
+        InitializeOpenButton();
+        InitializeWindow();
         InitializeCheats();
-        InitializeClickBlocker();
         SubscribeEvents();
     }
 
     private void Update()
     {
-        UpdateCheats();
-        UpdateClickBlocker();
-    }
-
-    private void OnGUI()
-    {
         HandleToggleKey();
-        InitializeStyles();
-
-        GUI.matrix = Matrix4x4.Scale(new Vector3(Scale, Scale, 1f));
-
-        if (IsOpen)
-        {
-            DrawWindow();
-        }
-        else
-        {
-            DrawOpenButton();
-        }
-
-        GUI.matrix = Matrix4x4.identity;
+        HandleTypingEsc();
+        UpdateCheats();
+        UpdateWindow();
     }
 
     private void OnDestroy()
@@ -91,6 +90,65 @@ public class CheatWindow : MonoBehaviour
     }
 
     #region ===== 초기화 =====
+
+    private void InitializeCanvas()
+    {
+        _canvas = gameObject.AddComponent<Canvas>();
+        _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        _canvas.sortingOrder = short.MaxValue;
+        gameObject.AddComponent<GraphicRaycaster>();
+
+        CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = ReferenceResolution;
+        scaler.matchWidthOrHeight = 1f;
+    }
+
+    private void InitializeOpenButton()
+    {
+        _openButton = CreateButton(transform, "치트", Open);
+        SetRect((RectTransform)_openButton.transform, OpenButtonRect);
+    }
+
+    private void InitializeWindow()
+    {
+        _window = CreatePanel(transform, "Window", PanelColor);
+        SetRect(_window, WindowRect);
+        AddLayout<VerticalLayoutGroup>(_window, Padding);
+
+        CreateText(_window).text = WindowTitle;
+        InitializeScroll();
+        CreateButton(_window, "창 닫기", Close);
+
+        _window.gameObject.SetActive(false);
+    }
+
+    private void InitializeScroll()
+    {
+        GameObject scrollObject = DefaultControls.CreateScrollView(new DefaultControls.Resources());
+        scrollObject.transform.SetParent(_window, false);
+        scrollObject.GetComponent<Image>().color = Color.clear;
+
+        LayoutElement element = scrollObject.AddComponent<LayoutElement>();
+        element.flexibleWidth = 1f;
+        element.flexibleHeight = 1f;
+
+        _scroll = scrollObject.GetComponent<ScrollRect>();
+        _scroll.horizontal = false;
+        _scroll.movementType = ScrollRect.MovementType.Clamped;
+        _scroll.scrollSensitivity = ScrollSpeed;
+        Destroy(_scroll.horizontalScrollbar.gameObject);
+        _scroll.horizontalScrollbar = null;
+
+        Scrollbar scrollbar = _scroll.verticalScrollbar;
+        scrollbar.colors = ButtonColors;
+        scrollbar.GetComponent<Image>().color = InputColor;
+        ((RectTransform)scrollbar.transform).sizeDelta = new Vector2(ScrollbarWidth, 0f);
+        _scroll.verticalScrollbarSpacing = Spacing;
+
+        AddLayout<VerticalLayoutGroup>(_scroll.content, 0);
+        _scroll.content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+    }
 
     /// <summary> GYH : 창에 보일 치트를 순서대로 등록한다 </summary>
     private void InitializeCheats()
@@ -106,42 +164,11 @@ public class CheatWindow : MonoBehaviour
 
     private void AddCheat(BaseCheat cheat)
     {
-        cheat.Initialize(this);
+        RectTransform section = CreatePanel(_scroll.content, cheat.GetType().Name, SectionColor);
+        AddLayout<VerticalLayoutGroup>(section, Padding);
+
+        cheat.Initialize(section);
         _cheats.Add(cheat);
-    }
-
-    /// <summary> GYH : 창 뒤가 클릭되지 않게 막는다 </summary>
-    private void InitializeClickBlocker()
-    {
-        Canvas canvas = gameObject.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = short.MaxValue;
-        gameObject.AddComponent<GraphicRaycaster>();
-
-        GameObject blockerObject = new GameObject("ClickBlocker", typeof(Image));
-        blockerObject.transform.SetParent(transform, false);
-        blockerObject.GetComponent<Image>().color = Color.clear;
-
-        _clickBlocker = blockerObject.GetComponent<RectTransform>();
-        _clickBlocker.anchorMin = Vector2.up;
-        _clickBlocker.anchorMax = Vector2.up;
-        _clickBlocker.pivot = Vector2.up;
-    }
-
-    /// <summary> GYH : 글씨 크기를 설정한다 </summary>
-    // GUI.skin은 OnGUI 안에서만 읽힘
-    private void InitializeStyles()
-    {
-        if (ButtonStyle != null)
-        {
-            return;
-        }
-
-        _windowStyle = new GUIStyle(GUI.skin.window) { fontSize = FontSize };
-        _titleStyle = new GUIStyle(GUI.skin.label) { fontSize = FontSize, fontStyle = FontStyle.Bold };
-        ButtonStyle = new GUIStyle(GUI.skin.button) { fontSize = FontSize, fixedHeight = RowHeight };
-        LabelStyle = new GUIStyle(GUI.skin.label) { fontSize = FontSize - 2, fixedHeight = RowHeight, alignment = TextAnchor.MiddleLeft };
-        InputStyle = new GUIStyle(GUI.skin.textField) { fontSize = FontSize, fixedHeight = RowHeight, alignment = TextAnchor.MiddleCenter };
     }
 
     #endregion ===== 초기화 =====
@@ -166,21 +193,25 @@ public class CheatWindow : MonoBehaviour
         }
     }
 
+    /// <summary> GYH : 창을 끌어서 옮긴다 </summary>
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (IsOpen)
+        {
+            _window.anchoredPosition += eventData.delta / _canvas.scaleFactor;
+        }
+    }
+
     #endregion ===== 이벤트 =====
 
     #region ===== 열고 닫기 =====
 
-    // 입력칸을 쓰는 동안 Input이 막혀 GUI 이벤트 사용 (KeyDown은 누르는 동안 반복)
     private void HandleToggleKey()
     {
-        Event current = Event.current;
-
-        if (current.type != EventType.KeyUp || current.keyCode != ToggleKey)
+        if (!Input.GetKeyDown(ToggleKey))
         {
             return;
         }
-
-        current.Use();
 
         if (IsOpen)
         {
@@ -192,23 +223,40 @@ public class CheatWindow : MonoBehaviour
         }
     }
 
+    /// <summary> GYH : 입력칸에서 누른 Esc로 게임 메뉴가 열리지 않게 한다 </summary>
+    private void HandleTypingEsc()
+    {
+        GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+
+        if (selected == null || !selected.transform.IsChildOf(transform) || !selected.TryGetComponent(out TMP_InputField _))
+        {
+            return;
+        }
+
+        if (Managers.Input.TryUseEsc())
+        {
+            // 남겨 두면 다음 Esc도 막힘
+            EventSystem.current.SetSelectedGameObject(null);
+        }
+    }
+
     public void Open()
     {
+        // BaseScene이 없는 테스트 씬에서도 눌리게 생성
+        if (EventSystem.current == null)
+        {
+            new GameObject(nameof(EventSystem), typeof(EventSystem), typeof(StandaloneInputModule));
+        }
+
         RefreshCheats();
-        IsOpen = true;
+        _window.gameObject.SetActive(true);
+        _openButton.gameObject.SetActive(false);
     }
 
     public void Close()
     {
-        ReleaseInputFocus();
-        IsOpen = false;
-    }
-
-    /// <summary> GYH : 입력칸 포커스를 해제한다 </summary>
-    // 남겨 두면 게임이 키 입력을 못 받음
-    private static void ReleaseInputFocus()
-    {
-        GUIUtility.keyboardControl = 0;
+        _window.gameObject.SetActive(false);
+        _openButton.gameObject.SetActive(true);
     }
 
     #endregion ===== 열고 닫기 =====
@@ -228,83 +276,142 @@ public class CheatWindow : MonoBehaviour
     {
         foreach (BaseCheat cheat in _cheats)
         {
-            cheat.RunPendingAction();
             cheat.OnUpdate();
         }
     }
 
-    /// <summary> GYH : 클릭을 막는 영역을 갱신한다 </summary>
-    private void UpdateClickBlocker()
+    private void UpdateWindow()
     {
-        Rect rect = IsOpen ? _windowRect : OpenButtonRect;
+        if (!IsOpen)
+        {
+            return;
+        }
 
-        _clickBlocker.anchoredPosition = new Vector2(rect.x, -rect.y) * Scale;
-        _clickBlocker.sizeDelta = rect.size * Scale;
+        foreach (BaseCheat cheat in _cheats)
+        {
+            cheat.UpdateView();
+        }
+
+        // 화면 밖으로 끌고 나가 못 닫는 것 방지
+        Vector2 limit = ((RectTransform)transform).rect.size - _window.rect.size;
+        Vector2 position = _window.anchoredPosition;
+        position.x = Mathf.Clamp(position.x, 0f, Mathf.Max(0f, limit.x));
+        position.y = Mathf.Clamp(position.y, -Mathf.Max(0f, limit.y), 0f);
+        _window.anchoredPosition = position;
     }
 
     #endregion ===== 갱신 =====
 
-    #region ===== 그리기 =====
+    #region ===== UI 생성 =====
 
-    private void DrawOpenButton()
+    /// <summary> GYH : 버튼과 글자가 들어갈 줄을 생성한다 </summary>
+    public static RectTransform CreateRow(Transform parent)
     {
-        if (GUI.Button(OpenButtonRect, "치트", ButtonStyle))
-        {
-            Open();
-        }
+        RectTransform row = new GameObject("Row", typeof(RectTransform)).GetComponent<RectTransform>();
+        row.SetParent(parent, false);
+        AddLayout<HorizontalLayoutGroup>(row, 0);
+
+        return row;
     }
 
-    private void DrawWindow()
+    // width가 0이면 남는 너비를 나눠 가짐
+    public static TMP_Text CreateText(Transform parent, float width = 0f)
     {
-        if (Event.current.type == EventType.MouseDown && !_windowRect.Contains(Event.current.mousePosition))
-        {
-            ReleaseInputFocus();
-        }
+        TMP_Text text = new GameObject("Text", typeof(TextMeshProUGUI)).GetComponent<TMP_Text>();
+        text.transform.SetParent(parent, false);
+        SetTextStyle(text, TextAlignmentOptions.MidlineLeft);
+        text.raycastTarget = false;
+        SetSize(text, width);
 
-        _windowRect = GUI.Window(WindowId, _windowRect, DrawWindowContents, WindowTitle, _windowStyle);
-
-        // 화면 밖으로 끌고 나가 못 닫는 것 방지
-        _windowRect.x = Mathf.Clamp(_windowRect.x, 0f, Mathf.Max(0f, Screen.width / Scale - WindowWidth));
-        _windowRect.y = Mathf.Clamp(_windowRect.y, 0f, ReferenceHeight - WindowHeight);
+        return text;
     }
 
-    /// <summary> GYH : 쓸 수 있는 치트만 표시한다 </summary>
-    private void DrawWindowContents(int windowId)
+    public static Button CreateButton(Transform parent, string label, UnityAction action, float width = 0f)
     {
-        // 입력칸이 먼저 키를 가져가기 전에 확인
-        HandleToggleKey();
+        Button button = TMP_DefaultControls.CreateButton(new TMP_DefaultControls.Resources()).GetComponent<Button>();
+        button.transform.SetParent(parent, false);
+        button.colors = ButtonColors;
+        // Enter, 스페이스로 마지막 버튼이 또 눌리는 것 방지
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+        button.onClick.AddListener(action);
+        SetSize(button, width);
 
-        // 입력칸을 클릭했으면 포커스가 다시 잡힘
-        if (Event.current.type == EventType.MouseDown)
-        {
-            ReleaseInputFocus();
-        }
+        TMP_Text text = button.GetComponentInChildren<TMP_Text>();
+        SetTextStyle(text, TextAlignmentOptions.Center);
+        text.text = label;
 
-        _scrollPosition = GUILayout.BeginScrollView(_scrollPosition);
-
-        foreach (BaseCheat cheat in _cheats)
-        {
-            if (!cheat.IsAvailable)
-            {
-                continue;
-            }
-
-            GUILayout.BeginVertical(GUI.skin.box);
-            GUILayout.Label(cheat.Title, _titleStyle);
-            cheat.Draw();
-            GUILayout.EndVertical();
-        }
-
-        GUILayout.EndScrollView();
-
-        if (GUILayout.Button("창 닫기", ButtonStyle))
-        {
-            Close();
-        }
-
-        GUI.DragWindow();
+        return button;
     }
 
-    #endregion ===== 그리기 =====
+    /// <summary> GYH : 숫자만 들어가는 입력칸을 생성한다 </summary>
+    public static TMP_InputField CreateInput(Transform parent, string value, int maxLength)
+    {
+        TMP_InputField input = TMP_DefaultControls.CreateInputField(new TMP_DefaultControls.Resources()).GetComponent<TMP_InputField>();
+        input.transform.SetParent(parent, false);
+        input.image.color = InputColor;
+        input.characterValidation = TMP_InputField.CharacterValidation.Digit;
+        input.characterLimit = maxLength;
+        ((TMP_Text)input.placeholder).text = "";
+        input.pointSize = FontSize;
+        SetTextStyle(input.textComponent, TextAlignmentOptions.Center);
+        input.text = value;
+        SetSize(input, 0f);
+
+        // 다시 켜야 커서가 생기고 휠이 목록에 전달됨
+        input.gameObject.SetActive(false);
+        input.gameObject.SetActive(true);
+
+        return input;
+    }
+
+    private static RectTransform CreatePanel(Transform parent, string name, Color color)
+    {
+        Image panel = new GameObject(name, typeof(Image)).GetComponent<Image>();
+        panel.transform.SetParent(parent, false);
+        panel.color = color;
+
+        return panel.rectTransform;
+    }
+
+    private static void SetTextStyle(TMP_Text text, TextAlignmentOptions alignment)
+    {
+        text.fontSize = FontSize;
+        text.color = Color.white;
+        text.alignment = alignment;
+        text.enableWordWrapping = false;
+    }
+
+    private static void SetSize(Component target, float width)
+    {
+        LayoutElement element = target.gameObject.AddComponent<LayoutElement>();
+        element.minHeight = RowHeight;
+        element.preferredHeight = RowHeight;
+        element.minWidth = width;
+        element.preferredWidth = width;
+        element.flexibleWidth = width > 0f ? 0f : 1f;
+    }
+
+    private static void AddLayout<T>(Component target, int padding) where T : HorizontalOrVerticalLayoutGroup
+    {
+        T layout = target.gameObject.AddComponent<T>();
+        layout.padding = new RectOffset(padding, padding, padding, padding);
+        layout.spacing = Spacing;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+    }
+
+    /// <summary> GYH : 왼쪽 위를 기준으로 위치와 크기를 설정한다 </summary>
+    private static void SetRect(RectTransform target, Rect rect)
+    {
+        target.anchorMin = Vector2.up;
+        target.anchorMax = Vector2.up;
+        target.pivot = Vector2.up;
+        target.anchoredPosition = new Vector2(rect.x, -rect.y);
+        target.sizeDelta = rect.size;
+    }
+
+    #endregion ===== UI 생성 =====
 }
 #endif

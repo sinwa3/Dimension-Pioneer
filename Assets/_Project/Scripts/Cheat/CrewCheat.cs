@@ -16,13 +16,12 @@ public class CrewCheat : BaseCheat
         _roster = Object.FindObjectOfType<CrewRoster>();
     }
 
-    public override void Draw()
+    protected override void BuildRows()
     {
         foreach (CrewData crew in Managers.Table.Crew.Map.Values)
         {
-            int count = GetHiredCount(crew);
-
-            DrawStepRow($"{crew.Name} {count}명", () => Dismiss(crew), () => Hire(crew), count > 0, _roster.CrewCount < _roster.BedCount);
+            AddStepRow(() => $"{crew.Name} {GetHiredCount(crew)}명", () => Dismiss(crew), () => Hire(crew),
+                () => GetHiredCount(crew) > 0, () => _roster.CrewCount < _roster.BedCount);
         }
     }
 

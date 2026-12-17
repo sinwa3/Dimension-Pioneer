@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary> GYH : 구역의 탐사도와 열림 상태를 바꾼다 </summary>
 public class ZoneCheat : BaseCheat
@@ -11,13 +12,14 @@ public class ZoneCheat : BaseCheat
     private int[] _zoneIds = { };
     private ExplorationFlag[] _flags = { };
     private int _selectedIndex;
-    private string _progressInput = "20";
 
     public override string Title => $"구역 ({Managers.Zone.OpenedCount} / {Managers.Zone.TotalCount} 열림)";
 
     public override bool IsAvailable => IsInGame && _zoneIds.Length > 0;
 
     private static ZoneTable Table => Managers.Table.Zone;
+
+    private int ZoneId => _zoneIds[_selectedIndex];
 
     public override void Refresh()
     {
@@ -26,43 +28,37 @@ public class ZoneCheat : BaseCheat
         _flags = Object.FindObjectsOfType<ExplorationFlag>(true);
     }
 
-    public override void Draw()
+    protected override void BuildRows()
     {
-        int zoneId = _zoneIds[_selectedIndex];
-        bool isOpened = Managers.Zone.IsOpened(zoneId);
-        bool canExplore = Managers.Zone.CanExplore(zoneId);
+        Transform row = AddRow();
+        AddButton(row, "<", () => MoveSelection(-1), null, StepButtonWidth);
+        AddLabel(row, () => $"{ZoneId}구역 {Table.Map[ZoneId].Name} ({GetStateText()})");
+        AddButton(row, ">", () => MoveSelection(1), null, StepButtonWidth);
 
-        GUILayout.BeginHorizontal();
-        DrawButton("<", () => MoveSelection(-1), true, GUILayout.Width(50f));
-        DrawLabel($"{zoneId}구역 {Table.Map[zoneId].Name} ({GetStateText(isOpened, canExplore)})");
-        DrawButton(">", () => MoveSelection(1), true, GUILayout.Width(50f));
-        GUILayout.EndHorizontal();
+        AddAmountRow(() => $"탐사도 {GetPercent(ZoneId)}%", "20",
+            percent => AddPercent(ZoneId, -percent), percent => AddPercent(ZoneId, percent), () => Managers.Zone.CanExplore(ZoneId));
 
-        DrawAmountRow($"탐사도 {GetPercent(zoneId)}%", ref _progressInput,
-            percent => AddPercent(zoneId, -percent), percent => AddPercent(zoneId, percent), canExplore);
+        row = AddRow();
+        AddButton(row, "구역 열기", () => OpenZone(ZoneId), () => Managers.Zone.CanExplore(ZoneId));
+        AddButton(row, "구역 닫기", () => CloseZone(ZoneId), () => Managers.Zone.IsOpened(ZoneId));
 
-        GUILayout.BeginHorizontal();
-        DrawButton("구역 열기", () => OpenZone(zoneId), canExplore);
-        DrawButton("구역 닫기", () => CloseZone(zoneId), isOpened);
-
-        ExplorationFlag flag = _flags.FirstOrDefault(item => item != null && item.isActiveAndEnabled && item.ZoneId == zoneId);
-
-        if (flag != null)
-        {
-            DrawButton("보상 상자", () => SpawnRewardChest(flag));
-        }
-
-        GUILayout.EndHorizontal();
+        Button chestButton = AddButton(row, "보상 상자", () => SpawnRewardChest(FindFlag()));
+        ShowWhen(chestButton, () => FindFlag() != null);
     }
 
-    private static string GetStateText(bool isOpened, bool canExplore)
+    private ExplorationFlag FindFlag()
     {
-        if (isOpened)
+        return _flags.FirstOrDefault(flag => flag != null && flag.isActiveAndEnabled && flag.ZoneId == ZoneId);
+    }
+
+    private string GetStateText()
+    {
+        if (Managers.Zone.IsOpened(ZoneId))
         {
             return "열림";
         }
 
-        return canExplore ? "닫힘" : "앞 구역 먼저";
+        return Managers.Zone.CanExplore(ZoneId) ? "닫힘" : "앞 구역 먼저";
     }
 
     private void MoveSelection(int direction)
@@ -76,7 +72,7 @@ public class ZoneCheat : BaseCheat
         LootData loot = Managers.Table.Loot.Get(1);
         PlayerInventory player = Object.FindObjectOfType<PlayerInventory>();
 
-        if (loot == null || player == null)
+        if (flag == null || loot == null || player == null)
         {
             return;
         }

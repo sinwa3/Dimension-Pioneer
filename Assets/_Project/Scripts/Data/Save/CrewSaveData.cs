@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
 
-/// <summary> GYH : 대원 저장 칸. 고용된 대원 목록, 업그레이드 레벨 등 </summary>
+/// <summary> GYH : 대원과 숙소 저장 칸. 고용된 대원 목록, 숙소 업그레이드 횟수 </summary>
 // public 필드만 저장됨 (Dictionary, 프로퍼티 X)
 [Serializable]
 public class CrewSaveData
 {
     /// <summary> GYH : 저장할 때 고용돼 있던 대원. 한 명에 한 칸, 고용한 순서대로 </summary>
     public List<CrewMemberSaveData> Members = new();
+
+    /// <summary> GYH : 숙소를 업그레이드한 횟수 </summary>
+    public int ShelterUpgradeCount;
 }
 
 /// <summary> GYH : 저장하는 대원 한 명 </summary>

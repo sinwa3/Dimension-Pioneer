@@ -19,16 +19,14 @@ public class SpeedCheat : BaseCheat
         }
     }
 
-    public override void Draw()
+    protected override void BuildRows()
     {
-        GUILayout.BeginHorizontal();
+        Transform row = AddRow();
 
         foreach (float timeScale in TimeScales)
         {
-            DrawButton($"x{timeScale}", () => SetTimeScale(timeScale));
+            AddButton(row, $"x{timeScale}", () => SetTimeScale(timeScale));
         }
-
-        GUILayout.EndHorizontal();
     }
 
     private void SetTimeScale(float timeScale)
