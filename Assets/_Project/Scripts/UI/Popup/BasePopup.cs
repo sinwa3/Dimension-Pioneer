@@ -24,7 +24,10 @@ public abstract class BasePopup : BaseUI
     private const string CloseButtonName = "CloseBtn";
 
     private const float DimAlpha = 0.6f;
-    private const float DimFadeTime = 0.2f;
+    private const float DimFadeTime = 0.08f;
+
+    private const float OpenTime = 0.12f;
+    private const float CloseTime = 0.08f;
 
     [Header("딤")]
     [Tooltip("팝업 뒤를 어둡게 덮어 뒤쪽 UI 클릭을 막는다")]
@@ -366,11 +369,11 @@ public abstract class BasePopup : BaseUI
 
         if (isOpen)
         {
-            background.transform.DOScale(1f, 0.25f).From(0f).SetUpdate(true).OnComplete(OnOpened);
+            background.transform.DOScale(1f, OpenTime).From(0f).SetUpdate(true).OnComplete(OnOpened);
         }
         else
         {
-            background.transform.DOScale(0f, 0.25f).SetUpdate(true).OnComplete(CloseImmediately);
+            background.transform.DOScale(0f, CloseTime).SetUpdate(true).OnComplete(CloseImmediately);
         }
     }
 
