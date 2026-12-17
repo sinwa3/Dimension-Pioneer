@@ -140,6 +140,17 @@ public class UpgradePopup : BasePopup
             _commanderRows.Add(row);
         }
 
+        // 강화 항목이 늘어나도 마지막 구매 버튼까지 패널 안에 배치한다.
+        if (_commanderRows.Count > 0)
+        {
+            var panel = Get<RectTransform>(Rects.CommanderRows);
+            var layout = panel.GetComponent<VerticalLayoutGroup>();
+            float height = ((RectTransform)_commanderRows[0].transform).rect.height;
+            float available = panel.rect.height - layout.spacing * (_commanderRows.Count - 1);
+            float scale = Mathf.Clamp01(available / (_commanderRows.Count * height));
+            layout.childScaleHeight = layout.childScaleWidth = true;
+            foreach (var row in _commanderRows) row.transform.localScale = Vector3.one * scale;
+        }
         _commander.Changed += RefreshCommander;
     }
 

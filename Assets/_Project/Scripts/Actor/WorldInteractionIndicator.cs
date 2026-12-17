@@ -109,6 +109,27 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
         return view.ViewportToWorldPoint(position);
     }
 
+    // 보관함은 상자 바로 위에 유지하고 겹치는 판매대 표지만 위로 옮긴다.
+    public void LiftAbove(Camera view, WorldInteractionIndicator other)
+    {
+        if (other == null || !other.isActiveAndEnabled) return;
+        Vector3 center = view.WorldToViewportPoint(transform.position);
+        Vector3 lower = view.WorldToViewportPoint(other.transform.position);
+        if (center.z <= 0 || lower.z <= 0) return;
+
+        Rect plate = _plate.rectTransform.rect;
+        Vector3 right = view.WorldToViewportPoint(transform.TransformPoint(plate.xMax, 0, 0));
+        Rect obstacle = other._plate.rectTransform.rect;
+        Vector3 top = view.WorldToViewportPoint(other.transform.TransformPoint(obstacle.xMax, obstacle.yMax, 0));
+        if (Mathf.Abs(center.x - lower.x) >= right.x - center.x + top.x - lower.x) return;
+
+        float bottom = view.WorldToViewportPoint(_arrow.rectTransform.TransformPoint(0, _arrow.rectTransform.rect.yMin, 0)).y;
+        float lift = top.y + 0.01f - bottom;
+        if (lift <= 0 || center.y < 2 * lower.y - top.y) return;
+        center.y += lift;
+        transform.position = view.ViewportToWorldPoint(center);
+    }
+
     public void FaceCamera(Camera view, Vector3 anchor, float scale, float spin, float pulse)
     {
         float depth = Vector3.Dot(anchor - view.transform.position, view.transform.forward);
@@ -133,7 +154,7 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
         return Color.Lerp(new Color(1, 0.58f, 0.04f), new Color(1, 0.91f, 0.32f), y + 0.5f);
     }
 
-    private static Sprite MakeSprite(System.Func<float, float, Color> pixel, bool sliced = false)
+    internal static Sprite MakeSprite(System.Func<float, float, Color> pixel, bool sliced = false)
     {
         const int size = 64;
         var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
@@ -147,7 +168,7 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
             0, SpriteMeshType.FullRect, sliced ? Vector4.one * 31 : Vector4.zero);
     }
 
-    private static void Release(Sprite sprite)
+    internal static void Release(Sprite sprite)
     {
         if (sprite == null) return;
         Destroy(sprite.texture);

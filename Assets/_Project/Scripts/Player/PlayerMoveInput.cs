@@ -7,6 +7,7 @@ public sealed class PlayerMoveInput
 
     private Collider _lastCollider;
     private PlayerMoveTarget _moveTarget;
+    public PlayerMoveTarget SelectedTarget => _moveTarget;
     private float _nextSampleTime;
     private bool _isTrackingPress;
 
