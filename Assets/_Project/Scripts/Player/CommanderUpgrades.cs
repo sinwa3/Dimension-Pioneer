@@ -4,7 +4,8 @@ using UnityEngine;
 
 public enum CommanderStat
 {
-    GatheringInterval = 0, InventoryColumns = 1, StackCapacity = 2, MoveSpeed = 3, DeliveryPrice = 4
+    GatheringInterval = 0, InventoryColumns = 1, StackCapacity = 2, MoveSpeed = 3, DeliveryPrice = 4,
+    StorageStackCapacity = 5
 }
 
 [Serializable]

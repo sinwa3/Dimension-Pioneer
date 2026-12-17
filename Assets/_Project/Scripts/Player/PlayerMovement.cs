@@ -17,6 +17,8 @@ public sealed class PlayerMovement : MonoBehaviour
 
     // 경계 보정 전의 접근 지점으로 이동 중인 노드를 식별한다.
     public Vector3? RequestedTarget => _lastTarget;
+    public PlayerMoveTarget InteractionTarget { get; private set; }
+    public event System.Action OnDestinationChanged;
 
     /// <summary> CDX : 이동에 필요한 참조와 기본 속도를 설정한다 </summary>
     private void Awake()
@@ -94,12 +96,14 @@ public sealed class PlayerMovement : MonoBehaviour
             return;
         }
 
-        TryMoveTo(target);
+        if (TryMoveTo(target)) InteractionTarget = _moveInput.SelectedTarget;
     }
 
     /// <summary> CDX : 목적지까지 완전한 경로가 있으면 사령관에게 적용한다 </summary>
     public bool TryMoveTo(Vector3 targetPosition)
     {
+        InteractionTarget = null;
+        OnDestinationChanged?.Invoke();
         if (!isActiveAndEnabled || !_agent.isActiveAndEnabled || !_agent.isOnNavMesh)
         {
             return false;
