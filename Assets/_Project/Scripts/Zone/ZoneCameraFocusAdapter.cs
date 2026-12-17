@@ -52,8 +52,9 @@ public class ZoneCameraFocusAdapter : MonoBehaviour
     private const float MaxCameraDistance = 60f;
     private const float FallbackDistance = 5.0f;
 
-    private static readonly FieldInfo DistanceField = typeof(PlayerQuarterViewCamera)
-        .GetField("_distance", BindingFlags.Instance | BindingFlags.NonPublic);
+    private static readonly FieldInfo DistanceField = typeof(PlayerQuarterViewCamera).GetField("_distance", BindingFlags.Instance | BindingFlags.NonPublic);
+
+    private static readonly FieldInfo CurrentDistanceField = typeof(PlayerQuarterViewCamera).GetField("_currentDistance", BindingFlags.Instance | BindingFlags.NonPublic);
 
     private BoxCollider _playerBody;
     private int _currentZoomStep;
@@ -133,18 +134,45 @@ public class ZoneCameraFocusAdapter : MonoBehaviour
             return;
         }
 
-        Vector3 focus = _playerBody != null
-            ? _playerTransform.TransformPoint(_playerBody.center)
-            : _playerTransform.position;
-
-        float targetDistance = GetQuarterViewDistance();
-        Vector3 returnPos = focus - (ViewRotation * Vector3.forward * targetDistance);
-
-        _moveCoroutine = StartCoroutine(CoMoveCamera(returnPos, duration, HandleReturnCompleted));
+        _moveCoroutine = StartCoroutine(CoReturnToPlayer(duration));
     }
     #endregion
 
     #region ===== 코루틴 이동 보간 =====
+    /// <summary> KMJ: 샷 리스트를 순회하며 각 지점으로 부드럽게 이동 후 대기 </summary>
+    private IEnumerator CoReturnToPlayer(float duration)
+    {
+        Transform camTransform = _quarterViewCamera.transform;
+        Vector3 startPos = camTransform.position;
+        float safeDuration = Mathf.Max(0.05f, duration);
+        float targetDistance = GetQuarterViewDistance();
+        float elapsed = 0f;
+
+        while (elapsed < safeDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / safeDuration);
+
+            // 매 프레임 사령관의 실시간 위치 계산 (이동 중 복귀해도 스냅 없음)
+            Vector3 focus = _playerBody != null
+                ? _playerTransform.TransformPoint(_playerBody.center)
+                : _playerTransform.position;
+            Vector3 destination = focus - (ViewRotation * Vector3.forward * targetDistance);
+
+            camTransform.position = Vector3.LerpUnclamped(startPos, destination, EaseInOutCubic(t));
+            yield return null;
+        }
+
+        // 복귀 완료 직전 최종 거리 동기화 후 추적 재개
+        if (CurrentDistanceField != null)
+        {
+            CurrentDistanceField.SetValue(_quarterViewCamera, targetDistance);
+        }
+
+        _moveCoroutine = null;
+        HandleReturnCompleted();
+    }
+
     /// <summary> KMJ: 샷 리스트를 순회하며 각 지점으로 부드럽게 이동 후 대기 </summary>
     private IEnumerator CoPlayShots(List<CameraCutsceneShot> shots)
     {
@@ -187,26 +215,6 @@ public class ZoneCameraFocusAdapter : MonoBehaviour
         _moveCoroutine = null;
     }
 
-    private IEnumerator CoMoveCamera(Vector3 destination, float duration, Action onComplete)
-    {
-        Transform camTransform = _quarterViewCamera.transform;
-        Vector3 startPos = camTransform.position;
-        float safeDuration = Mathf.Max(0.05f, duration);
-        float elapsed = 0f;
-
-        while (elapsed < safeDuration)
-        {
-            elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / safeDuration);
-            camTransform.position = Vector3.LerpUnclamped(startPos, destination, EaseInOutCubic(t));
-            yield return null;
-        }
-
-        camTransform.position = destination;
-        _moveCoroutine = null;
-        onComplete?.Invoke();
-    }
-
     private static float EaseInOutCubic(float t)
     {
         return t < 0.5f
@@ -240,6 +248,11 @@ public class ZoneCameraFocusAdapter : MonoBehaviour
         float current = GetQuarterViewDistance();
         float next = Mathf.Clamp(current + addAmount, MinCameraDistance, MaxCameraDistance);
         DistanceField.SetValue(_quarterViewCamera, next);
+
+        if (CurrentDistanceField != null)
+        {
+            CurrentDistanceField.SetValue(_quarterViewCamera, next);
+        }
     }
 
     private void HandleReturnCompleted()

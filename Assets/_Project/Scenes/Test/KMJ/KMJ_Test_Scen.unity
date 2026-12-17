@@ -749,18 +749,18 @@ MonoBehaviour:
     UnlockSummaryText: "2\uAD6C\uC5ED \uC218\uC815 \uAD11\uB9E5 \uBC0F \uD0D0\uC0AC
       \uAE30\uC9C0 \uD574\uAE08!"
     CutsceneShots:
-    - TargetPoint: {fileID: 0}
-      Distance: 0
-      MoveDuration: 0
-      HoldDuration: 0
-    - TargetPoint: {fileID: 0}
-      Distance: 0
-      MoveDuration: 0
-      HoldDuration: 0
-    - TargetPoint: {fileID: 0}
-      Distance: 0
-      MoveDuration: 0
-      HoldDuration: 0
+    - TargetPoint: {fileID: 530088014}
+      Distance: 5
+      MoveDuration: 1.2
+      HoldDuration: 0.8
+    - TargetPoint: {fileID: 686824576}
+      Distance: 8
+      MoveDuration: 1.3
+      HoldDuration: 1
+    - TargetPoint: {fileID: 75624550}
+      Distance: 16
+      MoveDuration: 1.5
+      HoldDuration: 1.4
   _cameraAdapter: {fileID: 730364780}
   _fogClearTime: 1
   _cameraReturnDuration: 0.8
