@@ -5,6 +5,9 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class CreditHUDFeedback : MonoBehaviour
 {
+    [SerializeField, Tooltip("금화가 흡수될 아이콘. 비어 있으면 크레딧 패널 중앙을 사용한다.")]
+    private RectTransform _absorbTarget;
+
     private RectTransform _rect;
     private Canvas _canvas;
     private Canvas _layer;
@@ -15,9 +18,17 @@ public sealed class CreditHUDFeedback : MonoBehaviour
     public Transform Layer => _layer.transform;
     public bool Available => isActiveAndEnabled && _canvas != null && _canvas.isActiveAndEnabled &&
         _layer != null && _layer.isActiveAndEnabled;
-    public Vector2 Target => RectTransformUtility.WorldToScreenPoint(
-        _canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _canvas.worldCamera,
-        _rect.TransformPoint(_rect.rect.center));
+    public Vector2 Target
+    {
+        get
+        {
+            RectTransform target = _absorbTarget != null && _absorbTarget.gameObject.activeInHierarchy
+                ? _absorbTarget : _rect;
+            return RectTransformUtility.WorldToScreenPoint(
+                _canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _canvas.worldCamera,
+                target.TransformPoint(target.rect.center));
+        }
+    }
 
     private void Awake()
     {

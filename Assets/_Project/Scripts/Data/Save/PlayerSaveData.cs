@@ -6,6 +6,7 @@ using UnityEngine;
 [Serializable]
 public class PlayerSaveData
 {
+    public System.Collections.Generic.List<StorageSaveData> Storages = new();
     public System.Collections.Generic.List<CommanderUpgradeLevel> CommanderLevels = new();
 
     /// <summary> GYH : 사령관 위치를 저장한 적이 있는지 </summary>
