@@ -15,9 +15,11 @@ public class GameScene : BaseScene
     private ShelterUpgrade _shelterUpgrade;
     private CrewRoster _crewRoster;
     private PlayerInventory _inventory;
+    private bool _isNewGame;
 
     protected override void OnAwake()
     {
+        _isNewGame = !Managers.Data.Current.IsStarted;
         Managers.Data.Current.IsStarted = true;
     }
 
@@ -36,6 +38,11 @@ public class GameScene : BaseScene
 
         // 고용된 채집원 수를 쓰니 다 불러온 뒤에 호출
         SettleOffline();
+
+        if (_isNewGame)
+        {
+            Managers.UI.OpenPopup<GuideCardPopup>();
+        }
     }
 
     private void OnDestroy()
