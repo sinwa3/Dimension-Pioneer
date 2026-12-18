@@ -28,10 +28,13 @@ public class UpgradeRow : SlotUI
     [SerializeField] private Color _textColor = Color.black;
     [SerializeField] private Color _blockedTextColor = Color.white;
 
+    private CurrencyType _costType;
     private int _maxLevel;
     private Func<int> _getLevel;
     private Func<double> _getCost;
     private Func<bool> _tryBuy;
+
+    private string CostName => ZoneLighthouseView.GetDisplayName(_costType);
 
     private void Awake()
     {
@@ -43,9 +46,12 @@ public class UpgradeRow : SlotUI
     }
 
     /// <summary> GYH : 보여 줄 내용과 구매할 때 부를 함수를 받는다 </summary>
-    // tryBuy가 크레딧도 뺀다. 샀으면 true를 돌려준다. 산 뒤에는 부른 쪽이 UpdateUI를 다시 부른다
-    public void Set(string label, string effect, int maxLevel, Func<int> getLevel, Func<double> getCost, Func<bool> tryBuy)
+    // tryBuy는 재화까지 빼고, 샀으면 true
+    // 산 뒤 화면 갱신은 호출한 쪽에서
+    public void Set(string label, string effect, int maxLevel, Func<int> getLevel, Func<double> getCost, Func<bool> tryBuy,
+        CurrencyType costType = CurrencyType.Credit)
     {
+        _costType = costType;
         _maxLevel = maxLevel;
         _getLevel = getLevel;
         _getCost = getCost;
@@ -64,7 +70,7 @@ public class UpgradeRow : SlotUI
         Get<Slider>(Sliders.LevelSlider).value = (float)_getLevel() / _maxLevel;
 
         string blockReason = GetBlockReason();
-        Get<TMP_Text>(Texts.BuyText).text = blockReason ?? $"{_getCost():#,0} 크레딧";
+        Get<TMP_Text>(Texts.BuyText).text = blockReason ?? $"{_getCost():#,0} {CostName}";
 
         Button buyButton = Get<Button>(Buttons.BuyBtn);
         buyButton.interactable = blockReason == null;
@@ -95,9 +101,9 @@ public class UpgradeRow : SlotUI
             return "최대 레벨";
         }
 
-        if (!Managers.Currency.CanSpend(CurrencyType.Credit, _getCost()))
+        if (!Managers.Currency.CanSpend(_costType, _getCost()))
         {
-            return $"크레딧 부족  {_getCost():#,0}";
+            return $"{CostName} 부족  {_getCost():#,0}";
         }
 
         return null;

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 /// <summary> GYH : 사령관, 대원, 숙소 강화를 탭으로 나눠 보여 주는 팝업 </summary>
 // 연 쪽에서 SetCommander를 한 번만 호출 (또 부르면 줄이 겹침)
-// TODO : 대원 탭은 CrewUpgrade, 숙소 탭은 ShelterUpgrade 연결
+// TODO : 대원 탭은 CrewUpgrade 연결
 public class UpgradePopup : BasePopup
 {
     // Buttons와 순서 맞추기 (ShowTab이 번호로 찾음)
@@ -26,6 +26,7 @@ public class UpgradePopup : BasePopup
     private enum Texts
     {
         EmptyText,
+        CreditText,
     }
 
     private enum Rects
@@ -42,6 +43,10 @@ public class UpgradePopup : BasePopup
     private CurrencyManager _currency;
     private CommanderUpgrades _commander;
 
+    private Shelter _shelter;
+    private ShelterUpgrade _shelterUpgrade;
+    private UpgradeRow _dormRow;
+
     protected override void OnAwake()
     {
         Bind<Button>(typeof(Buttons));
@@ -50,6 +55,7 @@ public class UpgradePopup : BasePopup
 
         _currency = Managers.Currency;
 
+        MakeDormRow();
         SubscribeEvents();
         ShowTab(Tab.Commander);
     }
@@ -85,6 +91,11 @@ public class UpgradePopup : BasePopup
     private void SubscribeEvents()
     {
         _currency.OnChanged += HandleCurrencyChanged;
+
+        if (_dormRow != null)
+        {
+            _shelterUpgrade.OnShelterUpgraded += HandleShelterUpgraded;
+        }
     }
 
     private void UnsubscribeEvents()
@@ -98,6 +109,23 @@ public class UpgradePopup : BasePopup
         {
             _commander.Changed -= RefreshCommander;
         }
+
+        if (_shelterUpgrade != null)
+        {
+            _shelterUpgrade.OnShelterUpgraded -= HandleShelterUpgraded;
+        }
+    }
+
+    private void HandleCurrencyChanged(CurrencyType type, double amount)
+    {
+        if (type == CurrencyType.Credit)
+        {
+            RefreshCommander();
+        }
+        else if (type == CurrencyType.Spore)
+        {
+            RefreshDorm();
+        }
     }
 
     #region ===== 탭 =====
@@ -109,8 +137,23 @@ public class UpgradePopup : BasePopup
             Get<Button>((Buttons)i).image.color = i == (int)tab ? _selectedTabColor : _tabColor;
         }
 
-        Get<RectTransform>(Rects.CommanderRows).gameObject.SetActive(tab == Tab.Commander);
-        Get<TMP_Text>(Texts.EmptyText).gameObject.SetActive(tab != Tab.Commander);
+        // 칸을 끄면 새 줄의 Awake가 안 도니 줄만 끄기
+        foreach (UpgradeRow row in _commanderRows)
+        {
+            row.gameObject.SetActive(tab == Tab.Commander);
+        }
+
+        bool isDormShown = tab == Tab.Dorm && _dormRow != null;
+        Get<TMP_Text>(Texts.EmptyText).gameObject.SetActive(tab != Tab.Commander && !isDormShown);
+
+        // 숙소 탭의 포자 글자를 크레딧이 덮는 것 방지
+        Get<TMP_Text>(Texts.CreditText).GetComponent<CurrencyAmountView>().enabled = !isDormShown;
+
+        if (_dormRow != null)
+        {
+            _dormRow.gameObject.SetActive(isDormShown);
+            RefreshDorm();
+        }
     }
 
     #endregion ===== 탭 =====
@@ -124,7 +167,6 @@ public class UpgradePopup : BasePopup
 
         foreach (CommanderUpgradeRule rule in commander.Rules)
         {
-            // 꺼진 칸에 만들면 UpgradeRow의 Awake가 안 돌아 Set에서 예외
             UpgradeRow row = Managers.UI.MakeSlot<UpgradeRow>(Get<RectTransform>(Rects.CommanderRows));
 
             if (row == null)
@@ -162,13 +204,52 @@ public class UpgradePopup : BasePopup
         }
     }
 
-    private void HandleCurrencyChanged(CurrencyType type, double amount)
+    #endregion ===== 사령관 =====
+
+    #region ===== 숙소 =====
+
+    /// <summary> GYH : 씬의 숙소를 찾아 침대 강화 줄을 만든다 </summary>
+    private void MakeDormRow()
     {
-        if (type == CurrencyType.Credit)
+        _shelter = FindObjectOfType<Shelter>();
+        _shelterUpgrade = FindObjectOfType<ShelterUpgrade>();
+
+        // 숙소가 없는 테스트 씬은 "준비 중" 표시
+        if (_shelter == null || _shelterUpgrade == null)
         {
-            RefreshCommander();
+            return;
         }
+
+        _dormRow = Managers.UI.MakeSlot<UpgradeRow>(Get<RectTransform>(Rects.CommanderRows));
     }
 
-    #endregion ===== 사령관 =====
+    /// <summary> GYH : 보이는 숙소 강화 줄과 포자 보유량을 갱신한다 </summary>
+    private void RefreshDorm()
+    {
+        if (_dormRow == null || !_dormRow.gameObject.activeSelf)
+        {
+            return;
+        }
+
+        int bedCount = _shelter.BedCount;
+        int maxCount = Managers.Table.ShelterUpgrade.Map.Count;
+        string effect = _shelterUpgrade.UpgradeCount < maxCount
+            ? $"고용 상한 {bedCount} → {bedCount + 1}명"
+            : $"고용 상한 {bedCount}명";
+
+        // 효과 글도 바뀌어서 UpdateUI 대신 Set
+        _dormRow.Set("숙소 침대", effect, maxCount,
+            () => _shelterUpgrade.UpgradeCount,
+            () => Managers.Table.ShelterUpgrade.Get(_shelterUpgrade.UpgradeCount + 1).SporeCost,
+            _shelterUpgrade.TryUpgrade, CurrencyType.Spore);
+
+        Get<TMP_Text>(Texts.CreditText).text = $"포자  {_currency.Get(CurrencyType.Spore):#,0.##}";
+    }
+
+    private void HandleShelterUpgraded(int upgradeCount)
+    {
+        RefreshDorm();
+    }
+
+    #endregion ===== 숙소 =====
 }
