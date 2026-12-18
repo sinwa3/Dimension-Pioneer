@@ -498,7 +498,7 @@ public class UIManager
     }
 
     /// <summary> GYH : 화면을 어둡게 덮고 UI 한 곳만 밝게 남긴다(padding은 화면 픽셀) </summary>
-    // 팝업이 열리면 꺼지니 팝업 안을 밝힐 때는 팝업을 연 뒤에 부른다
+    // 팝업이 열리면 꺼지니 팝업을 연 뒤에 호출
     public void ShowSpotlightUI(RectTransform target, float padding = SpotlightDim.DefaultPadding)
     {
         if (target == null)
@@ -511,10 +511,10 @@ public class UIManager
     }
 
     /// <summary> GYH : 화면을 어둡게 덮고 월드의 한 곳만 밝게 남긴다(size는 네모 한 변의 화면 픽셀) </summary>
-    // 부른 때의 위치를 기억한다. 움직이는 것은 따라가지 않는다
-    public void ShowSpotlightWorld(Vector3 worldPosition, float size)
+    // 호출한 순간의 위치에 고정
+    public void ShowSpotlightWorld(Vector3 worldPosition, float size, Action onRightClicked = null)
     {
-        GetSpotlight().Show(worldPosition, size);
+        GetSpotlight().Show(worldPosition, size, onRightClicked);
     }
 
     /// <summary> GYH : 스포트라이트를 끈다 </summary>

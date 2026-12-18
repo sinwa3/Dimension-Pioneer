@@ -97,6 +97,19 @@ public class SettingsPopup : BasePopup
         }
 
         popup.SetLastLabel(GuideLastLabel);
+        RestartTutorial();
+    }
+
+    /// <summary> GYH : 튜토리얼을 처음 단계부터 다시 하게 한다 </summary>
+    // 시작한 적 없으면 어차피 처음부터
+    private static void RestartTutorial()
+    {
+        SaveData saveData = Managers.Data.Current;
+
+        if (saveData.IsStarted)
+        {
+            saveData.Tutorial.Restart();
+        }
     }
 
     private void HandleResetClicked()

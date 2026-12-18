@@ -43,6 +43,9 @@ public class GameScene : BaseScene
         {
             Managers.UI.OpenPopup<GuideCardPopup>();
         }
+
+        // 이미 해 본 사람인지 보려고 다 불러온 뒤에 생성
+        Managers.Resource.Spawn(ResourceKey.Path.OverlayUI + nameof(TutorialGuide));
     }
 
     private void OnDestroy()
