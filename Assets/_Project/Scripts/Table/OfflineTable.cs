@@ -13,10 +13,10 @@ public sealed class OfflineData : TableData
     [CsvField("CreditPerItem")] public int CreditPerItem;
 
     /// <summary> GYH : 비운 시간 동안 채집원이 번 크레딧을 계산한다 </summary>
-    public long GetCredit(long awaySeconds, int gathererCount, CrewData gatherer, GatheringData gathering)
+    public long GetCredit(long awaySeconds, int gathererCount, int carryCapacity, GatheringData gathering)
     {
-        double gatherSeconds = (double)gatherer.CarryCapacity / gathering.Amount * gathering.Interval;
-        double itemsPerSecond = gatherer.CarryCapacity / (gatherSeconds + RoundTripSeconds);
+        double gatherSeconds = (double)carryCapacity / gathering.Amount * gathering.Interval;
+        double itemsPerSecond = carryCapacity / (gatherSeconds + RoundTripSeconds);
         double workSeconds = Math.Min(awaySeconds, MaxSeconds) * Efficiency;
 
         return (long)(itemsPerSecond * workSeconds * gathererCount * CreditPerItem);

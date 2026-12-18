@@ -25,6 +25,12 @@ public class GameScene : BaseScene
 
     protected override void OnStart()
     {
+        // 씬을 합치다 연결이 빠져도 산 단계가 저장되게 직접 찾기
+        if (_crewUpgrade == null)
+        {
+            _crewUpgrade = FindObjectOfType<CrewUpgrade>();
+        }
+
         if(_crewUpgrade != null)
         {
             Managers.Exploration.SetCrewUpgrade(_crewUpgrade);
@@ -33,10 +39,11 @@ public class GameScene : BaseScene
         // 씬의 Awake가 끝나야 사령관, 숙소, 대원 불러오기 가능
         LoadPlayer();
         LoadShelter();
+        LoadCrewUpgrade();
         LoadCrew();
         LoadInventory();
 
-        // 고용된 채집원 수를 쓰니 다 불러온 뒤에 호출
+        // 채집원 수와 강화 단계를 쓰니 다 불러온 뒤에 호출
         SettleOffline();
 
         if (_isNewGame)
@@ -109,6 +116,20 @@ public class GameScene : BaseScene
         SubscribeShelterEvents();
     }
 
+    /// <summary> GYH : 저장된 대원 강화 단계를 불러오고 저장에 연결한다 </summary>
+    private void LoadCrewUpgrade()
+    {
+        // 없으면 저장된 단계 유지
+        if (_crewUpgrade == null)
+        {
+            CPrint.Error("[GameScene] 씬에 CrewUpgrade가 없어 대원 강화 단계를 불러오지 않습니다.");
+            return;
+        }
+
+        _crewUpgrade.Import(Managers.Data.Current.Crew);
+        SubscribeCrewUpgradeEvents();
+    }
+
     /// <summary> GYH : 씬의 CrewRoster에 저장된 대원을 불러오고 저장에 연결한다 </summary>
     private void LoadCrew()
     {
@@ -162,7 +183,7 @@ public class GameScene : BaseScene
         long awaySeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - lastPlaySeconds;
 
         int gathererCount = _crewRoster.GathererHiredCount;
-        long credit = offline.GetCredit(awaySeconds, gathererCount, gatherer, gathering);
+        long credit = offline.GetCredit(awaySeconds, gathererCount, GetCarryCapacity(gatherer), gathering);
 
         // 시각이 0(새 게임, 옛 저장)이거나 시계를 되돌렸으면 정산 X
         if (lastPlaySeconds <= 0 || awaySeconds < offline.MinSeconds || credit <= 0)
@@ -181,6 +202,20 @@ public class GameScene : BaseScene
         }
 
         popup.Set(awaySeconds, offline.MaxSeconds, gathererCount, credit, () => ReceiveOfflineCredit(credit));
+    }
+
+    /// <summary> GYH : 강화까지 더한 채집원 운반량을 반환한다 </summary>
+    // GatherAgent의 운반량 계산과 같은 식
+    private int GetCarryCapacity(CrewData gatherer)
+    {
+        CrewUpgradeData upgrade = Managers.Table.CrewUpgrade.GetByRole(ECrewType.Gatherer);
+
+        if (_crewUpgrade == null || upgrade == null)
+        {
+            return gatherer.CarryCapacity;
+        }
+
+        return gatherer.CarryCapacity + _crewUpgrade.GathererLevel * upgrade.CarryBonusPerLevel;
     }
 
     /// <summary> GYH : 정산한 크레딧을 지급하고 바로 저장한다 </summary>
@@ -203,6 +238,11 @@ public class GameScene : BaseScene
     private void SubscribeShelterEvents()
     {
         _shelterUpgrade.OnShelterUpgraded += HandleShelterUpgraded;
+    }
+
+    private void SubscribeCrewUpgradeEvents()
+    {
+        _crewUpgrade.OnCrewUpgraded += HandleCrewUpgraded;
     }
 
     private void SubscribeCrewEvents()
@@ -235,12 +275,26 @@ public class GameScene : BaseScene
         {
             _shelterUpgrade.OnShelterUpgraded -= HandleShelterUpgraded;
         }
+
+        if (_crewUpgrade != null)
+        {
+            _crewUpgrade.OnCrewUpgraded -= HandleCrewUpgraded;
+        }
     }
 
     /// <summary> GYH : 숙소를 업그레이드하면 횟수를 바로 저장한다 </summary>
     private void HandleShelterUpgraded(int upgradeCount)
     {
         Managers.Data.Current.Crew.ShelterUpgradeCount = upgradeCount;
+        Managers.Data.Save();
+    }
+
+    /// <summary> GYH : 대원을 강화하면 단계를 바로 저장한다 </summary>
+    private void HandleCrewUpgraded()
+    {
+        CrewSaveData saveData = Managers.Data.Current.Crew;
+        saveData.GathererUpgradeLevel = _crewUpgrade.GathererLevel;
+        saveData.ExplorerUpgradeLevel = _crewUpgrade.ExplorerLevel;
         Managers.Data.Save();
     }
 

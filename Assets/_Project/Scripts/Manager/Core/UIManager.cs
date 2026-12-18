@@ -364,7 +364,7 @@ public class UIManager
     }
 
     /// <summary> 지정된 Popup을 닫는다. </summary>
-    // 연출 없이 바로 파괴한다. 밖에서 닫을 때는 popup.RequestClose()를 쓴다
+    // 연출 없이 바로 파괴, 밖에서는 popup.RequestClose() 사용
     public void ClosePopupUI(BasePopup popup)
     {
         RemoveDestroyedPopups();
