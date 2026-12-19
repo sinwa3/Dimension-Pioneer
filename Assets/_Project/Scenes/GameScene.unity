@@ -11046,6 +11046,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _distance: 30
   _contactDistanceRatio: 0.65
+  _enableOrbit: 1
+  _rotationSensitivity: 0.2
+  _invertRotation: 0
 --- !u!114 &1335386811
 MonoBehaviour:
   m_ObjectHideFlags: 0
