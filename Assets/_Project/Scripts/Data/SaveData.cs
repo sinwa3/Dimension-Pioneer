@@ -32,6 +32,7 @@ public class SaveData
     public CrewSaveData Crew = new();
     public ExplorationSaveData Exploration = new();
     public ZoneSaveData Zone = new();
+    public TutorialSaveData Tutorial = new();
 
     #endregion ===== 기능별 칸 =====
 
@@ -43,5 +44,6 @@ public class SaveData
         Crew ??= new();
         Exploration ??= new();
         Zone ??= new();
+        Tutorial ??= new();
     }
 }
