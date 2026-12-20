@@ -7,58 +7,50 @@ using UnityEngine.UI;
 /// <summary> CDX : 팝업 안에서만 가방과 보관함을 함께 표시해 바닥 버리기 입력과 분리한다 </summary>
 public sealed class StoragePopup : BasePopup
 {
-    [SerializeField] private TMP_FontAsset _font;
-    [SerializeField] private Sprite _rowSprite;
+    private enum Buttons { PutBtn, TakeBtn }
+    private enum Texts { StorageCountText, BagCountText, HintText }
+
+    private const string ControlHint = "드래그 이동   ·   더블클릭 바로 옮기기   ·   Ctrl + 클릭 나누기";
+    private const float HintDuration = 2f;
+    private const float ShakeDuration = 0.32f;
+
+    [SerializeField] private Transform _slotTemplate;
+    [SerializeField] private Transform _storageGrid;
+    [SerializeField] private Transform _bagGrid;
+
+    [Header("안내 글")]
+    [SerializeField] private Color _hintColor = Color.white;
+    [SerializeField] private Color _successColor = Color.green;
+    [SerializeField] private Color _blockedColor = Color.red;
+
+    [Header("버튼 글자")]
+    [SerializeField] private Color _putTextColor = Color.black;
+    [SerializeField] private Color _takeTextColor = Color.white;
+    [SerializeField] private Color _blockedTextColor = Color.gray;
+
     private readonly List<StorageSlotView> _slots = new();
     private PlayerInventory _bag;
     private StorageInventory _storage;
-    private RectTransform _panel;
     private RectTransform _ghost;
-    private TMP_Text _capacity;
-    private TMP_Text _status;
+    private TMP_Text _hint;
     private StorageSlotView _source;
     private InventoryItem _item;
     private int _quantity;
-    private float _warning;
+    private float _hintTime;
+    private float _shakeTime;
     private bool _changed;
     private InventoryView _view;
 
     protected override void OnAwake()
     {
-        _panel = (RectTransform)transform.Find("Bg");
-        _panel.GetComponent<Image>().color = new Color(0.16f, 0.16f, 0.26f);
-        Text("Title", "보관함", 0.06f, 0.89f, 0.43f, 0.98f, 30);
-        _capacity = Text("Capacity", "", 0.43f, 0.89f, 0.85f, 0.98f, 19);
-        _capacity.alignment = TextAlignmentOptions.Right;
-        _capacity.color = new Color(0.81f, 0.74f, 1);
-        var close = PlayerHUD.CreateButton(_panel, _font, _rowSprite, "X", new(0.89f, 0.9f), new(0.97f, 0.98f));
-        close.name = "CloseBtn";
-        Text("BagLabel", "인벤토리", 0.06f, 0.32f, 0.29f, 0.39f, 20);
-        PlayerHUD.CreateButton(_panel, _font, _rowSprite, "모두 넣기", new(0.45f, 0.31f), new(0.68f, 0.40f))
-            .onClick.AddListener(() => Pack(_bag));
-        PlayerHUD.CreateButton(_panel, _font, _rowSprite, "모두 꺼내기", new(0.70f, 0.31f), new(0.94f, 0.40f))
-            .onClick.AddListener(() => Pack(_storage));
-        _status = Text("Hint", "드래그 이동   /   더블클릭 자동 이동   /   Ctrl + 좌클릭 분할", 0.04f, 0.01f, 0.96f, 0.09f, 17);
-        _status.alignment = TextAlignmentOptions.Center;
-    }
+        Bind<Button>(typeof(Buttons));
+        Bind<TMP_Text>(typeof(Texts));
 
-    private TMP_Text Text(string title, string value, float x, float y, float right, float top, int size)
-    {
-        var text = new GameObject(title, typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
-        text.gameObject.layer = gameObject.layer;
-        var rect = text.rectTransform;
-        rect.SetParent(_panel, false);
-        rect.anchorMin = new Vector2(x, y);
-        rect.anchorMax = new Vector2(right, top);
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-        text.font = _font;
-        text.text = value;
-        text.alignment = TextAlignmentOptions.Left;
-        text.enableAutoSizing = true;
-        text.fontSizeMin = 9;
-        text.fontSizeMax = size;
-        text.raycastTarget = false;
-        return text;
+        _hint = Get<TMP_Text>(Texts.HintText);
+        ShowControlHint();
+
+        Get<Button>(Buttons.PutBtn).onClick.AddListener(() => Pack(_bag));
+        Get<Button>(Buttons.TakeBtn).onClick.AddListener(() => Pack(_storage));
     }
 
     public void BindStorage(PlayerInventory bag, StorageInventory storage)
@@ -66,33 +58,19 @@ public sealed class StoragePopup : BasePopup
         _bag = bag;
         _storage = storage;
         _view = FindObjectOfType<InventoryView>();
-        Transform template = _view.transform.Find("SlotTemplate");
-        BuildGrid(template, storage, 0.43f, 0.87f);
-        BuildGrid(template, bag, 0.10f, 0.29f);
+        BuildGrid(_storageGrid, storage);
+        BuildGrid(_bagGrid, bag);
         _view.gameObject.SetActive(false);
         _bag.OnInventoryChanged += Refresh;
         _storage.OnInventoryChanged += Refresh;
         Refresh();
     }
 
-    private void BuildGrid(Transform template, ItemContainer owner, float bottom, float top)
+    private void BuildGrid(Transform grid, ItemContainer owner)
     {
-        var grid = new GameObject(owner == _bag ? "Bag" : "Storage", typeof(GridLayoutGroup)).GetComponent<GridLayoutGroup>();
-        grid.gameObject.layer = gameObject.layer;
-        var rect = (RectTransform)grid.transform;
-        rect.SetParent(_panel, false);
-        rect.anchorMin = new Vector2(0.05f, bottom);
-        rect.anchorMax = new Vector2(0.95f, top);
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-        grid.childAlignment = TextAnchor.MiddleCenter;
-        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        grid.constraintCount = owner.Columns;
-        float cell = Mathf.Min(rect.rect.width / owner.Columns, rect.rect.height / owner.Rows);
-        grid.cellSize = Vector2.one * cell * 0.93f;
-        grid.spacing = Vector2.one * cell * 0.07f;
         for (int i = 0; i < owner.Columns * owner.Rows; i++)
         {
-            var slot = Instantiate(template, rect, false).gameObject.AddComponent<StorageSlotView>();
+            var slot = Instantiate(_slotTemplate, grid, false).gameObject.AddComponent<StorageSlotView>();
             slot.name = $"Slot_{i}";
             slot.Initialize(this, owner, i);
             _slots.Add(slot);
@@ -101,13 +79,34 @@ public sealed class StoragePopup : BasePopup
 
     private void Refresh()
     {
+        foreach (var slot in _slots) slot.Refresh();
+
+        Get<TMP_Text>(Texts.StorageCountText).text = CountText(_storage);
+        Get<TMP_Text>(Texts.BagCountText).text = CountText(_bag);
+        SetButton(Buttons.PutBtn, CanPack(_bag, _storage), _putTextColor);
+        SetButton(Buttons.TakeBtn, CanPack(_storage, _bag), _takeTextColor);
+    }
+
+    private void SetButton(Buttons type, bool canPack, Color textColor)
+    {
+        var button = Get<Button>(type);
+        button.interactable = canPack;
+        button.GetComponentInChildren<TMP_Text>().color = canPack ? textColor : _blockedTextColor;
+    }
+
+    private string CountText(ItemContainer owner)
+    {
         int used = 0;
         foreach (var slot in _slots)
-        {
-            slot.Refresh();
-            if (slot.Owner == _storage && _storage.GetQuantity(slot.Cell.x, slot.Cell.y) > 0) used++;
-        }
-        _capacity.text = $"사용 슬롯   {used} / {_storage.Columns * _storage.Rows}";
+            if (slot.Owner == owner && owner.GetItem(slot.Cell.x, slot.Cell.y) != null) used++;
+        return $"{used} / {owner.Columns * owner.Rows}칸";
+    }
+
+    private bool CanPack(ItemContainer owner, ItemContainer target)
+    {
+        foreach (var slot in _slots)
+            if (slot.Owner == owner && target.CanStore(owner.GetItem(slot.Cell.x, slot.Cell.y))) return true;
+        return false;
     }
 
     private bool CanMove => IsRaycastEnabled && Managers.UI.CurrentPopup == this;
@@ -118,8 +117,7 @@ public sealed class StoragePopup : BasePopup
         InventoryDropPopup.OpenSplit(owner, cell, this, () =>
         {
             _changed = true;
-            _status.text = "빈 슬롯에 나눠 담았습니다";
-            _status.color = new Color(0.54f, 1, 0.85f);
+            ShowResult("빈 칸에 나눠 담았습니다", false);
         });
     }
 
@@ -130,7 +128,10 @@ public sealed class StoragePopup : BasePopup
         int requested = only.HasValue ? owner.GetQuantity(only.Value.x, only.Value.y) : owner.TotalQuantity;
         if (requested == 0) return;
         int moved = ItemTransferService.Pack(owner, target, only);
-        Feedback(target, moved, moved < requested);
+        _changed |= moved > 0;
+        bool full = moved < requested;
+        if (target == _bag) ShowResult(full ? "인벤토리가 가득 찼습니다" : "인벤토리로 꺼냈습니다", full);
+        else ShowResult(full ? "보관함이 가득 찼습니다" : "보관함에 넣었습니다", full);
     }
 
     public void BeginDrag(StorageSlotView source, PointerEventData e)
@@ -162,22 +163,31 @@ public sealed class StoragePopup : BasePopup
         var cell = _source.Cell;
         if (_item != owner.GetItem(cell.x, cell.y) || _quantity != owner.GetQuantity(cell.x, cell.y)) return;
         bool success = ItemTransferService.Transfer(owner, cell, target.Owner, target.Cell);
-        Feedback(target.Owner, success ? 1 : 0, !success);
+        _changed |= success;
+        ShowResult(success ? "옮겼습니다" : "이 칸으로는 옮길 수 없습니다", !success);
     }
 
-    private void Feedback(ItemContainer target, int moved, bool blocked)
+    private void ShowResult(string message, bool blocked)
     {
-        _changed |= moved > 0;
-        _status.text = blocked ? "더 이상 담을 수 없습니다" : target == _bag ? "인벤토리로 이동했습니다" : "보관함에 넣었습니다";
-        _status.color = blocked ? new Color(1, 0.45f, 0.39f) : new Color(0.54f, 1, 0.85f);
-        _warning = blocked ? 0.32f : 0;
+        _hint.text = message;
+        _hint.color = blocked ? _blockedColor : _successColor;
+        _hintTime = HintDuration;
+        _shakeTime = blocked ? ShakeDuration : 0f;
+    }
+
+    private void ShowControlHint()
+    {
+        _hint.text = ControlHint;
+        _hint.color = _hintColor;
     }
 
     protected override void OnUpdate()
     {
-        if (_warning <= 0) return;
-        _warning = Mathf.Max(0, _warning - Time.unscaledDeltaTime);
-        _status.rectTransform.anchoredPosition = Vector2.right * (15 * _warning * Mathf.Sin(_warning * 60));
+        if (_hintTime <= 0f) return;
+        _hintTime -= Time.unscaledDeltaTime;
+        _shakeTime = Mathf.Max(0f, _shakeTime - Time.unscaledDeltaTime);
+        _hint.rectTransform.anchoredPosition = Vector2.right * (22f * _shakeTime * Mathf.Sin(_shakeTime * 60f));
+        if (_hintTime <= 0f) ShowControlHint();
     }
 
     protected override void OnStart() { }
