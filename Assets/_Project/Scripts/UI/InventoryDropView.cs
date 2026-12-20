@@ -104,7 +104,7 @@ public sealed class InventoryDropView : MonoBehaviour, IBeginDragHandler, IDragH
             return;
         }
 
-        _popup.SetStack(_item.name, _quantity, ConfirmDrop, HandlePopupDestroyed);
+        _popup.SetStack(_item, _quantity, ConfirmDrop, HandlePopupDestroyed);
     }
 
     /// <summary> CDX : 판매나 채집으로 선택한 묶음이 바뀌면 이전 선택을 취소한다 </summary>
