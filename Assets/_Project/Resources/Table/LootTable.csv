@@ -1,2 +1,5 @@
 ID,Name,Currency,MinAmount,MaxAmount,CoinCount,Weight
 1,크레딧 상자,Credit,50,150,5,100
+2,고순도 공명 결정,Credit,200,300,7,25
+3,유물 코어,Credit,400,600,10,10
+4,지형 데이터,Credit,0,0,0,20
