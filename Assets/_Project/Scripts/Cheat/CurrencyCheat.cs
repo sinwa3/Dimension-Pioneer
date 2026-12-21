@@ -19,7 +19,7 @@ public class CurrencyCheat : BaseCheat
         {
             string amountText = type == CurrencyType.Credit ? "1000" : "100";
 
-            AddAmountRow(() => $"{ZoneLighthouseView.GetDisplayName(type)} {Managers.Currency.Get(type):N0}", amountText,
+            AddAmountRow(() => $"{ZoneDepositSiteView.GetDisplayName(type)} {Managers.Currency.Get(type):N0}", amountText,
                 amount => Spend(type, amount), amount => Managers.Currency.Add(type, amount));
         }
     }
