@@ -11,4 +11,10 @@ public class ZoneSaveData
 
     /// <summary> YSW : 아직 열리지 않은 구역의 조명탑에 넣은 자원 </summary>
     public List<ZoneDepositData> Deposits = new();
+
+    /// <summary> YSW : 비콘이 가동되어 개척을 마쳤는지 </summary>
+    public bool IsBeaconActivated;
+
+    /// <summary> YSW : 아직 가동하지 않은 비콘에 넣은 자원 양 </summary>
+    public int BeaconDeposited;
 }
