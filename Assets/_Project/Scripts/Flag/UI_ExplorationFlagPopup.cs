@@ -186,7 +186,7 @@ public class UI_ExplorationFlagPopup : MonoBehaviour
         }
 
         Vector3 targetWorldPos = _ownerFlag.transform.position + _worldOffset;
-        Vector3 screenPos = Camera.main.WorldToScreenPoint(_ownerFlag.transform.position);
+        Vector3 screenPos = Camera.main.WorldToScreenPoint(targetWorldPos);
 
         // 카메라 뒤쪽에 있을 경우 숨김 처리
         if (screenPos.z < 0f)
@@ -232,7 +232,7 @@ public class UI_ExplorationFlagPopup : MonoBehaviour
         if (_progressText != null)
         {
             int percent = Mathf.FloorToInt(progress * 100f);
-            _progressText.text = $"탐사도: {percent}%";
+            _progressText.text = $"탐사도  {percent}%";
         }
 
         // 게이지 바 갱신
@@ -255,7 +255,7 @@ public class UI_ExplorationFlagPopup : MonoBehaviour
 
         if (_explorerCountText != null)
         {
-            _explorerCountText.text = $"파견 탐사원: {missions.Count}명";
+            _explorerCountText.text = $"파견 탐사원  {missions.Count}명";
         }
 
         for (int i = 0; i < _explorerSlots.Count; i++)

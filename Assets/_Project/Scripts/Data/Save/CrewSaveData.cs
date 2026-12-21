@@ -1,17 +1,26 @@
 using System;
 using System.Collections.Generic;
 
-/// <summary> GYH : 대원 저장 칸. 고용된 대원 목록, 업그레이드 레벨 등 </summary>
-// 저장할 값을 public 필드로 더한다. Dictionary와 프로퍼티는 저장되지 않는다
+/// <summary> GYH : 대원과 숙소 저장 칸 </summary>
+// public 필드만 저장됨 (Dictionary, 프로퍼티 X)
 [Serializable]
 public class CrewSaveData
 {
     /// <summary> GYH : 저장할 때 고용돼 있던 대원. 한 명에 한 칸, 고용한 순서대로 </summary>
     public List<CrewMemberSaveData> Members = new();
+
+    /// <summary> GYH : 숙소를 업그레이드한 횟수 </summary>
+    public int ShelterUpgradeCount;
+
+    /// <summary> GYH : 채집원 강화 단계 </summary>
+    public int GathererUpgradeLevel;
+
+    /// <summary> GYH : 탐사원 강화 단계 </summary>
+    public int ExplorerUpgradeLevel;
 }
 
 /// <summary> GYH : 저장하는 대원 한 명 </summary>
-// 맡은 노드, 탐사 깃발처럼 대원마다 남길 값은 여기에 더한다. 옛 파일은 새 칸을 기본값으로 읽는다
+// 대원마다 저장할 값은 여기에 추가
 [Serializable]
 public sealed class CrewMemberSaveData
 {

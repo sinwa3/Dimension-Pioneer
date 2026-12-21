@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,52 +21,66 @@ public class UpgradeRow : SlotUI
         BuyText,
     }
 
-    private const float DisabledAlpha = 0.5f;
+    private enum Sliders
+    {
+        LevelSlider,
+    }
 
+    [Header("버튼 글자")]
+    [SerializeField] private Color _textColor = Color.black;
+    [SerializeField] private Color _blockedTextColor = Color.white;
+
+    private Func<string> _getEffect;
     private int _maxLevel;
     private Func<int> _getLevel;
-    private Func<double> _getCost;
+    private Func<IReadOnlyList<CurrencyCost>> _getCosts;
     private Func<bool> _tryBuy;
+    private Func<string> _getLockReason;
 
     private void Awake()
     {
         Bind<Button>(typeof(Buttons));
         Bind<TMP_Text>(typeof(Texts));
+        Bind<Slider>(typeof(Sliders));
 
         Get<Button>(Buttons.BuyBtn).onClick.AddListener(HandleBuyClicked);
     }
 
     /// <summary> GYH : 보여 줄 내용과 구매할 때 부를 함수를 받는다 </summary>
-    // tryBuy가 크레딧도 뺀다. 샀으면 true를 돌려준다. 산 뒤에는 부른 쪽이 UpdateUI를 다시 부른다
-    public void Set(string label, string effect, int maxLevel, Func<int> getLevel, Func<double> getCost, Func<bool> tryBuy)
+    // tryBuy는 재화까지 빼고, 샀으면 true
+    // getLockReason은 잠긴 까닭, 안 잠겼으면 null
+    // 화면 갱신(UpdateUI)은 받은 뒤에도, 산 뒤에도 호출한 쪽에서
+    public void Set(string label, Func<string> getEffect, int maxLevel, Func<int> getLevel,
+        Func<IReadOnlyList<CurrencyCost>> getCosts, Func<bool> tryBuy, Func<string> getLockReason = null)
     {
+        _getEffect = getEffect;
         _maxLevel = maxLevel;
         _getLevel = getLevel;
-        _getCost = getCost;
+        _getCosts = getCosts;
         _tryBuy = tryBuy;
+        _getLockReason = getLockReason;
 
         Get<TMP_Text>(Texts.LabelText).text = label;
-        Get<TMP_Text>(Texts.EffectText).text = effect;
-
-        UpdateUI();
     }
 
-    /// <summary> GYH : 레벨과 비용을 다시 읽고 살 수 없으면 버튼을 끈다 </summary>
+    /// <summary> GYH : 효과, 레벨, 비용을 다시 읽고 살 수 없으면 버튼을 끈다 </summary>
     public override void UpdateUI()
     {
+        Get<TMP_Text>(Texts.EffectText).text = _getEffect();
         Get<TMP_Text>(Texts.LevelText).text = $"{_getLevel()} / {_maxLevel}";
+        Get<Slider>(Sliders.LevelSlider).value = (float)_getLevel() / _maxLevel;
 
         string blockReason = GetBlockReason();
-        Get<TMP_Text>(Texts.BuyText).text = blockReason ?? $"{_getCost():#,0} 크레딧";
+        Get<TMP_Text>(Texts.BuyText).text = blockReason ?? GetCostText();
 
         Button buyButton = Get<Button>(Buttons.BuyBtn);
         buyButton.interactable = blockReason == null;
-        buyButton.gameObject.GetOrAddComponent<CanvasGroup>().alpha = blockReason == null ? 1f : DisabledAlpha;
+        Get<TMP_Text>(Texts.BuyText).color = blockReason == null ? _textColor : _blockedTextColor;
     }
 
     private void HandleBuyClicked()
     {
-        // 그사이 조건이 바뀌었으면 사지 않는다
+        // 그사이 조건이 바뀌었으면 구매 X
         if (GetBlockReason() != null)
         {
             UpdateUI();
@@ -73,7 +89,7 @@ public class UpgradeRow : SlotUI
 
         if (!_tryBuy())
         {
-            CPrint.Error($"[UpgradeRow] 강화에 실패했습니다. {Get<TMP_Text>(Texts.LabelText).text} {_getLevel()}/{_maxLevel}, 비용 {_getCost()}");
+            CPrint.Error($"[UpgradeRow] 강화에 실패했습니다. {Get<TMP_Text>(Texts.LabelText).text} {_getLevel()}/{_maxLevel}, 비용 {GetCostText()}");
             Managers.UI.OpenToastMessage("강화하지 못했습니다");
         }
     }
@@ -86,11 +102,30 @@ public class UpgradeRow : SlotUI
             return "최대 레벨";
         }
 
-        if (!Managers.Currency.CanSpend(CurrencyType.Credit, _getCost()))
+        string lockReason = _getLockReason?.Invoke();
+
+        if (lockReason != null)
         {
-            return $"크레딧 부족  {_getCost():#,0}";
+            return lockReason;
         }
 
-        return null;
+        // 모자란 재화마다 한 줄
+        string[] shortages = _getCosts()
+            .Where(cost => !Managers.Currency.CanSpend(cost.Type, cost.Amount))
+            .Select(cost => $"{ZoneLighthouseView.GetDisplayName(cost.Type)} 부족  {cost.Amount:#,0}")
+            .ToArray();
+
+        if (shortages.Length == 0)
+        {
+            return null;
+        }
+
+        // 두 줄도 버튼에 들어가게 글자와 줄 간격 축소
+        return (shortages.Length > 1 ? "<size=75%><line-height=80%>" : "") + string.Join("\n", shortages);
+    }
+
+    private string GetCostText()
+    {
+        return string.Join(" + ", _getCosts().Select(cost => $"{cost.Amount:#,0} {ZoneLighthouseView.GetDisplayName(cost.Type)}"));
     }
 }

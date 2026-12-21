@@ -1,9 +1,11 @@
+using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary> GYH : 화면을 어둡게 덮고 한 곳만 밝게 남기는 딤 </summary>
 // 클릭만 막고 Esc, Enter는 막지 않는다
-public class SpotlightDim : BaseOverlay
+public class SpotlightDim : BaseOverlay, IPointerDownHandler
 {
     // 팝업보다 위, 토스트(997)와 로딩(999)보다 아래
     public override int SortingOrder => 990;
@@ -11,7 +13,7 @@ public class SpotlightDim : BaseOverlay
     public const float DefaultPadding = 20f;
 
     private const float DimAlpha = 0.7f;
-    private const int PanelCount = 4;
+    private const int PanelCount = 5;
 
     private enum Panels
     {
@@ -19,6 +21,7 @@ public class SpotlightDim : BaseOverlay
         Right,
         Bottom,
         Top,
+        Hole,
     }
 
     #region ===== 상태 =====
@@ -34,6 +37,8 @@ public class SpotlightDim : BaseOverlay
     private float _worldSize;
 
     private float _padding;
+
+    private Action _onHoleRightClicked;
 
     #endregion ===== 상태 =====
 
@@ -60,7 +65,7 @@ public class SpotlightDim : BaseOverlay
             panelObject.transform.SetParent(transform, false);
 
             Image image = panelObject.GetComponent<Image>();
-            image.color = new Color(0f, 0f, 0f, DimAlpha);
+            image.color = new Color(0f, 0f, 0f, i == (int)Panels.Hole ? 0f : DimAlpha);
             image.raycastTarget = true;
 
             _panels[i] = image.rectTransform;
@@ -80,13 +85,15 @@ public class SpotlightDim : BaseOverlay
         _targetCanvas = target.GetComponentInParent<Canvas>();
         _isWorldTarget = false;
         _padding = padding;
+        SetHoleClick(null);
 
         gameObject.SetActive(true);
         Refresh();
     }
 
     /// <summary> GYH : 월드의 한 곳만 밝게 남긴다(size는 네모 한 변의 화면 픽셀) </summary>
-    public void Show(Vector3 worldPosition, float size)
+    // onRightClicked가 있으면 밝은 곳 클릭은 월드로 안 감
+    public void Show(Vector3 worldPosition, float size, Action onRightClicked)
     {
         _target = null;
         _targetCanvas = null;
@@ -94,6 +101,7 @@ public class SpotlightDim : BaseOverlay
         _worldPosition = worldPosition;
         _worldSize = size;
         _padding = 0f;
+        SetHoleClick(onRightClicked);
 
         gameObject.SetActive(true);
         Refresh();
@@ -105,8 +113,24 @@ public class SpotlightDim : BaseOverlay
         _target = null;
         _targetCanvas = null;
         _isWorldTarget = false;
+        SetHoleClick(null);
 
         gameObject.SetActive(false);
+    }
+
+    private void SetHoleClick(Action onRightClicked)
+    {
+        _onHoleRightClicked = onRightClicked;
+        _panels[(int)Panels.Hole].GetComponent<Image>().raycastTarget = onRightClicked != null;
+    }
+
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        if (eventData.button == PointerEventData.InputButton.Right
+            && eventData.pointerCurrentRaycast.gameObject == _panels[(int)Panels.Hole].gameObject)
+        {
+            _onHoleRightClicked?.Invoke();
+        }
     }
 
     #endregion ===== 켜기와 끄기 =====
@@ -137,7 +161,7 @@ public class SpotlightDim : BaseOverlay
     {
         _target.GetWorldCorners(_corners);
 
-        // Overlay 캔버스는 카메라 없이 월드 좌표가 곧 화면 좌표다
+        // Overlay 캔버스는 월드 좌표가 곧 화면 좌표
         Camera camera = _targetCanvas != null && _targetCanvas.renderMode != RenderMode.ScreenSpaceOverlay
             ? _targetCanvas.worldCamera
             : null;
@@ -171,7 +195,8 @@ public class SpotlightDim : BaseOverlay
             Screen.width, Screen.height);
     }
 
-    /// <summary> GYH : 구멍 둘레를 판 네 장으로 덮는다 </summary>
+    /// <summary> GYH : 구멍만 남기고 화면을 덮는다 </summary>
+    // 구멍에도 클릭을 받을 투명한 판 배치
     private void Apply(SpotlightHole hole)
     {
         if (hole.IsEmpty)
@@ -180,6 +205,7 @@ public class SpotlightDim : BaseOverlay
             SetPanel(Panels.Right, 1f, 0f, 1f, 1f);
             SetPanel(Panels.Bottom, 0f, 0f, 0f, 0f);
             SetPanel(Panels.Top, 0f, 1f, 0f, 1f);
+            SetPanel(Panels.Hole, 0f, 0f, 0f, 0f);
             return;
         }
 
@@ -187,6 +213,7 @@ public class SpotlightDim : BaseOverlay
         SetPanel(Panels.Right, hole.XMax, 0f, 1f, 1f);
         SetPanel(Panels.Bottom, hole.XMin, 0f, hole.XMax, hole.YMin);
         SetPanel(Panels.Top, hole.XMin, hole.YMax, hole.XMax, 1f);
+        SetPanel(Panels.Hole, hole.XMin, hole.YMin, hole.XMax, hole.YMax);
     }
 
     private void SetPanel(Panels panel, float xMin, float yMin, float xMax, float yMax)

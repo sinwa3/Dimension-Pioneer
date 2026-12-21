@@ -48,7 +48,9 @@ public sealed class PlayerGathering : MonoBehaviour
     /// <summary> CDX : 같은 노드에 머문 시간만 계산하여 채집량을 지급한다 </summary>
     private void UpdateGathering(float deltaTime)
     {
-        GatheringNode node = _agent.velocity.sqrMagnitude < 0.0001f ? FindNearestNode() : null;
+        Vector3 velocity = _agent.velocity;
+        velocity.y = 0f;
+        GatheringNode node = velocity.sqrMagnitude < 0.0001f ? FindNearestNode(transform.position) : null;
         if (node != _currentNode || node == null)
         {
             _currentNode = node;
@@ -104,7 +106,7 @@ public sealed class PlayerGathering : MonoBehaviour
     }
 
     /// <summary> CDX : 채집 반경이 겹치면 가장 가까운 유효 노드를 선택한다 </summary>
-    private GatheringNode FindNearestNode()
+    public GatheringNode FindNearestNode(Vector3 position)
     {
         GatheringNode nearest = null;
         float nearestSquared = float.PositiveInfinity;
@@ -118,7 +120,7 @@ public sealed class PlayerGathering : MonoBehaviour
                 continue;
             }
 
-            float squared = (transform.position - node.transform.position).sqrMagnitude;
+            float squared = (position - node.transform.position).sqrMagnitude;
             if (squared <= data.Radius * data.Radius && squared < nearestSquared)
             {
                 nearestSquared = squared;

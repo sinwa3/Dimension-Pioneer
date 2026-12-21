@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary> CDX : 이동 경로와 실제 판매 결과에 따라 판매대 표지와 이펙트를 갱신한다 </summary>
-[DefaultExecutionOrder(100)]
+[DefaultExecutionOrder(110)]
 [RequireComponent(typeof(InventorySaleStand), typeof(PlayerMoveTarget), typeof(BoxCollider))]
 [DisallowMultipleComponent]
 public sealed class SaleStandVisual : MonoBehaviour
@@ -11,6 +11,7 @@ public sealed class SaleStandVisual : MonoBehaviour
     public enum State { Idle, Hover, Approaching, Selling, Completed, Empty }
 
     [SerializeField] private Sprite _creditIcon;
+    [SerializeField] private StorageChestVisual _nearbyStorage;
     [SerializeField, Min(0.1f)] private float _ringRadius = 1.55f;
     [SerializeField, Min(0)] private float _floatHeight = 0.15f;
     [SerializeField, Min(0.1f)] private float _period = 1.5f;
@@ -187,5 +188,7 @@ public sealed class SaleStandVisual : MonoBehaviour
         anchor.y = _box.bounds.max.y + 0.1f + 1.35f * lift
             + _floatHeight * (1 + Mathf.Sin(Time.time * 2 * Mathf.PI / _period));
         _badge.FaceCamera(view, anchor, _scale + 0.2f * bounce, spin, pulse);
+        if (_nearbyStorage != null && _nearbyStorage.isActiveAndEnabled)
+            _badge.LiftAbove(view, _nearbyStorage.Badge);
     }
 }

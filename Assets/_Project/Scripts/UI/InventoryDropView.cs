@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 /// <summary> CDX : 슬롯 묶음을 드래그하고 확인한 물품을 플레이어 발밑에 놓는다 </summary>
 [RequireComponent(typeof(InventoryView))]
-public sealed class InventoryDropView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+public sealed class InventoryDropView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
 {
     [SerializeField] private DroppedInventoryStack _dropPrefab;
 
@@ -29,6 +29,15 @@ public sealed class InventoryDropView : MonoBehaviour, IBeginDragHandler, IDragH
         CancelDrop();
     }
 
+    public void OnPointerClick(PointerEventData data)
+    {
+        if (data.button != PointerEventData.InputButton.Left || data.dragging || _item != null
+            || !InventoryDropPopup.SplitKeyHeld || !Managers.Input.CanReceivePlayer) return;
+        var hit = data.pointerPressRaycast.gameObject;
+        if (hit != null && _view.TryGetSlot(hit.transform, out var cell))
+            InventoryDropPopup.OpenSplit(_view.Inventory, cell);
+    }
+
     /// <summary> CDX : 왼쪽 버튼으로 집은 슬롯의 현재 물품과 수량을 기록한다 </summary>
     public void OnBeginDrag(PointerEventData data)
     {
@@ -46,6 +55,7 @@ public sealed class InventoryDropView : MonoBehaviour, IBeginDragHandler, IDragH
             return;
         }
 
+        data.eligibleForClick = false;
         _quantity = _view.Inventory.GetQuantity(_cell.x, _cell.y);
         _view.Inventory.OnInventoryChanged += HandleInventoryChanged;
         _blockedInput = input;
@@ -94,7 +104,7 @@ public sealed class InventoryDropView : MonoBehaviour, IBeginDragHandler, IDragH
             return;
         }
 
-        _popup.SetStack(_item.name, _quantity, ConfirmDrop, HandlePopupDestroyed);
+        _popup.SetStack(_item, _quantity, ConfirmDrop, HandlePopupDestroyed);
     }
 
     /// <summary> CDX : 판매나 채집으로 선택한 묶음이 바뀌면 이전 선택을 취소한다 </summary>

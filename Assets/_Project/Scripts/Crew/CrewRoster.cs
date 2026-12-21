@@ -19,8 +19,6 @@ public class CrewRoster : MonoBehaviour
     [Header("대원 스폰 포인트")]
     [SerializeField] private GameObject _spawnPoint;
 
-    [Header("테스트용 보유한 침대 개수")]
-    [SerializeField] private int _bedCount = 1;
 
     [Header("테스트용 같은 채집원 고용 인원 수")]
     [SerializeField] private int _gathererHiredCount = 0;
@@ -34,11 +32,14 @@ public class CrewRoster : MonoBehaviour
     [Header("크루 업그레이드용")]
     [SerializeField] private CrewUpgrade _crewUpgrade;
 
+    [Header("숙소 스크립트 참조")]
+    [SerializeField] private Shelter _shelter;
+
 
     #endregion
     // 프로퍼티
 
-    public int BedCount => _bedCount;
+    public int BedCount => _shelter.BedCount;
     public int GathererHiredCount => _gathererHiredCount;
     public int ExplorerHiredCount => _explorerHiredCount;
     public int CrewCount => _crewCount;
@@ -76,7 +77,7 @@ public class CrewRoster : MonoBehaviour
     /// <returns></returns>
     public ECrewHirableState CheckHirable(CrewData data)
     {
-        if(_crewCount >= _bedCount)
+        if(_crewCount >= BedCount)
         {
             CPrint.Log("여유 침대가 없습니다. 고용 불가");
 

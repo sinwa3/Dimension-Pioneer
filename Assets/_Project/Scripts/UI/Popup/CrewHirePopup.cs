@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary> GYH : 침대 수와 비용을 보여 주고 대원을 고용하는 팝업 </summary>
-// 연 쪽이 바로 Set과 SetHireInfo를 부른다. 고용한 뒤에도 SetHireInfo를 다시 불러 침대와 비용을 맞춘다
+// 연 쪽에서 Set, SetHireInfo 호출 (고용 뒤에는 SetHireInfo만 다시)
 public class CrewHirePopup : BasePopup
 {
     private enum Buttons
@@ -14,12 +14,18 @@ public class CrewHirePopup : BasePopup
 
     private enum Texts
     {
-        TitleText,
+        NameText,
         BedText,
         HireText,
+        ExplorerText,
     }
 
-    private const float DisabledAlpha = 0.5f;
+    [Header("버튼 글자")]
+    [SerializeField] private Color _textColor = Color.black;
+    [SerializeField] private Color _blockedTextColor = Color.white;
+
+    // 탐사원을 고용할 수 있게 되는 구역
+    private const int ExplorerZoneId = 3;
 
     private CurrencyManager _currency;
     private Func<bool> _tryHire;
@@ -44,7 +50,7 @@ public class CrewHirePopup : BasePopup
     {
         Get<Button>(Buttons.HireBtn).onClick.AddListener(HandleHireClicked);
 
-        // 소리 재생 중 예외가 나도 버튼이 동작하도록 버튼부터 연결한다
+        // 소리에서 예외가 나도 동작하게 버튼부터 연결
         Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
@@ -82,11 +88,11 @@ public class CrewHirePopup : BasePopup
     #region ===== 설정 =====
 
     /// <summary> GYH : 직군 이름과 고용할 때 부를 함수를 받는다 </summary>
-    // tryHire가 크레딧도 뺀다. 고용했으면 true를 돌려준다
+    // 크레딧도 tryHire에서 차감, 고용했으면 true
     public void Set(string crewName, Func<bool> tryHire)
     {
         _tryHire = tryHire;
-        Get<TMP_Text>(Texts.TitleText).text = $"{crewName} 고용";
+        Get<TMP_Text>(Texts.NameText).text = crewName;
         Refresh();
     }
 
@@ -107,7 +113,7 @@ public class CrewHirePopup : BasePopup
 
     private void HandleHireClicked()
     {
-        // 열고 닫히는 연출 중이거나 그사이 조건이 바뀌었으면 고용하지 않는다
+        // 연출 중이거나 조건이 바뀌었으면 고용 X
         if (!IsRaycastEnabled || GetBlockReason() != null)
         {
             Refresh();
@@ -151,7 +157,11 @@ public class CrewHirePopup : BasePopup
 
         Button hireButton = Get<Button>(Buttons.HireBtn);
         hireButton.interactable = blockReason == null;
-        hireButton.gameObject.GetOrAddComponent<CanvasGroup>().alpha = blockReason == null ? 1f : DisabledAlpha;
+        Get<TMP_Text>(Texts.HireText).color = blockReason == null ? _textColor : _blockedTextColor;
+
+        // TODO : 탐사원이 깃발을 오가게 되면 고용 버튼으로 교체
+        Get<TMP_Text>(Texts.ExplorerText).text = Managers.Zone.IsOpened(ExplorerZoneId)
+            ? "준비 중" : $"{ExplorerZoneId}구역 개방 후 고용";
     }
 
     private void HandleCurrencyChanged(CurrencyType type, double amount)

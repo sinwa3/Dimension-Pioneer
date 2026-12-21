@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -23,7 +24,11 @@ public class CrewUpgrade : MonoBehaviour
     public int GathererLevel => _gathererLevel;
     public int ExplorerLevel => _explorerLevel;
 
-    private static bool TryNextUpgradeCostJugdement(CrewUpgradeData data, int currentLevel, out List<CurrencyCost> costs)
+    /// <summary> GYH : 강화 단계가 오른 직후 알림 </summary>
+    public event Action OnCrewUpgraded;
+
+    // GYH : 강화 화면에서 다음 비용을 보여 주려고 public
+    public static bool TryNextUpgradeCostJugdement(CrewUpgradeData data, int currentLevel, out List<CurrencyCost> costs)
     {            
         costs = new List<CurrencyCost>();
 
@@ -151,8 +156,17 @@ public class CrewUpgrade : MonoBehaviour
             _explorerLevel++;
         }
 
+        OnCrewUpgraded?.Invoke();
+
         // 성공 상태로 변경
         return EUpgradableState.Success;
        
     }   
+
+    /// <summary> GYH : 저장된 강화 단계를 불러온다 </summary>
+    public void Import(CrewSaveData saveData)
+    {
+        _gathererLevel = saveData.GathererUpgradeLevel;
+        _explorerLevel = saveData.ExplorerUpgradeLevel;
+    }
 }

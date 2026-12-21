@@ -70,7 +70,7 @@ public class LoadingHUD : BaseHUD
             // 일시정지한 채 씬을 바꿔도 게이지가 멈추지 않게 한다
             loadingSlider.value = Mathf.MoveTowards(loadingSlider.value, targetProgress, Time.unscaledDeltaTime);
 
-            SetLoadingText($"로딩 중 ({Mathf.FloorToInt(loadingSlider.value * 100f)}%)");
+            SetLoadingText($"불러오는 중 {Mathf.FloorToInt(loadingSlider.value * 100f)}%");
 
             await UniTask.Yield(PlayerLoopTiming.Update, token);
         }
@@ -78,14 +78,7 @@ public class LoadingHUD : BaseHUD
         // 목표 진행률에 정확히 도달했는지 확인하고 마지막 값을 반영한다.
         loadingSlider.value = targetProgress;
 
-        if (targetProgress >= 1f)
-        {
-            SetLoadingText("로딩 완료 (100%)");
-        }
-        else
-        {
-            SetLoadingText($"로딩 중 ({Mathf.FloorToInt(targetProgress * 100f)}%)");
-        }
+        SetLoadingText($"불러오는 중 {Mathf.FloorToInt(targetProgress * 100f)}%");
     }
 
     #region ===== 배경 애니메이션 =====
