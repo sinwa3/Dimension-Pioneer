@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1594957019834762869}
   - component: {fileID: 2041695924828448927}
   - component: {fileID: 6270035385113452685}
+  - component: {fileID: 7244511465430280524}
   m_Layer: 0
   m_Name: coin
   m_TagString: Untagged
@@ -83,3 +84,21 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7244511465430280524
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1337889522871841993}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a62bd910475b11a4886ec929d0374964, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _popDuration: 0.45
+  _popHeight: 1.4
+  _spreadRadius: 1.3
+  _stayDuration: 0.35
+  _magnetSpeed: 14
+  _collectDistance: 0.35

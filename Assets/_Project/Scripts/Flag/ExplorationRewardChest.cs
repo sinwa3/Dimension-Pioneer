@@ -67,7 +67,7 @@ public class ExplorationRewardChest : PoolObj
 
     #region ===== 연출 실행 =====
     /// <summary> KMJ: 지정된 위치에 상자를 스폰하고 뚜껑 개봉 및 코인 방출 연출 시작 </summary>
-    public void OpenChest(Vector3 targetPoint, int coinVisualCount, double totalCreditAmount, Transform collectorTarget)
+    public void OpenChest(Vector3 targetPoint, int coinVisualCount, double totalCreditAmount, Transform collectorTarget, string lootName = "탐사 보상 상자")
     {
         if (_sequenceCoroutine != null)
         {
@@ -75,10 +75,10 @@ public class ExplorationRewardChest : PoolObj
         }
 
         ResetChestVisual();
-        _sequenceCoroutine = StartCoroutine(CoOpenSequence(targetPoint, coinVisualCount, totalCreditAmount, collectorTarget));
+        _sequenceCoroutine = StartCoroutine(CoOpenSequence(targetPoint, coinVisualCount, totalCreditAmount, collectorTarget, lootName));
     }
 
-    private IEnumerator CoOpenSequence(Vector3 targetPoint, int coinVisualCount, double totalCreditAmount, Transform collectorTarget)
+    private IEnumerator CoOpenSequence(Vector3 targetPoint, int coinVisualCount, double totalCreditAmount, Transform collectorTarget, string lootName)
     {
         // 1단계: 상자가 살짝 위에서 떨어지며 착지
         Vector3 startPos = targetPoint + Vector3.up * _spawnDropHeight;
@@ -126,7 +126,7 @@ public class ExplorationRewardChest : PoolObj
 
         if (Managers.UI != null)
         {
-            Managers.UI.OpenToastMessage($"탐사 보상 상자 발견! 크레딧 +{totalCreditAmount:N0}", allowDuplicate: true);
+            Managers.UI.OpenToastMessage($"{lootName} 발견! 크레딧 +{totalCreditAmount:N0}", allowDuplicate: true);
         }
 
         // 4단계: 사라지기 전 대기 (while + Time.deltaTime 방식)

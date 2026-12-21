@@ -19,6 +19,8 @@ public class ExplorationManager
 
     #region ==== 상수 ====
     private const float LootDropChance = 0.2f;
+    private const int TerrainDataLootId = 4;
+    private const float TerrainDataBonusProgress = 0.15f; // 지형 데이터 발견 시 즉시 상승량 (+15%)
     private const string RewardChestPrefabPath = ResourceKey.Path.Prefab + "Exploration/ExplorationRewardChest";
     #endregion
 
@@ -462,15 +464,15 @@ public class ExplorationManager
             return;
         }
 
-        if (Managers.Table == null || Managers.Table.Loot == null)
+        LootData lootData = PickRandomLootData();
+        if (lootData == null)
         {
-            CPrint.Warning("[ExplorationManager] LootTable이 로드되지 않았습니다.");
             return;
         }
 
-        LootData lootData = Managers.Table.Loot.Get(1);
-        if (lootData == null)
+        if (lootData.ID == TerrainDataLootId)
         {
+            GrantTerrainData(zoneId, lootData.Name);
             return;
         }
 
@@ -484,7 +486,7 @@ public class ExplorationManager
             // 프리팹 미배치 상태에서도 테스트 가능하도록 즉시 지급 폴백
             CPrint.Warning($"[ExplorationManager] 보상 상자 프리팹이 없어 즉시 지급합니다: {RewardChestPrefabPath}");
             Managers.Currency?.Add(CurrencyType.Credit, creditAmount);
-            Managers.UI?.OpenToastMessage($"탐사 보상 획득! 크레딧 +{creditAmount:N0}", allowDuplicate: true);
+            Managers.UI?.OpenToastMessage($"{lootData.Name} 발견! 크레딧 +{creditAmount:N0}", allowDuplicate: true);
             return;
         }
 
@@ -496,17 +498,82 @@ public class ExplorationManager
             return;
         }
 
-        chest.OpenChest(spawnPos, lootData.CoinCount, creditAmount, playerTarget);
-        CPrint.Log($"[ExplorationManager] {zoneId}구역 깃발 위치에 보상 상자 스폰! 지급 예정 크레딧: {creditAmount}");
+        string lootName = string.IsNullOrEmpty(lootData.Name) ? "탐사 보상 상자" : lootData.Name;
+        chest.OpenChest(spawnPos, lootData.CoinCount, creditAmount, playerTarget, lootName);
+    }
+
+    /// <summary> KMJ: LootTable의 Weight를 반영해 전리품 1종을 랜덤 선택 </summary>
+    private LootData PickRandomLootData()
+    {
+        if (Managers.Table == null || Managers.Table.Loot == null)
+        {
+            CPrint.Warning("[ExplorationManager] LootTable이 로드되지 않았습니다.");
+            return null;
+        }
+
+        int totalWeight = 0;
+        foreach (LootData row in Managers.Table.Loot.Map.Values)
+        {
+            if (row.Weight > 0)
+            {
+                totalWeight += row.Weight;
+            }
+        }
+
+        if (totalWeight <= 0)
+        {
+            return Managers.Table.Loot.Get(1);
+        }
+
+        int roll = UnityEngine.Random.Range(0, totalWeight);
+        int cumulative = 0;
+
+        foreach (LootData row in Managers.Table.Loot.Map.Values)
+        {
+            if (row.Weight <= 0)
+            {
+                continue;
+            }
+
+            cumulative += row.Weight;
+            if (roll < cumulative)
+            {
+                return row;
+            }
+        }
+
+        return Managers.Table.Loot.Get(1);
+    }
+
+    /// <summary> KMJ: 지형 데이터 발견 시 해당 구역의 탐사도를 즉시 올려주고 알림 표시 </summary>
+    private void GrantTerrainData(int zoneId, string lootName)
+    {
+        if (IsZoneOpened(zoneId) || GetProgress(zoneId) >= 1f)
+        {
+            Managers.UI?.OpenToastMessage($"{lootName} 발견! 이미 탐사가 완료된 구역입니다.", allowDuplicate: true);
+            CPrint.Log($"[ExplorationManager] {zoneId}구역 {lootName} 발견 (이미 탐사 완료)");
+            return;
+        }
+
+        AddProgress(zoneId, TerrainDataBonusProgress);
+
+        float currentProgress = GetProgress(zoneId);
+        int bonusPercent = Mathf.RoundToInt(TerrainDataBonusProgress * 100f);
+        string message = currentProgress >= 1f ? $"{lootName} 발견! {zoneId}구역 탐사 완료 (개방 가능)" : $"{lootName} 발견! {zoneId}구역 탐사도 +{bonusPercent}%";
+
+        Managers.UI?.OpenToastMessage(message, allowDuplicate: true);
+        CPrint.Log($"[ExplorationManager] {zoneId}구역 {lootName} 발견! 탐사도 +{bonusPercent}% (현재: {currentProgress:P0})");
     }
 
     private Vector3 GetRewardSpawnPosition(int zoneId)
     {
         if (_flagsByZone.TryGetValue(zoneId, out ExplorationFlag flag) && flag != null)
         {
+            CPrint.Log($"[SpawnDebug] zone={zoneId}, ref={flag.RewardPoint.name}, pos={flag.RewardPoint.position}");
             return flag.RewardPoint.position;
         }
 
+        CPrint.Warning($"[SpawnDebug] zone={zoneId} 깃발이 등록되지 않아 (0,0,0) 반환");
         return Vector3.zero;
     }
 
@@ -685,16 +752,16 @@ public class ExplorationManager
     /// <summary> KMJ: 에디터 테스트용 2구역 보상 상자 강제 스폰 (F6) </summary>
     private void TestSpawnRewardChestZone2()
     {
-        if (Managers.Table == null || Managers.Table.Loot == null)
+        LootData lootData = PickRandomLootData();
+        if (lootData == null)
         {
-            CPrint.Warning("[Test F6] LootTable이 로드되지 않았습니다.");
+            CPrint.Warning("[Test F6] LootTable에서 전리품 데이터를 찾을 수 없습니다.");
             return;
         }
 
-        LootData lootData = Managers.Table.Loot.Get(1);
-        if (lootData == null)
+        if (lootData.ID == TerrainDataLootId)
         {
-            CPrint.Warning("[Test F6] LootTable에서 1번 데이터를 찾을 수 없습니다.");
+            GrantTerrainData(2, lootData.Name);
             return;
         }
 
@@ -712,8 +779,9 @@ public class ExplorationManager
         ExplorationRewardChest chest = chestPoolObj.GetComponent<ExplorationRewardChest>();
         if (chest != null)
         {
-            chest.OpenChest(spawnPos, lootData.CoinCount, creditAmount, playerTarget);
-            CPrint.Log($"[Test F6] 2구역 상자 강제 스폰 완료! 지급 크레딧: {creditAmount}");
+            string lootName = string.IsNullOrEmpty(lootData.Name) ? "탐사 보상 상자" : lootData.Name;
+            chest.OpenChest(spawnPos, lootData.CoinCount, creditAmount, playerTarget, lootName);
+            CPrint.Log($"[Test F6] 2구역 상자 강제 스폰 완료! 전리품: {lootName}, 지급 크레딧: {creditAmount}");
         }
     }
     #endregion
