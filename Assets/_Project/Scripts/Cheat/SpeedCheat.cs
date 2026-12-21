@@ -10,15 +10,6 @@ public class SpeedCheat : BaseCheat
 
     public override string Title => $"속도 (x{_timeScale})";
 
-    // 팝업이 일시정지를 풀며 1로 돌린 속도를 다시 적용
-    public override void OnUpdate()
-    {
-        if (!Mathf.Approximately(_timeScale, 1f) && Mathf.Approximately(Time.timeScale, 1f))
-        {
-            Time.timeScale = _timeScale;
-        }
-    }
-
     protected override void BuildRows()
     {
         Transform row = AddRow();
@@ -32,12 +23,7 @@ public class SpeedCheat : BaseCheat
     private void SetTimeScale(float timeScale)
     {
         _timeScale = timeScale;
-
-        // 일시정지 중이면 풀린 뒤에 적용
-        if (Time.timeScale > 0f)
-        {
-            Time.timeScale = timeScale;
-        }
+        Time.timeScale = timeScale;
     }
 }
 #endif

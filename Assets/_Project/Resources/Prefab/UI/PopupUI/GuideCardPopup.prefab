@@ -754,22 +754,53 @@ MonoBehaviour:
   _bgUpOffsetY: 10
   _bgDownDistance: 0
   _cards:
-  - Title: "\uCC28\uC6D0 \uAC1C\uCC99\uB2E8"
+  - Topic: 0
+    Title: "\uCC28\uC6D0 \uAC1C\uCC99\uB2E8"
     Picture: {fileID: 21300000, guid: a916991a4c272f94193d88ec499c553a, type: 3}
     Headline: "\uC548\uAC1C \uB080 \uD611\uACE1\uC5D0 \uB3C4\uCC29\uD588\uC2B5\uB2C8\uB2E4"
     Detail: "\uC790\uC6D0\uC744 \uBAA8\uC544 \uAD6C\uC5ED\uC744 \uD558\uB098\uC529
       \uAC1C\uCC99\uD558\uC138\uC694"
-  - Title: "\uCE90\uC11C \uD314\uAE30"
+  - Topic: 0
+    Title: "\uCE90\uC11C \uD314\uAE30"
     Picture: {fileID: 21300000, guid: d1cc789d07db37d429768e99b4df637f, type: 3}
     Headline: "\uD06C\uB9AC\uC2A4\uD138\uC744 \uCE90\uC11C \uD310\uB9E4\uB300\uC5D0\uC11C
       \uD31D\uB2C8\uB2E4"
     Detail: "\uBC88 \uD06C\uB808\uB527\uC73C\uB85C \uB300\uC6D0\uC744 \uACE0\uC6A9\uD558\uACE0
       \uC0AC\uB839\uAD00\uC744 \uAC15\uD654\uD558\uC138\uC694"
-  - Title: "\uC870\uC791"
+  - Topic: 0
+    Title: "\uC870\uC791"
     Picture: {fileID: 21300000, guid: 3a639951a23aa4c4b8d1187ba194c4e8, type: 3}
     Headline: "\uBC14\uB2E5\uC744 \uC6B0\uD074\uB9AD\uD558\uBA74 \uAC78\uC5B4\uAC11\uB2C8\uB2E4"
     Detail: "\uD06C\uB9AC\uC2A4\uD138\uC774\uB098 \uD310\uB9E4\uB300\uB97C \uC6B0\uD074\uB9AD\uD558\uBA74
       \uC606\uAE4C\uC9C0 \uAC78\uC5B4\uAC11\uB2C8\uB2E4"
+  - Topic: 1
+    Title: "\uAD6C\uC5ED \uD0D0\uC0AC"
+    Picture: {fileID: 21300000, guid: cf2623d4d192dca4f88c6f8423ac89fe, type: 3}
+    Headline: "\uAE43\uBC1C \uC704\uC5D0 \uC11C \uC788\uC73C\uBA74 \uD0D0\uC0AC\uB3C4\uAC00
+      \uC624\uB985\uB2C8\uB2E4"
+    Detail: "\uD0D0\uC0AC\uD560\uC218\uB85D \uC548\uAC1C\uAC00 \uC605\uC5B4\uC9D1\uB2C8\uB2E4"
+  - Topic: 1
+    Title: "\uAD6C\uC5ED \uD0D0\uC0AC"
+    Picture: {fileID: 21300000, guid: cf2623d4d192dca4f88c6f8423ac89fe, type: 3}
+    Headline: "\uD0D0\uC0AC\uB3C4 100%\uBA74 \uC870\uBA85\uD0D1\uC774 \uB098\uD0C0\uB0A9\uB2C8\uB2E4"
+    Detail: "\uC870\uBA85\uD0D1\uC744 \uCF1C\uBA74 \uC0C8 \uAD6C\uC5ED\uC774 \uC5F4\uB9BD\uB2C8\uB2E4"
+  - Topic: 2
+    Title: "\uC870\uBA85\uD0D1"
+    Picture: {fileID: 21300000, guid: dfea8929f8420694c9b013b115ada87d, type: 3}
+    Headline: "\uC870\uBA85\uD0D1\uC5D0 \uC790\uC6D0\uC744 \uB123\uC73C\uC138\uC694"
+    Detail: "\uC790\uC6D0\uC744 \uB4E4\uACE0 \uC704\uC5D0 \uC11C \uC788\uC73C\uBA74
+      \uB4E4\uC5B4\uAC11\uB2C8\uB2E4"
+  - Topic: 2
+    Title: "\uC870\uBA85\uD0D1"
+    Picture: {fileID: 21300000, guid: dfea8929f8420694c9b013b115ada87d, type: 3}
+    Headline: "\uB2E4 \uCC44\uC6B0\uBA74 \uAD6C\uC5ED\uC774 \uC5F4\uB9BD\uB2C8\uB2E4"
+    Detail: "\uC0C8 \uAD6C\uC5ED\uC5D0\uB294 \uC0C8\uB85C\uC6B4 \uC790\uC6D0\uC774
+      \uC788\uC2B5\uB2C8\uB2E4"
+  - Topic: 3
+    Title: "\uBE44\uCF58"
+    Picture: {fileID: 21300000, guid: a549193ff171bbd4d8d3d574a715545f, type: 3}
+    Headline: "\uBE44\uCF58\uC5D0 \uACF5\uBA85\uC11D 100\uAC1C\uB97C \uCC44\uC6B0\uC138\uC694"
+    Detail: "\uBE44\uCF58\uC774 \uCF1C\uC9C0\uBA74 \uAC1C\uCC99\uC774 \uB05D\uB0A9\uB2C8\uB2E4"
   _dots:
   - {fileID: 3591262156577287900}
   - {fileID: 1694048858684647860}

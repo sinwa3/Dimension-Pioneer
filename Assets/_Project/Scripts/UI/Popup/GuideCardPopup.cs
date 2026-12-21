@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary> GYH : 그림과 글로 된 설명을 한 장씩 넘겨 보는 팝업 </summary>
-// 장마다 들어가는 그림과 글은 프리팹에서 입력
+// 장마다 들어가는 주제, 그림, 글은 프리팹에서 입력
 public class GuideCardPopup : BasePopup
 {
     private enum Buttons
@@ -30,6 +32,7 @@ public class GuideCardPopup : BasePopup
     [Serializable]
     private sealed class GuideCard
     {
+        public GuideTopic Topic;
         public string Title;
         public Sprite Picture;
         public string Headline;
@@ -38,11 +41,12 @@ public class GuideCardPopup : BasePopup
 
     private const string NextLabel = "다음";
     private const float DisabledAlpha = 0.4f;
+    private const float DotInterval = 34f;
 
     [SerializeField] private GuideCard[] _cards;
 
     [Header("몇 번째 장인지 보여 주는 점")]
-    [SerializeField] private Image[] _dots;
+    [SerializeField] private List<Image> _dots;
     [SerializeField] private Color _dotColor = Color.gray;
     [SerializeField] private Color _currentDotColor = Color.cyan;
 
@@ -52,6 +56,7 @@ public class GuideCardPopup : BasePopup
     [SerializeField] private Color _lastColor = Color.yellow;
     [SerializeField] private Color _lastTextColor = Color.black;
 
+    private GuideCard[] _shownCards;
     private string _lastLabel = "시작하기";
     private int _index;
 
@@ -60,6 +65,8 @@ public class GuideCardPopup : BasePopup
         Bind<Button>(typeof(Buttons));
         Bind<TMP_Text>(typeof(Texts));
         Bind<Image>(typeof(Images));
+
+        SetTopics(new[] { GuideTopic.Intro });
     }
 
     protected override void OnStart()
@@ -67,14 +74,14 @@ public class GuideCardPopup : BasePopup
         Get<Button>(Buttons.PrevBtn).onClick.AddListener(HandlePrevClicked);
         Get<Button>(Buttons.NextBtn).onClick.AddListener(HandleNextClicked);
 
+        if (_shownCards.Length == 0)
+        {
+            Close();
+            return;
+        }
+
+        ArrangeDots();
         ShowCard(0);
-
-        // 소리에서 예외가 나도 버튼은 동작하게 마지막에 호출
-        Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
-    }
-
-    protected override void OnUpdate()
-    {
     }
 
     public override void OnInputKey()
@@ -89,10 +96,19 @@ public class GuideCardPopup : BasePopup
         }
     }
 
-    protected override void DestroyOverride()
+    /// <summary> GYH : 보여 줄 주제를 정한다. 정하지 않으면 게임 초기 설명 </summary>
+    // 팝업을 연 직후에 호출 (순서는 프리팹의 카드 순서)
+    public void SetTopics(IEnumerable<GuideTopic> topics)
     {
-        Get<Button>(Buttons.PrevBtn)?.onClick.RemoveAllListeners();
-        Get<Button>(Buttons.NextBtn)?.onClick.RemoveAllListeners();
+        _shownCards = _cards.Where(card => topics.Contains(card.Topic)).ToArray();
+
+        foreach (GuideTopic topic in topics)
+        {
+            if (_shownCards.All(card => card.Topic != topic))
+            {
+                CPrint.Error($"[GuideCardPopup] 프리팹에 {topic} 카드가 없습니다.");
+            }
+        }
     }
 
     /// <summary> GYH : 마지막 장의 버튼 글자를 바꾼다 </summary>
@@ -108,7 +124,7 @@ public class GuideCardPopup : BasePopup
 
     private void HandleNextClicked()
     {
-        if (_index == _cards.Length - 1)
+        if (_index >= _shownCards.Length - 1)
         {
             Close();
             return;
@@ -117,17 +133,35 @@ public class GuideCardPopup : BasePopup
         ShowCard(_index + 1);
     }
 
+    /// <summary> GYH : 보여 줄 장 수만큼 점을 표시한다 </summary>
+    private void ArrangeDots()
+    {
+        while (_dots.Count < _shownCards.Length)
+        {
+            _dots.Add(Instantiate(_dots[0], _dots[0].transform.parent));
+        }
+
+        float firstX = (_shownCards.Length - 1) * -0.5f * DotInterval;
+
+        for (int i = 0; i < _dots.Count; i++)
+        {
+            RectTransform dot = _dots[i].rectTransform;
+            dot.anchoredPosition = new Vector2(firstX + i * DotInterval, dot.anchoredPosition.y);
+            dot.gameObject.SetActive(i < _shownCards.Length);
+        }
+    }
+
     private void ShowCard(int index)
     {
         _index = index;
-        GuideCard card = _cards[index];
+        GuideCard card = _shownCards[index];
 
         Get<TMP_Text>(Texts.TitleText).text = card.Title;
         Get<TMP_Text>(Texts.HeadlineText).text = card.Headline;
         Get<TMP_Text>(Texts.DetailText).text = card.Detail;
         Get<Image>(Images.PictureImg).sprite = card.Picture;
 
-        for (int i = 0; i < _dots.Length; i++)
+        for (int i = 0; i < _dots.Count; i++)
         {
             _dots[i].color = i == index ? _currentDotColor : _dotColor;
         }
@@ -142,7 +176,7 @@ public class GuideCardPopup : BasePopup
         prevButton.interactable = _index > 0;
         prevButton.gameObject.GetOrAddComponent<CanvasGroup>().alpha = _index > 0 ? 1f : DisabledAlpha;
 
-        bool isLast = _index == _cards.Length - 1;
+        bool isLast = _index == _shownCards.Length - 1;
         Get<Button>(Buttons.NextBtn).image.color = isLast ? _lastColor : _nextColor;
 
         TMP_Text nextText = Get<TMP_Text>(Texts.NextText);

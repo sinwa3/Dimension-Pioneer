@@ -22,28 +22,6 @@ public class GameMenuPopup : BasePopup
         Get<Button>(Buttons.ResumeBtn).onClick.AddListener(HandleResumeClicked);
         Get<Button>(Buttons.SettingBtn).onClick.AddListener(HandleSettingClicked);
         Get<Button>(Buttons.TitleBtn).onClick.AddListener(HandleTitleClicked);
-
-        // 소리에서 예외가 나도 동작하게 버튼부터 연결
-        Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
-    }
-
-    protected override void OnUpdate()
-    {
-    }
-
-    public override void OnInputKey()
-    {
-        if (Managers.Input.TryUseEsc())
-        {
-            Close();
-        }
-    }
-
-    protected override void DestroyOverride()
-    {
-        Get<Button>(Buttons.ResumeBtn)?.onClick.RemoveAllListeners();
-        Get<Button>(Buttons.SettingBtn)?.onClick.RemoveAllListeners();
-        Get<Button>(Buttons.TitleBtn)?.onClick.RemoveAllListeners();
     }
 
     private void HandleResumeClicked()

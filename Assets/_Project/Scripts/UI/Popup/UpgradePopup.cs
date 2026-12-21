@@ -70,21 +70,6 @@ public class UpgradePopup : BasePopup
         Get<Button>(Buttons.CommanderTabBtn).onClick.AddListener(() => ShowTab(Tab.Commander));
         Get<Button>(Buttons.CrewTabBtn).onClick.AddListener(() => ShowTab(Tab.Crew));
         Get<Button>(Buttons.DormTabBtn).onClick.AddListener(() => ShowTab(Tab.Dorm));
-
-        // 소리에서 예외가 나도 동작하게 버튼부터 연결
-        Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
-    }
-
-    protected override void OnUpdate()
-    {
-    }
-
-    public override void OnInputKey()
-    {
-        if (Managers.Input.TryUseEsc())
-        {
-            Close();
-        }
     }
 
     protected override void DestroyOverride()

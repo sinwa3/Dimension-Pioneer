@@ -1,3 +1,4 @@
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -42,31 +43,12 @@ public class SettingsPopup : BasePopup
         Get<Button>(Buttons.GuideBtn).onClick.AddListener(HandleGuideClicked);
         Get<Button>(Buttons.ResetBtn).onClick.AddListener(HandleResetClicked);
 
-        // 소리에서 예외가 나도 동작하게 버튼부터 연결
         InitializeSlider(Sliders.BgmSlider, Texts.BgmValueText, Managers.Sound.GetBgmVolume(), Managers.Sound.SetBgmVolume);
         InitializeSlider(Sliders.SfxSlider, Texts.SfxValueText, Managers.Sound.GetSfxVolume(), Managers.Sound.SetSfxVolume);
-        Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
-    }
-
-    protected override void OnUpdate()
-    {
-    }
-
-    public override void OnInputKey()
-    {
-        if (Managers.Input.TryUseEsc())
-        {
-            Close();
-        }
     }
 
     protected override void DestroyOverride()
     {
-        Get<Slider>(Sliders.BgmSlider)?.onValueChanged.RemoveAllListeners();
-        Get<Slider>(Sliders.SfxSlider)?.onValueChanged.RemoveAllListeners();
-        Get<Button>(Buttons.GuideBtn)?.onClick.RemoveAllListeners();
-        Get<Button>(Buttons.ResetBtn)?.onClick.RemoveAllListeners();
-
         // WebGL은 종료 때 PlayerPrefs가 저장되지 않아 팝업을 닫을 때 저장
         PlayerPrefs.Save();
     }
@@ -96,6 +78,7 @@ public class SettingsPopup : BasePopup
             return;
         }
 
+        popup.SetTopics(Managers.Data.Current.Tutorial.SeenTopics.Prepend(GuideTopic.Intro));
         popup.SetLastLabel(GuideLastLabel);
         RestartTutorial();
     }
