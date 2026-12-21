@@ -15,6 +15,7 @@ public class GameScene : BaseScene
     private ShelterUpgrade _shelterUpgrade;
     private CrewRoster _crewRoster;
     private PlayerInventory _inventory;
+    private ResourceStock _stock;
     private bool _isNewGame;
 
     protected override void OnAwake()
@@ -42,6 +43,7 @@ public class GameScene : BaseScene
         LoadCrewUpgrade();
         LoadCrew();
         LoadInventory();
+        BindStock();
 
         // 채집원 수와 강화 단계를 쓰니 다 불러온 뒤에 호출
         SettleOffline();
@@ -58,6 +60,7 @@ public class GameScene : BaseScene
     private void OnDestroy()
     {
         UnsubscribeEvents();
+        ReleaseStock();
     }
 
     protected override void OnUpdate()
@@ -161,6 +164,37 @@ public class GameScene : BaseScene
 
         _inventory.Import(Managers.Data.Current.Player);
         SubscribeInventoryEvents();
+    }
+
+    /// <summary> GYH : 캔 자원을 씬의 보관함 물건으로 다루게 연결한다 </summary>
+    private void BindStock()
+    {
+        StorageInventory[] storages = FindObjectsOfType<StorageInventory>();
+
+        // 없으면 숫자로 보유
+        if (storages.Length == 0)
+        {
+            CPrint.Error("[GameScene] 씬에 StorageInventory가 없어 캔 자원을 보관함에 연결하지 않습니다.");
+            return;
+        }
+
+        _stock = new ResourceStock(storages);
+        Managers.Currency.BindStock(_stock);
+    }
+
+    private void ReleaseStock()
+    {
+        if (_stock == null)
+        {
+            return;
+        }
+
+        _stock.Release();
+
+        if (Managers.Currency != null)
+        {
+            Managers.Currency.BindStock(null);
+        }
     }
 
     #region ===== 오프라인 정산 =====

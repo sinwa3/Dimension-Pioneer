@@ -5,6 +5,7 @@ using System.Collections.Generic;
 public class CurrencyManager
 {
     private readonly Dictionary<CurrencyType, double> _amountMap = new();
+    private IResourceStock _stock;
 
     /// <summary> GYH : 보유량이 바뀌면 재화 종류와 바뀐 뒤의 양을 알린다 </summary>
     public event Action<CurrencyType, double> OnChanged;
@@ -12,6 +13,11 @@ public class CurrencyManager
     /// <summary> GYH : 지금 보유량을 반환한다 </summary>
     public double Get(CurrencyType type)
     {
+        if (IsStocked(type))
+        {
+            return _stock.Count(type);
+        }
+
         return _amountMap.TryGetValue(type, out double amount) ? amount : 0;
     }
 
@@ -23,9 +29,64 @@ public class CurrencyManager
             return;
         }
 
+        if (IsStocked(type))
+        {
+            _stock.Add(type, (int)Math.Min(amount, int.MaxValue));
+            return;
+        }
+
         _amountMap[type] = Get(type) + amount;
         RaiseChanged(type);
     }
+
+    #region ===== 보관함 연결 =====
+
+    /// <summary> GYH : 크레딧이 아닌 재화를 보관함 물건으로 다루게 연결한다. null이면 해제 </summary>
+    // 연결하지 않은 씬에서는 숫자로 보유
+    // 연결 중에는 숫자 보유량 사용 X
+    public void BindStock(IResourceStock stock)
+    {
+        if (_stock != null)
+        {
+            _stock.OnChanged -= RaiseChanged;
+        }
+
+        _stock = stock;
+
+        if (_stock != null)
+        {
+            _stock.OnChanged += RaiseChanged;
+        }
+
+        // 세는 곳이 바뀐 재화 알림
+        foreach (CurrencyType type in Enum.GetValues(typeof(CurrencyType)))
+        {
+            if (type != CurrencyType.None && type != CurrencyType.Credit)
+            {
+                RaiseChanged(type);
+            }
+        }
+    }
+
+    private bool IsStocked(CurrencyType type)
+    {
+        return _stock != null && type != CurrencyType.None && type != CurrencyType.Credit;
+    }
+
+    /// <summary> GYH : 낼 수 있는지 확인한 재화를 보관함에서 뺀다 </summary>
+    // 알림은 보관함이 바뀌면서 옴
+    private bool TakeFromStock(CurrencyType type, double amount)
+    {
+        if (_stock.TryTake(type, (int)Math.Ceiling(amount)))
+        {
+            return true;
+        }
+
+        CPrint.Error($"[CurrencyManager] 보관함에서 빼지 못했습니다. {type}: {amount}");
+        return false;
+    }
+
+    #endregion ===== 보관함 연결 =====
 
     #region ===== 쓰기 =====
 
@@ -46,7 +107,7 @@ public class CurrencyManager
 
         foreach (CurrencyCost cost in costs)
         {
-            // 같은 재화가 두 번 들어올 수 있어 합계로 본다
+            // 합계로 비교
             if (!CanSpend(cost.Type, cost.Amount) || Get(cost.Type) < GetTotalCost(costs, cost.Type))
             {
                 return false;
@@ -62,6 +123,11 @@ public class CurrencyManager
         if (!CanSpend(type, amount))
         {
             return false;
+        }
+
+        if (amount > 0 && IsStocked(type))
+        {
+            return TakeFromStock(type, amount);
         }
 
         if (amount > 0)
@@ -83,16 +149,25 @@ public class CurrencyManager
 
         foreach (CurrencyCost cost in costs)
         {
-            if (cost.Amount > 0)
+            if (cost.Amount > 0 && !IsStocked(cost.Type))
             {
                 _amountMap[cost.Type] = Get(cost.Type) - cost.Amount;
             }
         }
 
-        // 일부만 빠진 상태가 보이지 않게 다 차감한 뒤에 알린다
+        // 숫자 재화를 다 뺀 뒤에 보관함 차감
         foreach (CurrencyCost cost in costs)
         {
-            if (cost.Amount > 0)
+            if (cost.Amount > 0 && IsStocked(cost.Type))
+            {
+                TakeFromStock(cost.Type, cost.Amount);
+            }
+        }
+
+        // 숫자 재화는 다 차감한 뒤에 알림
+        foreach (CurrencyCost cost in costs)
+        {
+            if (cost.Amount > 0 && !IsStocked(cost.Type))
             {
                 RaiseChanged(cost.Type);
             }
@@ -120,7 +195,7 @@ public class CurrencyManager
 
     #region ===== 저장 =====
 
-    /// <summary> GYH : 저장 파일에 적을 보유량 목록을 만든다 </summary>
+    /// <summary> GYH : 저장할 보유량 목록을 만든다 </summary>
     public List<CurrencyAmount> Export()
     {
         List<CurrencyAmount> amounts = new();
@@ -217,7 +292,7 @@ public class CurrencyManager
 
         double amount = Get(type);
 
-        // 듣는 쪽 하나가 예외를 내도 나머지 알림은 간다
+        // 알림이 끊기는 것 방지
         foreach (Delegate handler in OnChanged.GetInvocationList())
         {
             try
@@ -230,4 +305,16 @@ public class CurrencyManager
             }
         }
     }
+}
+
+/// <summary> GYH : 캔 자원을 물건으로 보관하는 곳 </summary>
+public interface IResourceStock
+{
+    event Action<CurrencyType> OnChanged;
+
+    int Count(CurrencyType type);
+
+    bool TryTake(CurrencyType type, int amount);
+
+    void Add(CurrencyType type, int amount);
 }

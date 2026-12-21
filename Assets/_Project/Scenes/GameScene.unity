@@ -2935,7 +2935,7 @@ PrefabInstance:
     - target: {fileID: 8800000000000000111, guid: 752256311b457ce4bbd6fd9bd880d608,
         type: 3}
       propertyPath: _rules.Array.data[5].Step
-      value: 1
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 8800000000000000111, guid: 752256311b457ce4bbd6fd9bd880d608,
         type: 3}
@@ -2945,7 +2945,7 @@ PrefabInstance:
     - target: {fileID: 8800000000000000111, guid: 752256311b457ce4bbd6fd9bd880d608,
         type: 3}
       propertyPath: _rules.Array.data[5].Effect
-      value: "\uBCF4\uAD00\uD568 \uC2AC\uB86F\uB2F9 +1\uAC1C"
+      value: "\uBCF4\uAD00\uD568 \uC2AC\uB86F\uB2F9 +5\uAC1C"
       objectReference: {fileID: 0}
     - target: {fileID: 8800000000000000111, guid: 752256311b457ce4bbd6fd9bd880d608,
         type: 3}
@@ -4159,8 +4159,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8b4d327d08ceeb64b99e2d3617d92f65, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &479264747
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4171,8 +4171,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3e78f5ea87e47d74cbdc07b4dc99d652, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _lid: {fileID: 479264742}
   _openAngle: 85
 --- !u!114 &479264748
@@ -4185,8 +4185,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4e6628b6d27c7bf48863eb8cb6ae9cbe, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _storageId: Game_01
   _columns: 8
   _rows: 4
@@ -4201,8 +4201,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ec9c44c61bf2d2a408690f77912d1f86, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!208 &479264750
 NavMeshObstacle:
   m_ObjectHideFlags: 0
@@ -12213,7 +12213,7 @@ PrefabInstance:
     - target: {fileID: 6068393335223600442, guid: 09f04d7ddf0abce4e818c224859a936f,
         type: 3}
       propertyPath: _nearbyStorage
-      value:
+      value: 
       objectReference: {fileID: 479264747}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -17175,8 +17175,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c14475a5c5ce17a4c8d0cfd34c872553, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _hud: {fileID: 5782897275321349772}
   _flightDuration: 0.45
   _launchDelay: 0.18
@@ -17190,8 +17190,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 988524aedd22ad842bc2187cf7c83955, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _maxTokens: 50
   _radius: {x: 0.8, y: 2}
 --- !u!1 &5782897275321349771 stripped
@@ -17210,8 +17210,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c5af171aa69cb134c8e97d5a3c50e4cc, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _absorbTarget: {fileID: 5782897275321349773}
 --- !u!224 &5782897275321349773 stripped
 RectTransform:
