@@ -250,12 +250,12 @@ public class GatherAgent : MonoBehaviour
         
         if(_carriedAmount == _maxCarryCapacity && _deliveryMode == GatheringAssignmentManager.EGatherDeliveryMode.Store)
         {
-            _crewMover.MoveTo(_sellPoint.position);
+            _crewMover.MoveTo(_storePoint.position));
         }
 
         else if (_carriedAmount == _maxCarryCapacity && _deliveryMode == GatheringAssignmentManager.EGatherDeliveryMode.Sell)
         {
-            _crewMover.MoveTo(_storePoint.position);
+            _crewMover.MoveTo(_sellPoint.position);
         }
     }
 
