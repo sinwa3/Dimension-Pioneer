@@ -16,6 +16,7 @@ public sealed class CreditHUDFeedback : MonoBehaviour
     private float _elapsed = 1f;
 
     public Transform Layer => _layer.transform;
+    public TMP_FontAsset Font => _gain.font;
     public bool Available => isActiveAndEnabled && _canvas != null && _canvas.isActiveAndEnabled &&
         _layer != null && _layer.isActiveAndEnabled;
     public Vector2 Target
@@ -56,10 +57,10 @@ public sealed class CreditHUDFeedback : MonoBehaviour
         _gain.gameObject.SetActive(false);
     }
 
-    public void Pulse(double amount)
+    public void Pulse(double amount, double bonus = 0)
     {
         _elapsed = 0f;
-        _gain.text = $"+{amount:#,0.##}";
+        _gain.text = bonus > 0 ? $"+{amount:#,0.##}  <size=68%>(보너스 {bonus:#,0} 포함)</size>" : $"+{amount:#,0.##}";
         _gain.alpha = 1f;
         _gain.gameObject.SetActive(true);
     }
