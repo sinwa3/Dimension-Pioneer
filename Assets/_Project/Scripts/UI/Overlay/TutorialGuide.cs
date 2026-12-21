@@ -5,7 +5,7 @@ using UnityEngine.AI;
 using UnityEngine.UI;
 
 /// <summary> GYH : 채집, 판매, 강화, 고용을 한 단계씩 알려 주는 튜토리얼 </summary>
-// 누를 곳만 밝히고 글 한 줄 표시
+// 누를 곳만 밝히고 글 한 줄 표시 (탐사, 조명탑, 비콘은 설명 카드)
 public class TutorialGuide : BaseOverlay
 {
     // 딤(990)보다 위, 토스트(997)보다 아래
@@ -24,6 +24,14 @@ public class TutorialGuide : BaseOverlay
 
     // Crew.csv의 채집원 ID
     private const int GathererId = 1;
+
+    // Zone.csv의 심장부 ID
+    private const int BeaconZoneId = 6;
+
+    // 처음 열릴 때 카드로 설명할 기능
+    private static readonly GuideTopic[] CardTopics = { GuideTopic.Explore, GuideTopic.Lighthouse, GuideTopic.Beacon };
+
+    private const string CardLastLabel = "확인";
 
     private const string HireButtonName = "HireBtn";
     private const string UpgradeButtonName = "UpgradeBtn";
@@ -63,6 +71,7 @@ public class TutorialGuide : BaseOverlay
     private PlayerMoveTarget _saleTarget;
     private Button _hireButton;
     private Button _upgradeButton;
+    private bool _hasFlag;
 
     private int _lastQuantity;
     private bool _isGathered;
@@ -104,6 +113,7 @@ public class TutorialGuide : BaseOverlay
         _saleStand = FindObjectOfType<InventorySaleStand>();
         _saleStand?.TryGetComponent(out _saleTarget);
         _gatherer = Managers.Table.Crew.Get(GathererId);
+        _hasFlag = FindObjectOfType<ExplorationFlag>() != null;
 
         BaseHUD hud = Managers.UI.CurrentHUD;
 
@@ -116,7 +126,7 @@ public class TutorialGuide : BaseOverlay
         if (_player == null || _movement == null || _gathering == null || _inventory == null || _upgrades == null
             || _crewRoster == null || _saleTarget == null || _gatherer == null || _hireButton == null || _upgradeButton == null)
         {
-            CPrint.Error("[TutorialGuide] 안내할 대상을 찾을 수 없어 튜토리얼을 끕니다.");
+            CPrint.Error("[TutorialGuide] 안내할 대상을 찾을 수 없어 튜토리얼과 설명 카드를 끕니다.");
             enabled = false;
             return;
         }
@@ -141,6 +151,7 @@ public class TutorialGuide : BaseOverlay
         }
 
         UpdateGathered();
+        OpenNewCard();
 
         if (Save.Step >= TutorialStep.Done)
         {
@@ -314,6 +325,88 @@ public class TutorialGuide : BaseOverlay
     }
 
     #endregion ===== 단계 =====
+
+    #region ===== 설명 카드 =====
+
+    /// <summary> GYH : 처음 열린 기능이 있으면 설명 카드를 연다 </summary>
+    private void OpenNewCard()
+    {
+        if (Managers.UI.CurrentPopup != null || !Managers.Input.CanReceivePlayer)
+        {
+            return;
+        }
+
+        foreach (GuideTopic topic in CardTopics)
+        {
+            if (Save.SeenTopics.Contains(topic) || !IsUnlocked(topic))
+            {
+                continue;
+            }
+
+            if (IsOtherViewOpen())
+            {
+                return;
+            }
+
+            // 못 열어도 매 프레임 다시 열지 않게 먼저 저장
+            Save.SeenTopics.Add(topic);
+
+            GuideCardPopup popup = Managers.UI.OpenPopup<GuideCardPopup>();
+
+            if (popup != null)
+            {
+                popup.SetTopics(new[] { topic });
+                popup.SetLastLabel(CardLastLabel);
+            }
+
+            return;
+        }
+    }
+
+    /// <summary> GYH : 깃발 창이나 구역 개방 컷신이 나오는 중인지 </summary>
+    // 둘 다 UIManager가 모르는 화면이라 직접 확인
+    private static bool IsOtherViewOpen()
+    {
+        ZoneOpenDirector director = FindObjectOfType<ZoneOpenDirector>();
+
+        return FindObjectOfType<UI_ExplorationFlagPopup>() != null || (director != null && director.IsPlaying);
+    }
+
+    /// <summary> GYH : 카드로 설명할 기능이 열렸는지 </summary>
+    private bool IsUnlocked(GuideTopic topic)
+    {
+        switch (topic)
+        {
+            case GuideTopic.Explore:
+                return _hasFlag && Save.Step == TutorialStep.Done;
+
+            case GuideTopic.Lighthouse:
+                return IsAnyZoneExplored();
+
+            case GuideTopic.Beacon:
+                return Managers.Zone.IsOpened(BeaconZoneId);
+
+            default:
+                return false;
+        }
+    }
+
+    /// <summary> GYH : 탐사를 마치고 아직 열지 않은 구역이 있는지 </summary>
+    private static bool IsAnyZoneExplored()
+    {
+        // Zone.csv의 ID는 1부터 차례로
+        for (int zoneId = 1; zoneId <= Managers.Zone.TotalCount; zoneId++)
+        {
+            if (Managers.Exploration.GetFogState(zoneId) == FogState.ReadyToOpen)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    #endregion ===== 설명 카드 =====
 
     #region ===== 표시 =====
 

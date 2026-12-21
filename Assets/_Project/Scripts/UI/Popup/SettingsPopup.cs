@@ -1,3 +1,4 @@
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -77,6 +78,7 @@ public class SettingsPopup : BasePopup
             return;
         }
 
+        popup.SetTopics(Managers.Data.Current.Tutorial.SeenTopics.Prepend(GuideTopic.Intro));
         popup.SetLastLabel(GuideLastLabel);
         RestartTutorial();
     }
