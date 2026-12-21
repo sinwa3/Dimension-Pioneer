@@ -2423,6 +2423,51 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 244075901}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &247649996
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 247649998}
+  - component: {fileID: 247649997}
+  m_Layer: 0
+  m_Name: GatheringAssignmentManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &247649997
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 247649996}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d13bbf280a1fde94e98166bcc6ffd577, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _nodeEntries: []
+--- !u!4 &247649998
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 247649996}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &277470935
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11340,6 +11385,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d12e7878ea685184b9af35d814a5993a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _gatherManager: {fileID: 247649997}
   _spawnPoint: {fileID: 954928109}
   _gathererHiredCount: 0
   _explorerHiredCount: 0
@@ -17237,3 +17283,4 @@ SceneRoots:
   - {fileID: 2085139539}
   - {fileID: 446362881}
   - {fileID: 1393679547}
+  - {fileID: 247649998}
