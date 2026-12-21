@@ -41,7 +41,7 @@ public class ExploreAgent : MonoBehaviour
 
         _explorerId = GetInstanceID();
 
-        _state = EExplorerState.Idle;
+        _state = EExplorerState.ReturnToHome;
     }
 
     void Update()
@@ -67,6 +67,14 @@ public class ExploreAgent : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 대기상태에서 작업지점, 복귀지점, 깃발 접근 가능 여부를 확인 한 뒤에 이동 시작하는 함수
+    /// 호출하는 쪽에서는 작업지점에 ExplorationFlag.Waypoint를 넘기기.
+    /// </summary>
+    /// <param name="zoneId"></param>
+    /// <param name="workPoint"></param>
+    /// <param name="returnPoint"></param>
+    /// <returns></returns>
     public bool TryAssignExploration(int zoneId, Transform workPoint, Transform returnPoint)
     {
         if (_state != EExplorerState.Idle)
@@ -115,6 +123,11 @@ public class ExploreAgent : MonoBehaviour
             _crewMover.MoveTo(_homePoint.position);
 
             _state = EExplorerState.ReturnToHome;
+
+            if(_state == EExplorerState.ReturnToHome && _crewMover.IsArrived)
+            {
+                _state = EExplorerState.Idle;
+            }
         }
     }
 }

@@ -16,9 +16,11 @@ public class CrewRoster : MonoBehaviour
 {
     #region 인스펙터
 
+    [Header("채집원 고용 매니저 참조")]
+    [SerializeField] private GatheringAssignmentManager _gatherManager;
+
     [Header("대원 스폰 포인트")]
     [SerializeField] private GameObject _spawnPoint;
-
 
     [Header("테스트용 같은 채집원 고용 인원 수")]
     [SerializeField] private int _gathererHiredCount = 0;
@@ -46,8 +48,6 @@ public class CrewRoster : MonoBehaviour
 
     /// <summary> GYH : 고용한 대원의 저장 칸. 되살리지 못한 대원도 남긴다 </summary>
     private readonly List<CrewMemberSaveData> _members = new();
-
-    // TODO : 침대 개수 등 매니저에서 처리되는 수들 연결하기 인스펙터 지우고
 
     /// <summary>
     /// 크루 데이터와 고용 횟수를 받아서 비용 올리는 함수
@@ -105,6 +105,8 @@ public class CrewRoster : MonoBehaviour
     /// <param name="data"></param>
     public bool TryHire(CrewData data)
     {
+        GatherAgent spawnedAgent = null;
+
         // 데이터가 들어오지 않았을 경우
         if (data == null)
         {
@@ -139,6 +141,13 @@ public class CrewRoster : MonoBehaviour
 
         //TODO : NevMash 위에 있는지도 확인하기
 
+        // 매니저가 비어있으면서 채집원을 고용하려고 할 때만 종료
+        if (_gatherManager == null && data.Role == ECrewType.Gatherer)
+        {
+            CPrint.Warning("[CrewRoster] 매니저 참조가 비어있다. 인스펙터 확인");
+            return false;
+        }
+
         int hireCost = GetHireCost(data, GetHiredCount(data.Role));
 
         if (Managers.Currency.TrySpend(CurrencyType.Credit, hireCost) == false)
@@ -147,13 +156,18 @@ public class CrewRoster : MonoBehaviour
         }
 
         // GYH : 스폰에 실패하면 돈을 돌려준다
-        if (SpawnCrew(data) == false)
+        if (SpawnCrew(data, out spawnedAgent) == false)
         {
             Managers.Currency.Add(CurrencyType.Credit, hireCost);
             return false;
         }
 
         AddHired(data, new CrewMemberSaveData { CrewId = data.ID });
+
+        if(spawnedAgent != null)
+        {
+            _gatherManager.ResisterGatherer(spawnedAgent);
+        }
 
         CPrint.Log("대원 고용 및 스폰 성공");
 
@@ -162,10 +176,11 @@ public class CrewRoster : MonoBehaviour
 
     /// <summary> GYH : 대원 프리팹을 스폰 포인트에 세우고 채집원이면 초기화한다 </summary>
     // 스폰 포인트와 프리팹 키는 부르는 쪽이 먼저 확인한다. 돈과 고용 횟수는 건드리지 않는다
-    private bool SpawnCrew(CrewData data)
+    private bool SpawnCrew(CrewData data, out GatherAgent agent)
     {
         string path = ResourceKey.Path.Prefab + data.PrefabKey;
         GameObject crew = Managers.Resource.Spawn(path, _spawnPoint.transform.position, Quaternion.identity);
+        agent = null;
 
         if (crew == null)
         {
@@ -175,7 +190,7 @@ public class CrewRoster : MonoBehaviour
 
         if (data.Role == ECrewType.Gatherer)
         {
-            GatherAgent agent = crew.GetComponent<GatherAgent>();
+            agent = crew.GetComponent<GatherAgent>();
 
             if (agent == null)
             {
@@ -258,9 +273,21 @@ public class CrewRoster : MonoBehaviour
             // 표에 없는 ID면 Get이 에러를 남기고 null을 준다
             CrewData data = Managers.Table.Crew.Get(member.CrewId);
 
-            if (data != null && CanRestore(data) && SpawnCrew(data))
+            if (data != null && CanRestore(data) && SpawnCrew(data, out GatherAgent agent))
             {
                 AddHired(data, member);
+
+                // 대원 등록
+                if(agent != null && _gatherManager != null)
+                {
+                    _gatherManager.ResisterGatherer(agent);
+                }
+
+                else if(agent != null && _gatherManager == null)
+                {
+                    CPrint.Warning("[CrewRoster] 매니저 참조가 비어있다. 인스펙터 확인");
+                }
+
                 continue;
             }
 
