@@ -68,13 +68,6 @@ public class GuideCardPopup : BasePopup
         Get<Button>(Buttons.NextBtn).onClick.AddListener(HandleNextClicked);
 
         ShowCard(0);
-
-        // 소리에서 예외가 나도 버튼은 동작하게 마지막에 호출
-        Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
-    }
-
-    protected override void OnUpdate()
-    {
     }
 
     public override void OnInputKey()
@@ -87,12 +80,6 @@ public class GuideCardPopup : BasePopup
         {
             Close();
         }
-    }
-
-    protected override void DestroyOverride()
-    {
-        Get<Button>(Buttons.PrevBtn)?.onClick.RemoveAllListeners();
-        Get<Button>(Buttons.NextBtn)?.onClick.RemoveAllListeners();
     }
 
     /// <summary> GYH : 마지막 장의 버튼 글자를 바꾼다 </summary>

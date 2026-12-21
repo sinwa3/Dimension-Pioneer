@@ -3,7 +3,7 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary> Popup UI의 입력, 열기 및 닫기 애니메이션을 제공하는 기본 클래스다. </summary>
+/// <summary> Popup UI의 입력, 열기 소리, 열기 및 닫기 애니메이션을 제공하는 기본 클래스다. </summary>
 [RequireComponent(typeof(Canvas), typeof(CanvasScaler))]
 public abstract class BasePopup : BaseUI
 {
@@ -201,6 +201,9 @@ public abstract class BasePopup : BaseUI
     private void Start()
     {
         OnStart();
+
+        // 소리에서 예외가 나도 버튼은 동작하게 OnStart 뒤에 호출
+        Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
     protected abstract void OnStart();
@@ -221,10 +224,18 @@ public abstract class BasePopup : BaseUI
         OnUpdate();
     }
 
-    protected abstract void OnUpdate();
+    protected virtual void OnUpdate()
+    {
+    }
 
-    /// <summary> Popup에서 처리할 입력을 확인한다. </summary>
-    public abstract void OnInputKey();
+    /// <summary> Popup에서 처리할 입력을 확인한다. 기본은 Esc로 닫기 </summary>
+    public virtual void OnInputKey()
+    {
+        if (Managers.Input.TryUseEsc())
+        {
+            Close();
+        }
+    }
 
     protected virtual void OnDestroy()
     {
@@ -256,7 +267,9 @@ public abstract class BasePopup : BaseUI
         DestroyOverride();
     }
 
-    protected abstract void DestroyOverride();
+    protected virtual void DestroyOverride()
+    {
+    }
 
     /// <summary> Popup을 닫고 닫기 완료 후 전달받은 콜백을 실행한다. </summary>
     // 닫히는 중에 또 부르면 무시한다
@@ -359,21 +372,13 @@ public abstract class BasePopup : BaseUI
     /// <summary> 애니메이션이 없는 기본 Popup 열기 및 닫기 애니메이션을 재생한다. </summary>
     private void PlayDefaultAnimation(bool isOpen)
     {
-        Image background = gameObject.FindChild<Image>(BgName);
-
-        if (background == null)
-        {
-            CPrint.Error("[BasePopup] Popup Background를 찾을 수 없습니다.");
-            return;
-        }
-
         if (isOpen)
         {
-            background.transform.DOScale(1f, OpenTime).From(0f).SetUpdate(true).OnComplete(OnOpened);
+            _background.transform.DOScale(1f, OpenTime).From(0f).SetUpdate(true).OnComplete(OnOpened);
         }
         else
         {
-            background.transform.DOScale(0f, CloseTime).SetUpdate(true).OnComplete(CloseImmediately);
+            _background.transform.DOScale(0f, CloseTime).SetUpdate(true).OnComplete(CloseImmediately);
         }
     }
 

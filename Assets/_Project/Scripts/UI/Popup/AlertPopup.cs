@@ -22,7 +22,6 @@ public class AlertPopup : BasePopup
     [SerializeField] private Color _dangerColor = Color.red;
 
     private Action _yesAction;
-    private bool _isPausing;
 
     protected override void OnAwake()
     {
@@ -34,13 +33,6 @@ public class AlertPopup : BasePopup
     {
         Get<Button>(Buttons.YesBtn).onClick.AddListener(HandleYesClicked);
         Get<Button>(Buttons.NoBtn).onClick.AddListener(HandleNoClicked);
-
-        // 소리 재생 중 예외가 나도 버튼이 동작하도록 버튼부터 연결한다
-        Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
-    }
-
-    protected override void OnUpdate()
-    {
     }
 
     public override void OnInputKey()
@@ -55,31 +47,12 @@ public class AlertPopup : BasePopup
         }
     }
 
-    protected override void DestroyOverride()
-    {
-        _yesAction = null;
-
-        Get<Button>(Buttons.YesBtn)?.onClick.RemoveAllListeners();
-        Get<Button>(Buttons.NoBtn)?.onClick.RemoveAllListeners();
-
-        if (_isPausing)
-        {
-            Time.timeScale = 1f;
-        }
-    }
-
     /// <summary> 팝업의 내용과 선택 시 실행할 동작을 설정한다. </summary>
     // dangerText를 넣으면 확인 버튼이 빨간색이 되고 그 글로 바뀜
-    public void Set(string title, string content, bool showCancelButton = false, Action yesAction = null, bool pauseGameplay = false,
+    public void Set(string title, string content, bool showCancelButton = false, Action yesAction = null,
         string dangerText = null)
     {
         _yesAction = yesAction;
-        _isPausing = pauseGameplay;
-
-        if (_isPausing)
-        {
-            Time.timeScale = 0f;
-        }
 
         Get<TMP_Text>(Texts.TitleText).text = title;
         Get<TMP_Text>(Texts.ContentsText).text = content;

@@ -53,9 +53,6 @@ public class OfflineResultPopup : BasePopup
     protected override void OnStart()
     {
         Get<Button>(Buttons.ReceiveBtn).onClick.AddListener(HandleReceiveClicked);
-
-        // 소리에서 예외가 나도 버튼은 동작하게 마지막에 호출
-        Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
     protected override void OnOpened()
@@ -70,10 +67,6 @@ public class OfflineResultPopup : BasePopup
         }
     }
 
-    protected override void OnUpdate()
-    {
-    }
-
     public override void OnInputKey()
     {
         if (Managers.Input.KeyDown_Enter || Managers.Input.TryUseEsc())
@@ -86,7 +79,6 @@ public class OfflineResultPopup : BasePopup
     {
         _countTween?.Kill();
         Get<TMP_Text>(Texts.CreditText)?.transform.DOKill();
-        Get<Button>(Buttons.ReceiveBtn)?.onClick.RemoveAllListeners();
     }
 
     /// <summary> GYH : 정산 결과를 받아 표시할 준비를 한다 </summary>
