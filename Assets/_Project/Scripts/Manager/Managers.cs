@@ -201,6 +201,7 @@ public class Managers : MonoBehaviour
         _data.OnBeforeSave += () => _zone.Export(_data.Current.Zone);
         _data.OnLoaded += () => _zone.Import(_data.Current.Zone);
         _zone.OnZoneOpened += _ => _data.Save();
+        _zone.OnBeaconActivated += () => _data.Save();
 
         // 구역을 불러온 뒤에 탐사도 불러오기
         _data.OnBeforeSave += () => _exploration.Export(_data.Current.Exploration);

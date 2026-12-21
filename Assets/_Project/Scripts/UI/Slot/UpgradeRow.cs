@@ -112,7 +112,7 @@ public class UpgradeRow : SlotUI
         // 모자란 재화마다 한 줄
         string[] shortages = _getCosts()
             .Where(cost => !Managers.Currency.CanSpend(cost.Type, cost.Amount))
-            .Select(cost => $"{ZoneLighthouseView.GetDisplayName(cost.Type)} 부족  {cost.Amount:#,0}")
+            .Select(cost => $"{ZoneDepositSiteView.GetDisplayName(cost.Type)} 부족  {cost.Amount:#,0}")
             .ToArray();
 
         if (shortages.Length == 0)
@@ -126,6 +126,6 @@ public class UpgradeRow : SlotUI
 
     private string GetCostText()
     {
-        return string.Join(" + ", _getCosts().Select(cost => $"{cost.Amount:#,0} {ZoneLighthouseView.GetDisplayName(cost.Type)}"));
+        return string.Join(" + ", _getCosts().Select(cost => $"{cost.Amount:#,0} {ZoneDepositSiteView.GetDisplayName(cost.Type)}"));
     }
 }

@@ -29,7 +29,7 @@ public class BagCheat : BaseCheat
     {
         foreach ((CurrencyType type, InventoryItem item) in _items)
         {
-            AddAmountRow(() => $"{ZoneLighthouseView.GetDisplayName(type)} {CountItem(item)}개", "10",
+            AddAmountRow(() => $"{ZoneDepositSiteView.GetDisplayName(type)} {CountItem(item)}개", "10",
                 amount => Take(item, amount), amount => Put(item, amount));
         }
     }

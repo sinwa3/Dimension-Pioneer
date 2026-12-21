@@ -41,6 +41,16 @@ public sealed class ZoneData : TableData
     [CsvField("OpenMessage")]
     public string OpenMessage;
 
+    // 이 구역에 있는 비콘(ZONE-06)을 가동하는 비용. 비콘이 없는 구역은 None, 0
+    [CsvField("BeaconCostType")]
+    public CurrencyType BeaconCostType;
+
+    [CsvField("BeaconCostAmount")]
+    public int BeaconCostAmount;
+
+    /// <summary> YSW : 이 구역에 비콘이 있는지 </summary>
+    public bool HasBeacon => BeaconCostType != CurrencyType.None && BeaconCostAmount > 0;
+
     /// <summary> YSW : 조명탑에 넣어야 하는 해당 자원의 양. 필요 없는 자원이면 0 </summary>
     public int GetCost(CurrencyType type)
     {
@@ -79,6 +89,19 @@ public sealed class ZoneData : TableData
 
         return costs;
     }
+
+    /// <summary> YSW : 비콘 가동 비용을 목록으로 돌려준다. 비콘이 없으면 빈 목록 </summary>
+    public List<CurrencyCost> GetBeaconCosts()
+    {
+        List<CurrencyCost> costs = new();
+
+        if (HasBeacon)
+        {
+            costs.Add(new CurrencyCost(BeaconCostType, BeaconCostAmount));
+        }
+
+        return costs;
+    }
 }
 
 /// <summary> YSW : 구역 테이블을 CSV에서 읽고 값이 맞는지 확인한다 </summary>
@@ -88,10 +111,14 @@ public sealed class ZoneTable : TableLoader<ZoneData>
 
     public int StartZoneId { get; private set; }
 
-    /// <summary> YSW : 읽은 구역들의 시작 구역, 선행 구역, 비용을 확인한다 </summary>
+    /// <summary> YSW : 비콘이 있는 구역 ID. 없으면 0 </summary>
+    public int BeaconZoneId { get; private set; }
+
+    /// <summary> YSW : 읽은 구역들의 시작 구역, 선행 구역, 비용, 비콘을 확인한다 </summary>
     protected override void OnLoaded()
     {
         StartZoneId = 0;
+        BeaconZoneId = 0;
 
         foreach (ZoneData zone in TableMap.Values)
         {
@@ -100,11 +127,17 @@ public sealed class ZoneTable : TableLoader<ZoneData>
             CheckRequiredZone(zone, zone.RequiredZone2);
             CheckCost(zone, zone.CostType1, zone.CostAmount1);
             CheckCost(zone, zone.CostType2, zone.CostAmount2);
+            CheckBeacon(zone);
         }
 
         if (StartZoneId == 0)
         {
             CPrint.Error($"[{nameof(ZoneTable)}] 시작 구역(IsStartZone)이 없습니다.");
+        }
+
+        if (BeaconZoneId == 0)
+        {
+            CPrint.Error($"[{nameof(ZoneTable)}] 비콘이 있는 구역(BeaconCostAmount)이 없습니다.");
         }
     }
 
@@ -205,6 +238,30 @@ public sealed class ZoneTable : TableLoader<ZoneData>
         {
             CPrint.Error($"[{nameof(ZoneTable)}] 구역 {zone.ID}의 {type} 비용이 0입니다.");
         }
+    }
+
+    /// <summary> YSW : 비콘 비용 짝이 맞는지, 비콘이 한 구역에만 있는지 확인한다 </summary>
+    private void CheckBeacon(ZoneData zone)
+    {
+        CheckCost(zone, zone.BeaconCostType, zone.BeaconCostAmount);
+
+        if (!zone.HasBeacon)
+        {
+            return;
+        }
+
+        if (zone.IsStartZone)
+        {
+            CPrint.Error($"[{nameof(ZoneTable)}] 시작 구역 {zone.ID}에 비콘이 있습니다. 비콘은 열어야 하는 구역에 둡니다.");
+        }
+
+        if (BeaconZoneId != 0)
+        {
+            CPrint.Error($"[{nameof(ZoneTable)}] 비콘이 있는 구역이 둘입니다. {BeaconZoneId}, {zone.ID}");
+            return;
+        }
+
+        BeaconZoneId = zone.ID;
     }
 
     #endregion ===== 확인 =====
