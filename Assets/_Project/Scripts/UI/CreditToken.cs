@@ -18,6 +18,10 @@ public sealed class CreditToken : Graphic
     private float _bend;
     private Vector2 _start;
     private bool _flying;
+    private float _flash;
+    private float _boost;
+    private Color _tint;
+    private Vector3 _trail;
     public PoolObj Pooled { get; private set; }
 
     public void Launch(PoolObj pooled, Transform layer, Vector3 origin, Vector3 ground)
@@ -33,13 +37,31 @@ public sealed class CreditToken : Graphic
         _duration = Random.Range(0.3f, 0.5f);
         _bend = Random.Range(-0.18f, 0.18f);
         _flying = false;
+        _flash = 0;
+        _boost = 0;
+        _trail = Vector3.zero;
+        SetVerticesDirty();
         raycastTarget = false;
+    }
+
+    public void Highlight(SaleComboData tier)
+    {
+        _flash = Time.time + 0.42f;
+        _boost = Mathf.Min(0.5f, tier.Burst * 0.1f);
+        _tint = tier.Tint;
+        SetVerticesDirty();
     }
 
     public void Draw(Camera view, Vector2 target, float progress)
     {
         float age = Time.time - _born;
         float scale = Mathf.Clamp(Screen.height / 1080f, 0.55f, 2f);
+        if (_flash > 0 && Time.time >= _flash)
+        {
+            _flash = 0;
+            SetVerticesDirty();
+        }
+        if (_flash > 0) scale *= 1 + _boost * Mathf.Clamp01((_flash - Time.time) / 0.3f);
         if (!_flying)
         {
             float t = Mathf.Clamp01(age / _duration);
@@ -60,7 +82,14 @@ public sealed class CreditToken : Graphic
         Vector2 start = Vector2.Scale(_start, new Vector2(Screen.width, Screen.height));
         float u = progress * progress;
         Vector2 curve = Vector2.Perpendicular(target - start) * _bend;
-        rectTransform.anchoredPosition = Vector2.Lerp(start, target, u) + 4f * u * (1f - u) * curve;
+        Vector2 position = Vector2.Lerp(start, target, u) + 4f * u * (1f - u) * curve;
+        if (_boost >= 0.3f)
+        {
+            Vector2 direction = start - target + (8f * u - 4f) * curve;
+            _trail = Quaternion.Inverse(rectTransform.localRotation) * (direction.normalized * 22f);
+            SetVerticesDirty();
+        }
+        rectTransform.anchoredPosition = position;
         rectTransform.localScale = Vector3.one * scale * (1f - Mathf.InverseLerp(0.72f, 1f, progress));
     }
 
@@ -68,6 +97,16 @@ public sealed class CreditToken : Graphic
     protected override void OnPopulateMesh(VertexHelper mesh)
     {
         mesh.Clear();
+        if (_trail != Vector3.zero)
+        {
+            Disc(mesh, 0.3f, new Color(_tint.r, _tint.g, _tint.b, 0.25f), 12, _trail * 1.7f);
+            Disc(mesh, 0.4f, new Color(_tint.r, _tint.g, _tint.b, 0.55f), 12, _trail);
+        }
+        if (_flash > 0)
+        {
+            Disc(mesh, 0.75f, new Color(_tint.r, _tint.g, _tint.b, 0.25f));
+            Disc(mesh, 0.56f, _tint);
+        }
         Disc(mesh, 0.5f, new Color32(108, 54, 8, 255));
         Disc(mesh, 0.45f, new Color32(255, 240, 132, 255));
         Disc(mesh, 0.36f, new Color32(193, 102, 9, 255));
@@ -75,15 +114,15 @@ public sealed class CreditToken : Graphic
         Disc(mesh, 0.23f, new Color32(255, 255, 209, 255), 4);
     }
 
-    private void Disc(VertexHelper mesh, float radius, Color32 tint, int sides = 24)
+    private void Disc(VertexHelper mesh, float radius, Color32 tint, int sides = 24, Vector3 offset = default)
     {
         int center = mesh.currentVertCount;
-        mesh.AddVert(Vector3.zero, tint, Vector2.zero);
+        mesh.AddVert(offset, tint, Vector2.zero);
         for (int i = 0; i < sides; i++)
         {
             float angle = i * (2f * Mathf.PI / sides);
             Vector3 direction = new Vector3(Mathf.Sin(angle), Mathf.Cos(angle));
-            mesh.AddVert(direction * (rectTransform.rect.width * radius), tint, Vector2.zero);
+            mesh.AddVert(offset + direction * (rectTransform.rect.width * radius), tint, Vector2.zero);
             mesh.AddTriangle(center, center + i + 1, center + (i + 1) % sides + 1);
         }
     }
