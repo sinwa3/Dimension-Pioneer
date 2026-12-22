@@ -1,6 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
 
 /// <summary> KMJ: 탐사 깃발 활성화 상태 관리 및 UI팝업 제어 </summary>
@@ -9,6 +6,12 @@ public class ExplorationFlag : MonoBehaviour
     #region ===== 인스펙터 설정 =====
     [Header("구역 식별")]
     [SerializeField] private int _zoneId = 2;
+
+    [Header("사령관 탐사 설정 (EXP-03)")]
+    [Tooltip("초당 늘어나는 탐사율 수치")]
+    [SerializeField] private float _commanderExploreRatePerSec = 0.02f; // 초당 +2%
+    [Tooltip("정지 판정 임계값")]
+    [SerializeField] private float _stopThreshold = 0.01f;              // 정지 판정 임계값
     #endregion
 
     #region ===== 필드 =====
@@ -17,6 +20,10 @@ public class ExplorationFlag : MonoBehaviour
     private GameObject _flagBody;
     private Collider _triggerCollider;
     private UI_ExplorationFlagPopup _openedPopup;
+
+    private Transform _commanderTransform;
+    private Vector3 _lastCommanderPos;
+    private bool _isCommanderExploring;
     #endregion
 
     #region ===== 프로퍼티 =====
@@ -55,6 +62,11 @@ public class ExplorationFlag : MonoBehaviour
         RefreshFlagState();
     }
 
+    private void Update()
+    {
+        UpdateCommanderExplore();
+    }
+
     private void OnEnable()
     {
         SubscribeEvents();
@@ -67,6 +79,8 @@ public class ExplorationFlag : MonoBehaviour
 
     private void OnDisable()
     {
+        StopCommanderExplore();
+
         if (Managers.Exploration != null)
         {
             Managers.Exploration.UnregisterFlag(_zoneId, this);
@@ -106,6 +120,70 @@ public class ExplorationFlag : MonoBehaviour
         {
             RefreshFlagState();
         }
+    }
+    #endregion
+
+    #region ==== 사령관 탐사 ====
+    /// <summary> KMJ: 사령관이 깃발 트리거 영역에 진입했을 때 탐사 감지 시작 </summary>
+    private void OnTriggerEnter(Collider other)
+    {
+        if (!other.CompareTag(TagKey.Player))
+        {
+            return;
+        }
+
+        if (Managers.Exploration == null || !Managers.Exploration.IsFlagVisible(_zoneId))
+        {
+            return;
+        }
+
+        _commanderTransform = other.transform;
+        _lastCommanderPos = _commanderTransform.position;
+        _isCommanderExploring = true;
+    }
+
+    /// <summary> KMJ: 사령관이 깃발 트리거 영역을 벗어나면 탐사 중단 </summary>
+    private void OnTriggerExit(Collider other)
+    {
+        if (!other.CompareTag(TagKey.Player))
+        {
+            return;
+        }
+
+        StopCommanderExplore();
+    }
+
+    /// <summary> KMJ: 사령관이 영역 안에서 정지해 있으면 초당 +2%씩 탐사도 증가 </summary>
+    private void UpdateCommanderExplore()
+    {
+        if (!_isCommanderExploring || _commanderTransform == null || Managers.Exploration == null)
+        {
+            return;
+        }
+
+        if (!Managers.Exploration.IsFlagVisible(_zoneId))
+        {
+            StopCommanderExplore();
+            return;
+        }
+
+        Vector3 currentPos = _commanderTransform.position;
+        float movedDistance = (currentPos - _lastCommanderPos).magnitude;
+        _lastCommanderPos = currentPos;
+
+        if (movedDistance > _stopThreshold)
+        {
+            return;
+        }
+
+        Managers.Exploration.AddProgress(_zoneId, _commanderExploreRatePerSec * Time.deltaTime);
+    }
+
+    /// <summary> KMJ: 사령관 탐사 상태 초기화 </summary>
+    private void StopCommanderExplore()
+    {
+        _commanderTransform = null;
+        _isCommanderExploring = false;
     }
     #endregion
 
