@@ -10,6 +10,7 @@ public class CrewHirePopup : BasePopup
     private enum Buttons
     {
         HireBtn,
+        ExplorerHireBtn,
     }
 
     private enum Texts
@@ -20,15 +21,28 @@ public class CrewHirePopup : BasePopup
         ExplorerText,
     }
 
+    private enum Images
+    {
+        ExplorerImg,
+    }
+
     [Header("버튼 글자")]
     [SerializeField] private Color _textColor = Color.black;
     [SerializeField] private Color _blockedTextColor = Color.white;
+
+    [Header("3구역이 열리기 전 탐사원 그림")]
+    [SerializeField] private Color _lockedImageColor = new(0.45f, 0.45f, 0.45f);
+
+    // Crew.csv의 탐사원 ID
+    private const int ExplorerId = 2;
 
     // 탐사원을 고용할 수 있게 되는 구역
     private const int ExplorerZoneId = 3;
 
     private CurrencyManager _currency;
     private Func<bool> _tryHire;
+    private CrewRoster _crewRoster;
+    private CrewData _explorer;
 
     private bool _hasHireInfo;
     private int _crewCount;
@@ -39,8 +53,11 @@ public class CrewHirePopup : BasePopup
     {
         Bind<Button>(typeof(Buttons));
         Bind<TMP_Text>(typeof(Texts));
+        Bind<Image>(typeof(Images));
 
         _currency = Managers.Currency;
+        _crewRoster = FindObjectOfType<CrewRoster>();
+        _explorer = Managers.Table.Crew.Get(ExplorerId);
 
         SubscribeEvents();
         Refresh();
@@ -49,6 +66,7 @@ public class CrewHirePopup : BasePopup
     protected override void OnStart()
     {
         Get<Button>(Buttons.HireBtn).onClick.AddListener(HandleHireClicked);
+        Get<Button>(Buttons.ExplorerHireBtn).onClick.AddListener(HandleExplorerHireClicked);
     }
 
     protected override void DestroyOverride()
@@ -59,6 +77,7 @@ public class CrewHirePopup : BasePopup
     private void SubscribeEvents()
     {
         _currency.OnChanged += HandleCurrencyChanged;
+        Managers.Zone.OnZoneOpened += HandleZoneOpened;
     }
 
     private void UnsubscribeEvents()
@@ -66,6 +85,11 @@ public class CrewHirePopup : BasePopup
         if (_currency != null)
         {
             _currency.OnChanged -= HandleCurrencyChanged;
+        }
+
+        if (Managers.Zone != null)
+        {
+            Managers.Zone.OnZoneOpened -= HandleZoneOpened;
         }
     }
 
@@ -111,10 +135,47 @@ public class CrewHirePopup : BasePopup
         }
     }
 
-    /// <summary> GYH : 고용할 수 없는 까닭을 버튼에 쓸 글로 반환한다. 고용할 수 있으면 null </summary>
+    /// <summary> GYH : 탐사원을 고용하고 대원 수를 갱신한다 </summary>
+    private void HandleExplorerHireClicked()
+    {
+        if (!IsRaycastEnabled || GetExplorerBlockReason() != null)
+        {
+            Refresh();
+            return;
+        }
+
+        if (!_crewRoster.TryHire(_explorer))
+        {
+            CPrint.Error($"[CrewHirePopup] 탐사원 고용에 실패했습니다. 대원 {_crewCount}/{_bedCount}, 비용 {GetExplorerCost()}");
+            Managers.UI.OpenToastMessage("고용하지 못했습니다");
+            return;
+        }
+
+        _crewCount = _crewRoster.CrewCount;
+        Refresh();
+    }
+
+    /// <summary> GYH : 채집원을 고용할 수 없는 까닭을 버튼에 쓸 글로 반환한다. 고용할 수 있으면 null </summary>
     private string GetBlockReason()
     {
-        if (_tryHire == null || !_hasHireInfo)
+        return _tryHire == null ? "준비 중" : GetBlockReason(_hireCost);
+    }
+
+    /// <summary> GYH : 탐사원을 고용할 수 없는 까닭을 반환한다. 고용할 수 있으면 null </summary>
+    private string GetExplorerBlockReason()
+    {
+        if (!Managers.Zone.IsOpened(ExplorerZoneId))
+        {
+            return $"{ExplorerZoneId}구역 개방 후 고용";
+        }
+
+        return _crewRoster == null || _explorer == null ? "준비 중" : GetBlockReason(GetExplorerCost());
+    }
+
+    /// <summary> GYH : 침대나 크레딧이 모자란 까닭을 반환한다. 없으면 null </summary>
+    private string GetBlockReason(int hireCost)
+    {
+        if (!_hasHireInfo)
         {
             return "준비 중";
         }
@@ -124,12 +185,17 @@ public class CrewHirePopup : BasePopup
             return "침대가 꽉 찼습니다";
         }
 
-        if (!_currency.CanSpend(CurrencyType.Credit, _hireCost))
+        if (!_currency.CanSpend(CurrencyType.Credit, hireCost))
         {
-            return $"크레딧 부족  {_hireCost:#,0}";
+            return $"크레딧 부족  {hireCost:#,0}";
         }
 
         return null;
+    }
+
+    private int GetExplorerCost()
+    {
+        return CrewRoster.GetHireCost(_explorer, _crewRoster.ExplorerHiredCount);
     }
 
     private void Refresh()
@@ -137,15 +203,19 @@ public class CrewHirePopup : BasePopup
         Get<TMP_Text>(Texts.BedText).text = _hasHireInfo ? $"침대  {_crewCount} / {_bedCount}" : "침대  -";
 
         string blockReason = GetBlockReason();
-        Get<TMP_Text>(Texts.HireText).text = blockReason ?? $"고용  {_hireCost:#,0} 크레딧";
+        SetHireButton(Buttons.HireBtn, Texts.HireText, blockReason == null, blockReason ?? $"고용  {_hireCost:#,0} 크레딧");
 
-        Button hireButton = Get<Button>(Buttons.HireBtn);
-        hireButton.interactable = blockReason == null;
-        Get<TMP_Text>(Texts.HireText).color = blockReason == null ? _textColor : _blockedTextColor;
+        blockReason = GetExplorerBlockReason();
+        SetHireButton(Buttons.ExplorerHireBtn, Texts.ExplorerText, blockReason == null,
+            blockReason ?? $"고용  {GetExplorerCost():#,0} 크레딧");
+        Get<Image>(Images.ExplorerImg).color = Managers.Zone.IsOpened(ExplorerZoneId) ? Color.white : _lockedImageColor;
+    }
 
-        // TODO : 탐사원이 깃발을 오가게 되면 고용 버튼으로 교체
-        Get<TMP_Text>(Texts.ExplorerText).text = Managers.Zone.IsOpened(ExplorerZoneId)
-            ? "준비 중" : $"{ExplorerZoneId}구역 개방 후 고용";
+    private void SetHireButton(Buttons button, Texts text, bool canHire, string label)
+    {
+        Get<Button>(button).interactable = canHire;
+        Get<TMP_Text>(text).text = label;
+        Get<TMP_Text>(text).color = canHire ? _textColor : _blockedTextColor;
     }
 
     private void HandleCurrencyChanged(CurrencyType type, double amount)
@@ -154,6 +224,11 @@ public class CrewHirePopup : BasePopup
         {
             Refresh();
         }
+    }
+
+    private void HandleZoneOpened(int zoneId)
+    {
+        Refresh();
     }
 
     #endregion ===== 고용 =====
