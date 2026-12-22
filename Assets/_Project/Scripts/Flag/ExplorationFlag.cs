@@ -7,9 +7,6 @@ public class ExplorationFlag : MonoBehaviour
     [Header("구역 식별")]
     [SerializeField] private int _zoneId = 2;
 
-    [Header("사령관 탐사 설정 (EXP-03)")]
-    [Tooltip("초당 늘어나는 탐사율 수치")]
-    [SerializeField] private float _commanderExploreRatePerSec = 0.02f; // 초당 +2%
     [Tooltip("정지 판정 임계값")]
     [SerializeField] private float _stopThreshold = 0.01f;              // 정지 판정 임계값
     #endregion
@@ -24,6 +21,7 @@ public class ExplorationFlag : MonoBehaviour
     private Transform _commanderTransform;
     private Vector3 _lastCommanderPos;
     private bool _isCommanderExploring;
+    private float _commanderExploreRatePerSec;
     #endregion
 
     #region ===== 프로퍼티 =====
@@ -136,6 +134,15 @@ public class ExplorationFlag : MonoBehaviour
         {
             return;
         }
+
+        ExplorationData data = Managers.Exploration.GetExplorationData(_zoneId);
+        if (data == null || data.CommanderRatePerSec <= 0f)
+        {
+            CPrint.Warning($"[ExplorationFlag] {_zoneId}구역의 CommanderRatePerSec 데이터가 유효하지 않습니다.");
+            return;
+        }
+
+        _commanderExploreRatePerSec = data.CommanderRatePerSec;
 
         _commanderTransform = other.transform;
         _lastCommanderPos = _commanderTransform.position;
