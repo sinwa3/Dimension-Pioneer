@@ -26,6 +26,8 @@ public sealed class SaleStandVisual : MonoBehaviour
     private GroundIndicator _ground;
     private WorldInteractionIndicator _badge;
     private ParticleSystem _sparks;
+    private SpriteRenderer _comboWave;
+    private float _waveStart;
     private float _scale = 1;
     private float _emphasis;
     private float _finishedAt = float.NegativeInfinity;
@@ -100,6 +102,24 @@ public sealed class SaleStandVisual : MonoBehaviour
     {
         var player = GameObject.FindGameObjectWithTag(TagKey.Player);
         if (player != null) _player = player.GetComponent<NavMeshAgent>();
+    }
+
+    public void Burst(SaleComboData tier)
+    {
+        if (!isActiveAndEnabled || _sparks == null) return;
+        if (_comboWave == null)
+        {
+            _comboWave = new GameObject("Combo Wave").AddComponent<SpriteRenderer>();
+            _comboWave.transform.SetParent(_root, false);
+            _comboWave.transform.rotation = _ground.transform.rotation;
+            _comboWave.sprite = _ground.GetComponent<SpriteRenderer>().sprite;
+        }
+        _waveStart = Time.unscaledTime;
+        _comboWave.color = tier.Tint;
+        _comboWave.enabled = true;
+        if (!_sparks.isPlaying) _sparks.Play();
+        var burst = new ParticleSystem.EmitParams { startColor = tier.Tint, startSize = 0.18f + tier.Burst * 0.03f };
+        _sparks.Emit(burst, 6 * tier.Burst);
     }
 
     private void OnSold(PlayerInventory seller, IReadOnlyDictionary<string, long> quantities)
@@ -183,6 +203,15 @@ public sealed class SaleStandVisual : MonoBehaviour
         _scale = Mathf.Lerp(_scale, state == State.Hover ? _hoverScale : 1, blend);
         _emphasis = Mathf.Lerp(_emphasis, state == State.Empty ? -0.35f : state == State.Idle ? 0 : 1, blend);
         _ground.Show(point, _emphasis, pulse, bounce, approaching);
+        if (_comboWave != null && _comboWave.enabled)
+        {
+            float t = Mathf.Clamp01((Time.unscaledTime - _waveStart) / 0.48f);
+            _comboWave.transform.localScale = Vector3.one * (_ringRadius * (2 + 2 * t));
+            var tint = _comboWave.color;
+            tint.a = 1 - t;
+            _comboWave.color = tint;
+            _comboWave.enabled = t < 1;
+        }
         Vector3 anchor = _box.bounds.center;
         float lift = _player == null ? 0 : Mathf.Clamp01(1 - Vector3.Distance(_player.transform.position, point) / 4f);
         anchor.y = _box.bounds.max.y + 0.1f + 1.35f * lift

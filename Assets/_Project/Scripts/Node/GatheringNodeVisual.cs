@@ -257,15 +257,31 @@ public sealed class GatheringNodeVisual : MonoBehaviour
 
         position.y = Mathf.Max(position.y, node.y + 0.065f);
         float lift = 0;
+        float cargoX = 0;
         if (_cargo != null && _cargo.isActiveAndEnabled && _inventory.TotalQuantity > 0)
         {
             Vector3 top = view.WorldToViewportPoint(_cargo.TopPosition);
+            cargoX = top.x;
             float distance = Mathf.Abs(top.x - position.x) * view.aspect;
             if (top.z > 0 && distance < 0.16f)
                 lift = Mathf.Max(0, top.y - position.y + 0.025f);
         }
         _clearance = Mathf.Lerp(_clearance, lift, blend);
         position.y += _clearance;
+        Rect combo = SaleComboFeedback.ReservedArea;
+        float halfWidth = 111f * scale / (900f * view.aspect);
+        // 판매 중에는 좌측 크레딧 정산 문구부터 중앙 콤보 패널까지 비워 둔다.
+        if (combo.width > 0 && position.x - halfWidth < combo.xMax)
+        {
+            float ceiling = combo.yMin - 110f * scale / 900f;
+            // 등짐 위로 올릴 공간이 없으면 노드가 있는 쪽으로 표지를 비킨다.
+            if (lift > 0 && position.y > ceiling)
+            {
+                float gap = halfWidth + 0.03f / view.aspect;
+                position.x = node.x >= 0.5f ? Mathf.Max(position.x, cargoX + gap) : Mathf.Min(position.x, cargoX - gap);
+            }
+            position.y = Mathf.Min(position.y, ceiling);
+        }
         return _badge.FitGauge(view, position, scale);
     }
 

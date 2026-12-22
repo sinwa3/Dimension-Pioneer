@@ -122,7 +122,7 @@ public sealed class InventorySaleStand : MonoBehaviour
             bool deferred = _settlement != null && _settlement.isActiveAndEnabled;
             if (deferred)
             {
-                _settlement.Record(credits, seller.transform.position, seller.TotalQuantity == 0);
+                _settlement.Record(credits, soldCount, seller.transform.position, seller.TotalQuantity == 0);
             }
             else
             {
