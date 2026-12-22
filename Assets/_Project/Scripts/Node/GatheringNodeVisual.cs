@@ -270,7 +270,8 @@ public sealed class GatheringNodeVisual : MonoBehaviour
         position.y += _clearance;
         Rect combo = SaleComboFeedback.ReservedArea;
         float halfWidth = 111f * scale / (900f * view.aspect);
-        if (combo.width > 0 && position.x + halfWidth > combo.xMin && position.x - halfWidth < combo.xMax)
+        // 판매 중에는 좌측 크레딧 정산 문구부터 중앙 콤보 패널까지 비워 둔다.
+        if (combo.width > 0 && position.x - halfWidth < combo.xMax)
         {
             float ceiling = combo.yMin - 110f * scale / 900f;
             // 등짐 위로 올릴 공간이 없으면 노드가 있는 쪽으로 표지를 비킨다.

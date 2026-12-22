@@ -17180,6 +17180,7 @@ MonoBehaviour:
   _hud: {fileID: 5782897275321349772}
   _flightDuration: 0.45
   _launchDelay: 0.18
+  _enableCombo: 1
 --- !u!114 &2158568580008136283
 MonoBehaviour:
   m_ObjectHideFlags: 0
