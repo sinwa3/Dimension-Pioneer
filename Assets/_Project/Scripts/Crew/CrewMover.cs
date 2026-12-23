@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -64,15 +64,15 @@ public class CrewMover : MonoBehaviour
     /// 목적지 받아서 지정할 수 있게 하는 함수
     /// </summary>
     /// <param name="destination"></param>
-    public void MoveTo(Vector3 destination)
+    public bool MoveTo(Vector3 destination)
     {
         if(_agent == null || _agent.isOnNavMesh == false)
         {
             CPrint.Error("[CrewMover] _agent 혹은 navmeshAgent가 비어있다.");
-            return;
+            return false;
         }
 
-        _agent.SetDestination(destination);
+        return _agent.SetDestination(destination);
     }
 
     public void OnFlashLight(bool isOn)

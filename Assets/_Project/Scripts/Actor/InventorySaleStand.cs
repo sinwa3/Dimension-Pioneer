@@ -204,4 +204,36 @@ public sealed class InventorySaleStand : MonoBehaviour
         _playerBody = null;
         _inventory = null;
     }
+
+    /// <summary> KMG
+    /// 채집원이 판매를 하여 그만큼의 크레딧을 돌려받는 함수
+    /// </summary>
+    /// <param name="item"></param>
+    /// <param name="itemCount"></param>
+    /// <returns></returns>
+    public int SellGathererCargoReturnCredit(InventoryItem item, int itemCount)
+    {
+        if(item == null || itemCount <= 0)
+        {
+            return 0;
+        }
+
+        if(Managers.Currency == null)
+        {
+            return 0;
+        }
+
+        int finalCredit = itemCount * _creditsPerItem;
+
+        if (finalCredit <= 0)
+        {
+            return 0;
+        }
+
+        Managers.Currency.Add(CurrencyType.Credit, finalCredit);
+
+        return itemCount;
+
+
+    }
 }
