@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -7,6 +8,9 @@ public class GameScene : BaseScene
 {
     // Crew.csv의 채집원 ID
     private const int GathererId = 1;
+
+    private const int TrapCheckCount = 4;
+    private const float TrapCheckInterval = 0.25f;
 
     [Header("크루 업그레이드용")]
     [SerializeField] private CrewUpgrade _crewUpgrade;
@@ -94,12 +98,34 @@ public class GameScene : BaseScene
             return;
         }
 
+        Vector3 startPosition = _player.transform.position;
         NavMeshPath path = new NavMeshPath();
 
         if (!_player.CalculatePath(saveData.Position, path) || path.status != NavMeshPathStatus.PathComplete
             || !_player.Warp(saveData.Position))
         {
             CPrint.Warning($"[GameScene] 저장된 위치로 갈 수 없어 시작 자리에 둡니다. {saveData.Position}");
+            return;
+        }
+
+        StartCoroutine(ReturnIfTrapped(startPosition));
+    }
+
+    /// <summary> GYH : 저장된 위치가 닫힌 구역 안이면 사령관을 시작 자리로 되돌린다 </summary>
+    private IEnumerator ReturnIfTrapped(Vector3 startPosition)
+    {
+        NavMeshPath path = new NavMeshPath();
+
+        // 길을 막은 것이 NavMesh에 늦게 반영될 수 있어 여러 번 확인
+        for (int i = 0; i < TrapCheckCount; i++)
+        {
+            yield return new WaitForSecondsRealtime(TrapCheckInterval);
+
+            if (!_player.CalculatePath(startPosition, path) || path.status != NavMeshPathStatus.PathComplete)
+            {
+                _player.Warp(startPosition);
+                yield break;
+            }
         }
     }
 

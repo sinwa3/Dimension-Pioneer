@@ -27,6 +27,9 @@ public sealed class ZoneFog : MonoBehaviour
     [SerializeField, Min(0.01f), Tooltip("구역이 열릴 때 안개가 다 걷히는 데 걸리는 시간(초)")]
     private float _clearDuration = 1.5f;
 
+    [SerializeField, Min(0f), Tooltip("구역이 열린 뒤 안개가 걷히기 시작할 때까지 기다리는 시간(초). 컷신 카메라 도착에 맞춘다")]
+    private float _clearDelay;
+
     #endregion ===== 인스펙터 설정 =====
 
     #region ===== 필드 =====
@@ -40,6 +43,7 @@ public sealed class ZoneFog : MonoBehaviour
     private float _opacity = 1f;
     private float _targetOpacity = 1f;
     private float _fadeSpeed = 1f;
+    private float _delayLeft;
     private bool _isCleared;
     private bool _isSubscribed;
     private ExplorationManager _exploration;
@@ -77,6 +81,12 @@ public sealed class ZoneFog : MonoBehaviour
     {
         if (Mathf.Approximately(_opacity, _targetOpacity))
         {
+            return;
+        }
+
+        if (_delayLeft > 0f)
+        {
+            _delayLeft -= Time.deltaTime;
             return;
         }
 
@@ -174,11 +184,13 @@ public sealed class ZoneFog : MonoBehaviour
         if (isClearing)
         {
             _fadeSpeed = _opacity / _clearDuration;
+            _delayLeft = _clearDelay;
             PlayClearEffect();
         }
         else if (!isOpened)
         {
             _fadeSpeed = 1f / _fadeDuration;
+            _delayLeft = 0f;
         }
 
         if (isInstant)
