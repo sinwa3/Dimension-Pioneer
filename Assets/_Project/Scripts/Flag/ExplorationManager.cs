@@ -57,7 +57,9 @@ public class ExplorationManager
         UpdateActiveMissions(deltaTime);
         HandleFlagWorldClick();
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         HandleEditorTestInput();
+#endif
     }
 
     public void Clear()

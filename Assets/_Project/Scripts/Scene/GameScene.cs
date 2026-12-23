@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -7,6 +8,9 @@ public class GameScene : BaseScene
 {
     // Crew.csv의 채집원 ID
     private const int GathererId = 1;
+
+    private const int TrapCheckCount = 4;
+    private const float TrapCheckInterval = 0.25f;
 
     [Header("크루 업그레이드용")]
     [SerializeField] private CrewUpgrade _crewUpgrade;
@@ -41,6 +45,7 @@ public class GameScene : BaseScene
         LoadPlayer();
         LoadShelter();
         LoadCrewUpgrade();
+        ClearLeftMissions();
         LoadCrew();
         LoadInventory();
         BindStock();
@@ -93,12 +98,34 @@ public class GameScene : BaseScene
             return;
         }
 
+        Vector3 startPosition = _player.transform.position;
         NavMeshPath path = new NavMeshPath();
 
         if (!_player.CalculatePath(saveData.Position, path) || path.status != NavMeshPathStatus.PathComplete
             || !_player.Warp(saveData.Position))
         {
             CPrint.Warning($"[GameScene] 저장된 위치로 갈 수 없어 시작 자리에 둡니다. {saveData.Position}");
+            return;
+        }
+
+        StartCoroutine(ReturnIfTrapped(startPosition));
+    }
+
+    /// <summary> GYH : 저장된 위치가 닫힌 구역 안이면 사령관을 시작 자리로 되돌린다 </summary>
+    private IEnumerator ReturnIfTrapped(Vector3 startPosition)
+    {
+        NavMeshPath path = new NavMeshPath();
+
+        // 길을 막은 것이 NavMesh에 늦게 반영될 수 있어 여러 번 확인
+        for (int i = 0; i < TrapCheckCount; i++)
+        {
+            yield return new WaitForSecondsRealtime(TrapCheckInterval);
+
+            if (!_player.CalculatePath(startPosition, path) || path.status != NavMeshPathStatus.PathComplete)
+            {
+                _player.Warp(startPosition);
+                yield break;
+            }
         }
     }
 
@@ -131,6 +158,16 @@ public class GameScene : BaseScene
 
         _crewUpgrade.Import(Managers.Data.Current.Crew);
         SubscribeCrewUpgradeEvents();
+    }
+
+    /// <summary> GYH : 타이틀에 다녀온 뒤 남은 파견을 비우고 탐사도는 유지한다 </summary>
+    private void ClearLeftMissions()
+    {
+        ExplorationSaveData saveData = new();
+
+        // Import가 파견까지 비움
+        Managers.Exploration.Export(saveData);
+        Managers.Exploration.Import(saveData);
     }
 
     /// <summary> GYH : 씬의 CrewRoster에 저장된 대원을 불러오고 저장에 연결한다 </summary>
@@ -206,17 +243,20 @@ public class GameScene : BaseScene
         CrewData gatherer = Managers.Table.Crew.Get(GathererId);
         GatheringData gathering = gatherer == null ? null : Managers.Table.Gathering.Get(gatherer.GatheringSettingsId);
 
+        GatherOrder gatherOrder = FindObjectOfType<GatherOrder>();
+
         // 정산할 수 없으면 마지막 시각 유지
-        if (_crewRoster == null || offline == null || gathering == null)
+        if (_crewRoster == null || gatherOrder == null || offline == null || gathering == null)
         {
-            CPrint.Error("[GameScene] CrewRoster나 표가 없어 오프라인 정산을 하지 않습니다.");
+            CPrint.Error("[GameScene] CrewRoster, GatherOrder나 표가 없어 오프라인 정산을 하지 않습니다.");
             return;
         }
 
         long lastPlaySeconds = Managers.Data.Current.LastPlayUnixSeconds;
         long awaySeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - lastPlaySeconds;
 
-        int gathererCount = _crewRoster.GathererHiredCount;
+        // 저장을 맡은 채집원은 계산 X
+        int gathererCount = gatherOrder.GetSellerCount();
         long credit = offline.GetCredit(awaySeconds, gathererCount, GetCarryCapacity(gatherer), gathering);
 
         // 시각이 0(새 게임, 옛 저장)이거나 시계를 되돌렸으면 정산 X

@@ -416,4 +416,17 @@ public class GatherAgent : MonoBehaviour
     {
         _assginmentManager = manager;
     }
+
+    /// <summary> GYH : 씬에 있는 판매대, 보관함과 오갈 위치를 받는다 </summary>
+    // 프리팹에는 씬 오브젝트를 넣을 수 없어 등록할 때 전달
+    public void SetDelivery(StorageInventory inventory, InventorySaleStand saleStand,
+        Transform storePoint, Transform sellPoint, Transform waitPoint, Transform returnPoint)
+    {
+        _inventory = inventory;
+        _saleStand = saleStand;
+        _storePoint = storePoint;
+        _sellPoint = sellPoint;
+        _waitPoint = waitPoint;
+        _returnPoint = returnPoint;
+    }
 }
