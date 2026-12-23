@@ -41,6 +41,7 @@ public class GameScene : BaseScene
         LoadPlayer();
         LoadShelter();
         LoadCrewUpgrade();
+        ClearLeftMissions();
         LoadCrew();
         LoadInventory();
         BindStock();
@@ -131,6 +132,16 @@ public class GameScene : BaseScene
 
         _crewUpgrade.Import(Managers.Data.Current.Crew);
         SubscribeCrewUpgradeEvents();
+    }
+
+    /// <summary> GYH : 타이틀에 다녀온 뒤 남은 파견을 비우고 탐사도는 유지한다 </summary>
+    private void ClearLeftMissions()
+    {
+        ExplorationSaveData saveData = new();
+
+        // Import가 파견까지 비움
+        Managers.Exploration.Export(saveData);
+        Managers.Exploration.Import(saveData);
     }
 
     /// <summary> GYH : 씬의 CrewRoster에 저장된 대원을 불러오고 저장에 연결한다 </summary>
