@@ -217,17 +217,20 @@ public class GameScene : BaseScene
         CrewData gatherer = Managers.Table.Crew.Get(GathererId);
         GatheringData gathering = gatherer == null ? null : Managers.Table.Gathering.Get(gatherer.GatheringSettingsId);
 
+        GatherOrder gatherOrder = FindObjectOfType<GatherOrder>();
+
         // 정산할 수 없으면 마지막 시각 유지
-        if (_crewRoster == null || offline == null || gathering == null)
+        if (_crewRoster == null || gatherOrder == null || offline == null || gathering == null)
         {
-            CPrint.Error("[GameScene] CrewRoster나 표가 없어 오프라인 정산을 하지 않습니다.");
+            CPrint.Error("[GameScene] CrewRoster, GatherOrder나 표가 없어 오프라인 정산을 하지 않습니다.");
             return;
         }
 
         long lastPlaySeconds = Managers.Data.Current.LastPlayUnixSeconds;
         long awaySeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - lastPlaySeconds;
 
-        int gathererCount = _crewRoster.GathererHiredCount;
+        // 저장을 맡은 채집원은 계산 X
+        int gathererCount = gatherOrder.GetSellerCount();
         long credit = offline.GetCredit(awaySeconds, gathererCount, GetCarryCapacity(gatherer), gathering);
 
         // 시각이 0(새 게임, 옛 저장)이거나 시계를 되돌렸으면 정산 X
