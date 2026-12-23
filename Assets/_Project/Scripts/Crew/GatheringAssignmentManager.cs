@@ -15,6 +15,9 @@ public class GatheringAssignmentManager : MonoBehaviour
     [Header("자원종류, 구역 ID, 노드, 작업지점")]
     [SerializeField] private List<GatheringNodeEntry> _nodeEntries;
 
+    [Header("창고 오브젝트 StorageInventory 참조")]
+    [SerializeField] private StorageInventory _storageInventory;
+
 
     #endregion
 
@@ -28,6 +31,30 @@ public class GatheringAssignmentManager : MonoBehaviour
     List<GatherAgent> _resisteredGatherers = new List<GatherAgent>();
 
     List<CurrencyType> _targetResourceTypes = new List<CurrencyType>();
+
+    List<GatherAgent> _waitGatherers = new List<GatherAgent>();
+
+    GatherAgent _returnToStorageGatherer;
+
+    // 프로퍼티
+    public List<GatherAgent> WaitGatherers => _waitGatherers;
+
+    private void OnEnable()
+    {
+        if(_storageInventory != null)
+        {
+            _storageInventory.OnInventoryChanged += TrySendWaitGatherToStorage;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (_storageInventory != null)
+        {
+            _storageInventory.OnInventoryChanged -= TrySendWaitGatherToStorage;
+        }
+    }
+
 
 
     /// <summary>
@@ -93,10 +120,12 @@ public class GatheringAssignmentManager : MonoBehaviour
         }
 
         bool resigtered = _resisteredGatherers.Contains(agent);
+        
 
         if(resigtered == false)
         {
             _resisteredGatherers.Add(agent);
+            agent.SetAssignmentManager(this);
 
             for (int i = 0; i < _targetResourceTypes.Count; i++)
             {
@@ -157,8 +186,16 @@ public class GatheringAssignmentManager : MonoBehaviour
                 return;
             }
 
+            // 빈노드의 gatheringNode 컴포넌트를 받아서
+            GatheringNode node = availableNode.Node.GetComponent<GatheringNode>();
+
+            if(node.Item == null)
+            {
+                return;
+            }
+
             // 빈 노드에 배정 요청하기
-            bool tryGather = currentAgent.TryAssignGathering(availableNode.Node, availableNode.WorkPoint, mode);
+            bool tryGather = currentAgent.TryAssignGathering(availableNode.Node, availableNode.WorkPoint, mode, node.Item);
 
             // 배정 안되면 넘겨
             if(tryGather == false)
@@ -213,6 +250,22 @@ public class GatheringAssignmentManager : MonoBehaviour
                 continue;
             }
 
+            // 캘 수 있는 노드인지 확인하고
+            bool canGather = _nodeEntries[i].Node.CanGather;
+
+            if(!canGather)
+            {
+                continue;
+            }
+
+            // 후보 노드의 gatheringNode 컴포넌트를 받아서
+            GatheringNode node = _nodeEntries[i].Node.GetComponent<GatheringNode>();
+
+            // 설정되어있는지 확인 후
+            if (node == null || node.Item == null )
+            {
+                continue;
+            }
 
             // 명령한 자원도 같고, 구역도 열려있고, 작업지점도 있는 상태
             bool isAssgined = false;
@@ -247,6 +300,115 @@ public class GatheringAssignmentManager : MonoBehaviour
 
     }
 
+
+    /// <summary>
+    /// 저장을 다 하지못하고 대기 중인 채집원들을 순서대로 목록에 넣는 함수 
+    /// </summary>
+    /// <param name="agent"></param>
+    public void RegisterWaitStorage(GatherAgent agent)
+    {
+        if(agent == null)
+        {
+            return;
+        }
+
+        if(_waitGatherers.Contains(agent) == true)
+        {
+            return;
+        }
+
+        _waitGatherers.Add(agent);
+        TrySendWaitGatherToStorage();
+
+    }
+
+    /// <summary>
+    /// 저장하러 가는 채집원이 다 채집했을 경우 알리는 함수
+    /// </summary>
+    /// <param name="agent"></param>
+    public void NotifyStoragePointCleared(GatherAgent agent)
+    {
+        if(agent == _returnToStorageGatherer)
+        {
+            _returnToStorageGatherer = null;
+
+            TrySendWaitGatherToStorage();
+        }
+    }
+
+    /// <summary>
+    /// 저장을 다 하지 못하고 대기 중인 채집원이 다시 저장소에 가게하는 함수
+    /// </summary>
+    public void TrySendWaitGatherToStorage()
+    {
+        if (_storageInventory == null)
+        {
+            return;
+        }
+
+        if (_returnToStorageGatherer != null)
+        {
+            return;
+        }
+
+        for(int i = 0; i < _waitGatherers.Count; i++)
+        {
+            if(_waitGatherers[i].State == GatherAgent.EGathererState.MoveToDelivery)
+            {
+                return;
+            }
+
+            bool canStore = _storageInventory.CanStore(_waitGatherers[i].InventoryItem);
+
+            if(canStore == false)
+            {
+                continue;
+            }
+
+            _returnToStorageGatherer = _waitGatherers[i];
+            
+            bool retryRestore =_returnToStorageGatherer.RetryToRestore();
+
+            if(retryRestore == false)
+            {
+                _returnToStorageGatherer = null;
+
+                return;
+            }
+
+            _waitGatherers.Remove(_waitGatherers[i]);
+
+            return;
+        }
+    }
+
+    /// <summary>
+    /// 채집 -> 저장 혹은 판매 가 모두 끝남 -> 숙소로 돌아간 일련의 과정을 마쳤을 때 실행되는 함수
+    /// </summary>
+    /// <param name="complAgent"></param>
+    public void CompleteGatheringAssignment(GatherAgent complAgent)
+    {
+        if(complAgent == null)
+        {
+            return;
+        }
+
+        if(_assignments.TryGetValue(complAgent, out GatheringNodeEntry value))
+        {
+            // 자원 타입 기억
+            CurrencyType type = value.ResourceType;
+            // 배정 목록에서 삭제
+            _assignments.Remove(complAgent);
+            // 자원 타입 넘기기
+            FillAssignments(type);
+        }
+
+        
+    }
+
+
+
+
     [Serializable]
     public class GatheringNodeEntry
     {
@@ -271,5 +433,6 @@ public class GatheringAssignmentManager : MonoBehaviour
         public Transform WorkPoint => _workPoint;
     }
 
+    
 
 }

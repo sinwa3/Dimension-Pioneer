@@ -9,6 +9,10 @@ public class GatherAgent : MonoBehaviour
         Idle,
         MoveToNode,
         Gathering,
+        MoveToDelivery,
+        MoveToWaitPoint,
+        WaitForStorage,
+        SaleBlocked,
         ReturnToHome
     }
 
@@ -22,8 +26,20 @@ public class GatherAgent : MonoBehaviour
     [Header("채집 후 판매 위치")]
     [SerializeField] private Transform _sellPoint;
 
+    [Header("대기 위치")]
+    [SerializeField] private Transform _waitPoint;
+
     [Header("모든 작업 후 복귀 위치")]
     [SerializeField] private Transform _returnPoint;
+
+    [Header("인벤토리 스크립트 참조")]
+    [SerializeField] private StorageInventory _inventory;
+
+    [Header("GatheringAssignmentManager 참조")]
+    [SerializeField] private GatheringAssignmentManager _assginmentManager;
+
+    [Header("판매대 InventorySaleStand 참조")]
+    [SerializeField] private InventorySaleStand _saleStand;
 
 
     #endregion
@@ -35,12 +51,18 @@ public class GatherAgent : MonoBehaviour
     CrewUpgrade _crewUpgrade;
     ResourceNode _targetNode;
     GatheringAssignmentManager.EGatherDeliveryMode _deliveryMode;
+    InventoryItem _inventoryItem;
     int _maxCarryCapacity;
     EGathererState state;
     float _gatherTimer = 0f;
     int _carriedAmount;
     List<CurrencyType> _carriedResourceType = new List<CurrencyType>();
+
+    // 프로퍼티
+    public EGathererState State => state;
     
+    public InventoryItem InventoryItem => _inventoryItem;
+
     private void Awake()
     {
         // 같은 오브젝트에서 가져외기
@@ -78,13 +100,32 @@ public class GatherAgent : MonoBehaviour
 
         if(state == EGathererState.ReturnToHome && _crewMover.IsArrived)
         {
+            _targetNode = null;
+            _inventoryItem = null;
+            _gatherTimer = 0;
+
             state = EGathererState.Idle;
+            _assginmentManager.NotifyStoragePointCleared(this);
+            _assginmentManager.CompleteGatheringAssignment(this);
         }
 
         if(state == EGathererState.Gathering)
         {
             CrewGathering(out CurrencyType type);
         }
+
+        if (state == EGathererState.MoveToDelivery && _crewMover.IsArrived)
+        {
+            TryUnloadCargo();
+        }
+
+        if(state == EGathererState.MoveToWaitPoint && _crewMover.IsArrived)
+        {
+            state = EGathererState.WaitForStorage;
+            _assginmentManager.RegisterWaitStorage(this);
+            _assginmentManager.NotifyStoragePointCleared(this);
+        }
+
 
     }
 
@@ -146,7 +187,7 @@ public class GatherAgent : MonoBehaviour
     /// <param name="workPoint"></param>
     /// <param name="deliveryMode"></param>
     /// <returns></returns>
-    public bool TryAssignGathering(ResourceNode node, Transform workPoint, GatheringAssignmentManager.EGatherDeliveryMode deliveryMode)
+    public bool TryAssignGathering(ResourceNode node, Transform workPoint, GatheringAssignmentManager.EGatherDeliveryMode deliveryMode, InventoryItem item)
     {
         if(state != EGathererState.Idle)
         {
@@ -177,6 +218,13 @@ public class GatherAgent : MonoBehaviour
         {
             return false;
         }
+
+        if(item == null)
+        {
+            return false;
+        }
+
+        _inventoryItem = item;
 
         _targetNode = node;
 
@@ -214,6 +262,13 @@ public class GatherAgent : MonoBehaviour
             return;
         }
 
+        // 노드가 고갈됐다면 리턴
+        if (_targetNode.IsDepleted)
+        {
+            type = CurrencyType.None;
+            return;
+        }
+
         // 채집 가능한 노드인지 확인하고
         if (!_targetNode.CanGather)
         {
@@ -243,32 +298,122 @@ public class GatherAgent : MonoBehaviour
 
         _carriedResourceType.Add(currencyType);
 
-
         _carriedAmount++;
 
         type = currencyType;
-        
-        if(_carriedAmount == _maxCarryCapacity && _deliveryMode == GatheringAssignmentManager.EGatherDeliveryMode.Store)
+
+        // 마지막 채집으로 노드가 고갈됐거나 최대 소지량에 달성했다면
+        if (_targetNode.IsDepleted || _carriedAmount == _maxCarryCapacity)
         {
-            _crewMover.MoveTo(_storePoint.position);
+            type = CurrencyType.None;
+            state = EGathererState.MoveToDelivery;
+
+            if (_deliveryMode == GatheringAssignmentManager.EGatherDeliveryMode.Store)
+            {
+                _crewMover.MoveTo(_storePoint.position);
+            }
+
+            else if (_deliveryMode == GatheringAssignmentManager.EGatherDeliveryMode.Sell)
+            {
+                _crewMover.MoveTo(_sellPoint.position);
+            }
         }
 
-        else if (_carriedAmount == _maxCarryCapacity && _deliveryMode == GatheringAssignmentManager.EGatherDeliveryMode.Sell)
+        // 모두 판매했거나 보관했다면 숙소로
+        if(_carriedAmount == 0)
         {
-            _crewMover.MoveTo(_sellPoint.position);
+            state = EGathererState.ReturnToHome;
+            _crewMover.MoveTo(_returnPoint.position);
         }
+
+
     }
 
     /// <summary>
-    /// 기지에 도착한 채집원의 적재 자원을 공용 창고에 보관하는 함수.
+    /// 기지에 도착한 채집원의 적재 자원을 공용 창고에 보관하거나 판매하는 함수.
     /// </summary>
     private void TryUnloadCargo()
     {
-        /*
-        1. 보관 가능 여부 확인하기
-        2. 기지 도착 분기에서 true를 받앗을 때만, 짐을 비우기
-        3. 짐을 비우면 숙소로 들어가게 하거나, 특정 위치에 가서 아이들 상태로 바꾸기.
 
-        */
+        int remainCount;
+        int handledCount = 0;
+  
+        if (_carriedAmount <= 0 )
+        {
+            state = EGathererState.ReturnToHome;
+            _crewMover.MoveTo(_returnPoint.position);
+
+            return;
+        }
+
+        if(_deliveryMode == GatheringAssignmentManager.EGatherDeliveryMode.Store)
+        {
+            handledCount = _inventory.AddItems(_inventoryItem, _carriedAmount);
+        }
+
+        else
+        {
+            // 판매 함수가 return한 개수를 받는다.
+            handledCount = _saleStand.SellGathererCargoReturnCredit(_inventoryItem, _carriedAmount);
+
+            if (handledCount == 0)
+            {
+                state = EGathererState.SaleBlocked;
+                return;
+            }
+        }
+
+
+        remainCount = _carriedAmount - handledCount;
+
+        _carriedAmount = remainCount;
+
+        if(remainCount > 0 )
+        {
+            state = EGathererState.MoveToWaitPoint;
+            _crewMover.MoveTo(_waitPoint.position);
+            return;
+        }
+
+        state = EGathererState.ReturnToHome;
+        _crewMover.MoveTo(_returnPoint.position);
+
+    }
+
+    /// <summary>
+    /// 저장 공간이 부족하여 잠시 대기장소에 도착한 상태에서 다시 저장을 시도하는 함수
+    /// </summary>
+    /// <returns></returns>
+    public bool RetryToRestore()
+    {
+        if(state == EGathererState.WaitForStorage && _carriedAmount != 0)
+        {
+            bool isMove = _crewMover.MoveTo(_storePoint.position);
+
+            if(isMove)
+            {
+                state = EGathererState.MoveToDelivery;
+                return true;
+            }
+
+            return false;
+
+        }
+
+        if(state == EGathererState.MoveToDelivery && _crewMover.IsArrived)
+        {
+            TryUnloadCargo();
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 매니저를 전달받았을 때 저장해주는 함수
+    /// </summary>
+    /// <param name="manager"></param>
+    public void SetAssignmentManager(GatheringAssignmentManager manager)
+    {
+        _assginmentManager = manager;
     }
 }
