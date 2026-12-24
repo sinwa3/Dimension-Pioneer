@@ -39,7 +39,7 @@ public class TutorialGuide : BaseOverlay
     // TutorialStep 번호 순서
     private static readonly string[] GuideTexts =
     {
-        "크리스털을 우클릭하면 걸어가서 캡니다",
+        "수정을 우클릭하면 걸어가서 캡니다",
         "판매대를 우클릭하면 크레딧을 받습니다",
         "크레딧으로 사령관을 강화할 수 있습니다",
         "고용한 채집원은 판매를 맡기면 꺼 둬도 크레딧을 법니다",
