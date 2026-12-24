@@ -965,7 +965,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _type: 1
-  _displayName: "\uD06C\uB808\uB527"
+  _displayName: <sprite="CurrencyIcons" name="Credit">
 --- !u!1 &3153342655811811956
 GameObject:
   m_ObjectHideFlags: 0
