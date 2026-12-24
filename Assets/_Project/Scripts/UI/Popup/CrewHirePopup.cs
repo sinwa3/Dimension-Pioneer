@@ -247,6 +247,11 @@ public class CrewHirePopup : BasePopup
 
     private void HandleZoneOpened(int zoneId)
     {
+        if (_crewRoster != null)
+        {
+            _bedCount = _crewRoster.BedCount;
+        }
+
         Refresh();
     }
 

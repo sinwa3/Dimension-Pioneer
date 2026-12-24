@@ -115,17 +115,18 @@ public class UpgradeRow : SlotUI
             .Select(cost => $"{ZoneDepositSiteView.GetDisplayName(cost.Type)} 부족  {cost.Amount:#,0}")
             .ToArray();
 
-        if (shortages.Length == 0)
-        {
-            return null;
-        }
-
-        // 두 줄도 버튼에 들어가게 글자와 줄 간격 축소
-        return (shortages.Length > 1 ? "<size=75%><line-height=80%>" : "") + string.Join("\n", shortages);
+        return shortages.Length == 0 ? null : JoinLines(shortages);
     }
 
     private string GetCostText()
     {
-        return string.Join(" + ", _getCosts().Select(cost => $"{cost.Amount:#,0} {ZoneDepositSiteView.GetDisplayName(cost.Type)}"));
+        return JoinLines(_getCosts().Select(cost => $"{cost.Amount:#,0} {ZoneDepositSiteView.GetDisplayName(cost.Type)}").ToArray());
+    }
+
+    /// <summary> GYH : 재화마다 한 줄씩 버튼에 쓸 글을 만든다 </summary>
+    private static string JoinLines(string[] lines)
+    {
+        // 두 줄도 버튼에 들어가게 글자와 줄 간격 축소
+        return (lines.Length > 1 ? "<size=75%><line-height=80%>" : "") + string.Join("\n", lines);
     }
 }
