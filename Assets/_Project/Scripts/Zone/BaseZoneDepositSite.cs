@@ -82,6 +82,12 @@ public abstract class BaseZoneDepositSite : MonoBehaviour
     /// <summary> YSW : 자원 1개를 넣고 성공 여부를 돌려준다 </summary>
     protected abstract bool TryDeposit(CurrencyType type);
 
+    /// <summary> GYH : 크레딧 비용을 낸다. 받지 않는 시설은 false </summary>
+    protected virtual bool TryDepositCredit()
+    {
+        return false;
+    }
+
     /// <summary> YSW : 다 채워야 하는 자원 목록 </summary>
     public abstract List<CurrencyCost> GetCosts();
 
@@ -304,7 +310,18 @@ public abstract class BaseZoneDepositSite : MonoBehaviour
     /// <summary> YSW : 등짐에서 이 시설에 필요한 자원 1개를 꺼내 넣는다. 넣지 못하면 등짐에 돌려놓는다 </summary>
     public bool TryDepositOne(PlayerInventory inventory)
     {
-        if (inventory == null || Zone == null || inventory.TotalQuantity == 0)
+        if (inventory == null || Zone == null)
+        {
+            return false;
+        }
+
+        // 크레딧은 등짐이 비어도 납부
+        if (TryDepositCredit())
+        {
+            return true;
+        }
+
+        if (inventory.TotalQuantity == 0)
         {
             return false;
         }

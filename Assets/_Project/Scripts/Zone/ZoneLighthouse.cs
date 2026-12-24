@@ -104,6 +104,29 @@ public sealed class ZoneLighthouse : BaseZoneDepositSite
         return Zone != null && Zone.TryDeposit(_zoneId, type, 1);
     }
 
+    /// <summary> GYH : 다른 자원을 다 채웠고 크레딧이 충분하면 한 번에 낸다 </summary>
+    protected override bool TryDepositCredit()
+    {
+        if (!CanDeposit(CurrencyType.Credit))
+        {
+            return false;
+        }
+
+        foreach (CurrencyCost cost in GetCosts())
+        {
+            if (cost.Type != CurrencyType.Credit && CanDeposit(cost.Type))
+            {
+                return false;
+            }
+        }
+
+        int remaining = Zone.GetRemaining(_zoneId, CurrencyType.Credit);
+
+        // 넣으면 구역이 열려 바로 저장되므로 먼저 차감
+        return Managers.Currency.TrySpend(CurrencyType.Credit, remaining)
+            && Zone.TryDeposit(_zoneId, CurrencyType.Credit, remaining);
+    }
+
     public override List<CurrencyCost> GetCosts()
     {
         ZoneData data = Managers.Table?.Zone?.Get(_zoneId);

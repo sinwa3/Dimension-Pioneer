@@ -128,6 +128,46 @@ GameObject:
     type: 3}
   m_PrefabInstance: {fileID: 3071381233587134636}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &8800000000000000111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2764881573488500221}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa00910e736b4cc3bff3eb51f517ad14, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _rules:
+  - Stat: 0
+    Label: "\uCC44\uC9D1 \uAC04\uACA9"
+    Effect: "\uAE30\uBCF8 \uAC04\uACA9 -8%"
+    MaxLevel: 10
+    Step: -0.08
+  - Stat: 1
+    Label: "\uC778\uBCA4\uD1A0\uB9AC \uD06C\uAE30"
+    Effect: "\uAC00\uBC29 +1\uC5F4"
+    MaxLevel: 10
+    Step: 1
+  - Stat: 2
+    Label: "\uC790\uC6D0 \uCD5C\uB300 \uC801\uC7AC\uB7C9"
+    Effect: "\uC2AC\uB86F\uB2F9 +1\uAC1C"
+    MaxLevel: 10
+    Step: 1
+  - Stat: 3
+    Label: "\uC774\uB3D9\uC18D\uB3C4"
+    Effect: "\uAE30\uBCF8 \uC18D\uB3C4 +5%"
+    MaxLevel: 5
+    Step: 0.05
+  - Stat: 4
+    Label: "\uB0A9\uD488\uAC00"
+    Effect: "\uAC1C\uB2F9 +1 \uD06C\uB808\uB527"
+    MaxLevel: 10
+    Step: 1
+  _firstCost: 300
+  _costGrowth: 1.5
 --- !u!65 &7896547764815851240
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -181,8 +221,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8a78e24b79f310d419be0434fde0ef92, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &6474894701851509241
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -193,8 +233,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f55e19317d196f441b092e7b24b63383, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &4987934769780098289
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -205,8 +245,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2e0c8be350359c842b2b81653258ac45, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &8167921087752137711
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -217,8 +257,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2f2465d44d31eff4696ac9257c2a6355, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &3241099736827993579
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -229,8 +269,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f238bba763dc24442b3971ec259d9aaa, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   _mountPosition: {x: 0, y: 0.67, z: -0.5}
   _cubeSize: 0.5
 --- !u!114 &8971296971537765244
@@ -243,8 +283,29 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 61b7dab37db9470438f39316eac17126, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &8800000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2764881573488500221}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b71f343e8cf34590a3145432ac120093, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _camera: {fileID: 0}
+  _font: {fileID: 11400000, guid: aed6c992af557b142b1625827ad5cc55, type: 2}
+  _creditIcon: {fileID: 0}
+  _fallbackIcon: {fileID: 0}
+  _shoulderHeight: 1.5
+  _sideOffset: 65
+  _duration: 0.8
+  _riseSpeed: 100
+  _spacing: 32
 --- !u!4 &3248508792110729031 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1f66c13417a80da4b8a97ffa70daf214,
@@ -330,65 +391,3 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 7541910869084444258}
   m_PrefabAsset: {fileID: 0}
-
---- !u!114 &8800000000000000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2764881573488500221}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b71f343e8cf34590a3145432ac120093, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  _camera: {fileID: 0}
-  _font: {fileID: 11400000, guid: aed6c992af557b142b1625827ad5cc55, type: 2}
-  _creditIcon: {fileID: 0}
-  _fallbackIcon: {fileID: 0}
-  _shoulderHeight: 1.5
-  _sideOffset: 65
-  _duration: 0.8
-  _riseSpeed: 100
-  _spacing: 32
---- !u!114 &8800000000000000111
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2764881573488500221}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aa00910e736b4cc3bff3eb51f517ad14, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  _rules:
-  - Stat: 0
-    Label: 채집 간격
-    Effect: 기본 간격 -8%
-    MaxLevel: 10
-    Step: -0.08
-  - Stat: 1
-    Label: 인벤토리 크기
-    Effect: 가방 +1열
-    MaxLevel: 10
-    Step: 1
-  - Stat: 2
-    Label: 자원 최대 적재량
-    Effect: 슬롯당 +1개
-    MaxLevel: 10
-    Step: 1
-  - Stat: 3
-    Label: 이동속도
-    Effect: 기본 속도 +5%
-    MaxLevel: 5
-    Step: 0.05
-  - Stat: 4
-    Label: 납품가
-    Effect: 개당 +1 크레딧
-    MaxLevel: 10
-    Step: 1
-  _firstCost: 30
-  _costGrowth: 1.5

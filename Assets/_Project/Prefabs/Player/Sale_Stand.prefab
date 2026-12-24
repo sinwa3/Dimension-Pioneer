@@ -225,7 +225,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _itemsPerSale: 1
-  _creditsPerItem: 1
+  _creditsPerItem: 10
   _requiredApproachTarget: {fileID: 297390305598965335}
 --- !u!114 &297390305598965335
 MonoBehaviour:
@@ -289,6 +289,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _creditIcon: {fileID: 0}
+  _nearbyStorage: {fileID: 0}
   _ringRadius: 1.55
   _floatHeight: 0.15
   _period: 1.5
