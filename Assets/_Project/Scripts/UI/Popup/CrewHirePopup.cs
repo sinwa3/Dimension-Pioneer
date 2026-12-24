@@ -196,7 +196,7 @@ public class CrewHirePopup : BasePopup
 
         if (!_currency.CanSpend(CurrencyType.Credit, hireCost))
         {
-            return $"크레딧 부족  {hireCost:#,0}";
+            return $"고용  {CurrencyText.Get(CurrencyType.Credit, hireCost, true)}";
         }
 
         return null;
@@ -212,11 +212,12 @@ public class CrewHirePopup : BasePopup
         Get<TMP_Text>(Texts.BedText).text = _hasHireInfo ? $"침대  {_crewCount} / {_bedCount}" : "침대  -";
 
         string blockReason = GetBlockReason();
-        SetHireButton(Buttons.HireBtn, Texts.HireText, blockReason == null, blockReason ?? $"고용  {_hireCost:#,0} 크레딧");
+        SetHireButton(Buttons.HireBtn, Texts.HireText, blockReason == null,
+            blockReason ?? $"고용  {CurrencyText.Get(CurrencyType.Credit, _hireCost)}");
 
         blockReason = GetExplorerBlockReason();
         SetHireButton(Buttons.ExplorerHireBtn, Texts.ExplorerText, blockReason == null,
-            blockReason ?? $"고용  {GetExplorerCost():#,0} 크레딧");
+            blockReason ?? $"고용  {CurrencyText.Get(CurrencyType.Credit, GetExplorerCost())}");
         Get<Image>(Images.ExplorerImg).color = Managers.Zone.IsOpened(ExplorerZoneId) ? Color.white : _lockedImageColor;
 
         RefreshGatherRows();
