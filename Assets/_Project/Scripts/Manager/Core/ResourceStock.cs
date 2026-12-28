@@ -5,7 +5,8 @@ using UnityEngine;
 /// <summary> GYH : 보관함에 든 캔 자원을 재화 종류별로 세고 빼고 넣는다 </summary>
 public class ResourceStock : IResourceStock
 {
-    private static readonly CurrencyType[] Types =
+    // 뒤로 갈수록 귀한 자원
+    public static readonly IReadOnlyList<CurrencyType> Types = new[]
     {
         CurrencyType.Crystal, CurrencyType.Spore, CurrencyType.Ore, CurrencyType.Resonance
     };
@@ -147,6 +148,77 @@ public class ResourceStock : IResourceStock
         {
             CPrint.Error($"[ResourceStock] 보관함이 가득 차 {type} {amount}개를 넣지 못했습니다.");
         }
+    }
+
+    /// <summary> GYH : 보관함에 들어가는 개수를 반환한다 </summary>
+    public Dictionary<CurrencyType, int> GetStorable(IReadOnlyDictionary<CurrencyType, int> amounts)
+    {
+        Dictionary<CurrencyType, int> storableMap = new();
+
+        foreach (StorageInventory storage in _storages)
+        {
+            if (storage == null)
+            {
+                continue;
+            }
+
+            int emptyCount = CountEmptySlots(storage);
+
+            // 귀한 자원부터 보관
+            for (int i = Types.Count - 1; i >= 0; i--)
+            {
+                CurrencyType type = Types[i];
+                InventoryItem item = Managers.Resource.Load<InventoryItem>(type.ToString());
+
+                if (item == null || !amounts.TryGetValue(type, out int amount))
+                {
+                    continue;
+                }
+
+                storableMap.TryGetValue(type, out int storedCount);
+
+                int limit = storage.Limit(item);
+                int stackSpace = CountStackSpace(storage, type, limit);
+                int count = Math.Min(amount - storedCount, stackSpace + emptyCount * limit);
+
+                // 묶음에 다 못 넣은 만큼만 빈칸 사용
+                emptyCount -= (Math.Max(0, count - stackSpace) + limit - 1) / limit;
+                storableMap[type] = storedCount + count;
+            }
+        }
+
+        return storableMap;
+    }
+
+    private static int CountEmptySlots(StorageInventory storage)
+    {
+        int count = 0;
+
+        for (int i = 0; i < storage.Columns * storage.Rows; i++)
+        {
+            if (storage.GetItem(i % storage.Columns, i / storage.Columns) == null)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary> GYH : 묶음에 더 들어가는 개수를 반환한다 </summary>
+    private static int CountStackSpace(StorageInventory storage, CurrencyType type, int limit)
+    {
+        int count = 0;
+
+        for (int i = 0; i < storage.Columns * storage.Rows; i++)
+        {
+            if (IsType(storage.GetItem(i % storage.Columns, i / storage.Columns), type))
+            {
+                count += Math.Max(0, limit - storage.GetQuantity(i % storage.Columns, i / storage.Columns));
+            }
+        }
+
+        return count;
     }
 
     private static bool IsType(InventoryItem item, CurrencyType type)
