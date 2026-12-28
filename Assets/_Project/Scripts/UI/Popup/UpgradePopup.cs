@@ -177,7 +177,7 @@ public class UpgradePopup : BasePopup
 
     private string GetAmountText(CurrencyType type)
     {
-        return $"{ZoneDepositSiteView.GetDisplayName(type)}  {_currency.Get(type):#,0.##}";
+        return CurrencyText.Get(type, _currency.Get(type));
     }
 
     #endregion ===== 탭 =====

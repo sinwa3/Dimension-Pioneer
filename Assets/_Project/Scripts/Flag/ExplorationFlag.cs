@@ -9,6 +9,11 @@ public class ExplorationFlag : MonoBehaviour
 
     [Tooltip("정지 판정 임계값")]
     [SerializeField] private float _stopThreshold = 0.01f;              // 정지 판정 임계값
+
+    [Tooltip("폭풍 전조(예고) 시 깃발 색상")]
+    [SerializeField] private Color _warningTintColor = new Color(1f, 0.72f, 0.15f, 1f);
+    [Tooltip("폭풍 발생 시 깃발 색상")]
+    [SerializeField] private Color _stormTintColor = new Color(0.65f, 0.25f, 0.95f, 1f);
     #endregion
 
     #region ===== 필드 =====
@@ -22,6 +27,11 @@ public class ExplorationFlag : MonoBehaviour
     private Vector3 _lastCommanderPos;
     private bool _isCommanderExploring;
     private float _commanderExploreRatePerSec;
+
+    private Renderer[] _flagRenderers;
+    private MaterialPropertyBlock _propBlock;
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
     #endregion
 
     #region ===== 프로퍼티 =====
@@ -52,6 +62,8 @@ public class ExplorationFlag : MonoBehaviour
         if (bodyTr != null)
         {
             _flagBody = bodyTr.gameObject;
+            _flagRenderers = _flagBody.GetComponentsInChildren<Renderer>(true);
+            _propBlock = new MaterialPropertyBlock();
         }
     }
 
@@ -95,6 +107,7 @@ public class ExplorationFlag : MonoBehaviour
         {
             Managers.Exploration.OnFlagConditionChanged += HandleFlagConditionChanged;
             Managers.Exploration.OnExplorationUpdated += HandleExplorationUpdated;
+            Managers.Exploration.FogStorm.OnStateChanged += HandleFogStormStateChanged;
         }
     }
 
@@ -104,6 +117,15 @@ public class ExplorationFlag : MonoBehaviour
         {
             Managers.Exploration.OnFlagConditionChanged -= HandleFlagConditionChanged;
             Managers.Exploration.OnExplorationUpdated -= HandleExplorationUpdated;
+            Managers.Exploration.FogStorm.OnStateChanged -= HandleFogStormStateChanged;
+        }
+    }
+
+    private void HandleFogStormStateChanged(int zoneId, FogStormState stormState)
+    {
+        if (zoneId == _zoneId)
+        {
+            RefreshFlagState();
         }
     }
 
@@ -125,6 +147,11 @@ public class ExplorationFlag : MonoBehaviour
     /// <summary> KMJ: 사령관이 깃발 트리거 영역에 진입했을 때 탐사 감지 시작 </summary>
     private void OnTriggerEnter(Collider other)
     {
+        if (Managers.Exploration != null && Managers.Exploration.FogStorm.TryResolve(_zoneId))
+        {
+            return;
+        }
+
         if (!other.CompareTag(TagKey.Player))
         {
             return;
@@ -203,18 +230,53 @@ public class ExplorationFlag : MonoBehaviour
             return;
         }
 
-        bool isVisible = Managers.Exploration.IsFlagVisible(_zoneId);
-        CPrint.Log($"[Flag {_zoneId}] Visible: {isVisible} / CanExplore: {Managers.Zone?.CanExplore(_zoneId)} / IsOpened: {Managers.Zone?.IsOpened(_zoneId)}");
+        FogStormState stormState = Managers.Exploration.FogStorm.GetState(_zoneId);
+        bool hasStormEvent = stormState != FogStormState.None;
+        bool isVisible = Managers.Exploration.IsFlagVisible(_zoneId) || hasStormEvent;
+
+        CPrint.Log($"[Flag {_zoneId}] Visible: {isVisible} / Storm: {stormState} / CanExplore: {Managers.Zone?.CanExplore(_zoneId)} / IsOpened: {Managers.Zone?.IsOpened(_zoneId)}");
+
         if (_flagBody != null)
         {
             _flagBody.SetActive(isVisible);
         }
 
         _triggerCollider.enabled = isVisible;
+        UpdateStormVisual(stormState);
 
-        if (!isVisible)
+        if (!isVisible || hasStormEvent)
         {
             CloseFlagPopup();
+        }
+    }
+
+    /// <summary> KMJ: 전조(주황) / 폭풍(보라) 상태에 따라 깃발 색상 틴트 적용 및 복구 </summary>
+    private void UpdateStormVisual(FogStormState stormState)
+    {
+        if (_flagRenderers == null || _propBlock == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _flagRenderers.Length; i++)
+        {
+            Renderer r = _flagRenderers[i];
+            if (r == null)
+            {
+                continue;
+            }
+
+            if (stormState == FogStormState.None)
+            {
+                r.SetPropertyBlock(null);
+                continue;
+            }
+
+            Color targetColor = stormState == FogStormState.Warning ? _warningTintColor : _stormTintColor;
+            r.GetPropertyBlock(_propBlock);
+            _propBlock.SetColor(BaseColorId, targetColor); // URP
+            _propBlock.SetColor(ColorId, targetColor);     // Built-in 호환
+            r.SetPropertyBlock(_propBlock);
         }
     }
     #endregion

@@ -17,6 +17,23 @@ public class CrewSaveData
 
     /// <summary> GYH : 탐사원 강화 단계 </summary>
     public int ExplorerUpgradeLevel;
+
+    /// <summary> GYH : 자원마다 고른 채집 인원과 판매, 저장 </summary>
+    // 한 번도 안 고른 자원은 목록에 없음
+    public List<GatherOrderSaveData> GatherOrders = new();
+}
+
+/// <summary> GYH : 저장하는 자원 하나의 채집 설정 </summary>
+[Serializable]
+public sealed class GatherOrderSaveData
+{
+    public CurrencyType Type;
+
+    /// <summary> GYH : 맡은 인원. 기본 자원은 0 </summary>
+    public int Count;
+
+    /// <summary> GYH : 캐서 보관함에 넣으면 true, 팔면 false </summary>
+    public bool IsStored;
 }
 
 /// <summary> GYH : 저장하는 대원 한 명 </summary>

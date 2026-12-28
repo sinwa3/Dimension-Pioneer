@@ -32,6 +32,8 @@ public class ExplorationManager
     private ExplorationFlag _selectedFlag;
     private bool _isInitialized;
     private CrewUpgrade _crewUpgrade;
+
+    public ExplorationFogStorm FogStorm { get; } = new();
     #endregion
 
     #region ===== 프레임워크 생명주기 (Managers에서 호출) =====
@@ -56,8 +58,8 @@ public class ExplorationManager
 
         UpdateActiveMissions(deltaTime);
         HandleFlagWorldClick();
+        FogStorm.Update(deltaTime, _zoneStates.Keys, z => IsZoneOpened(z) && _flagsByZone.ContainsKey(z));
 
-        HandleEditorTestInput();
     }
 
     public void Clear()
@@ -68,6 +70,7 @@ public class ExplorationManager
         _selectedFlag = null;
         _playerTransform = null;
         _isInitialized = false;
+        FogStorm.Clear();
     }
     #endregion
 
@@ -77,6 +80,7 @@ public class ExplorationManager
     {
         _zoneStates.Clear();
         _activeMissions.Clear();
+        FogStorm.Clear();
 
         if (Managers.Table == null || Managers.Table.Exploration == null)
         {
@@ -153,6 +157,11 @@ public class ExplorationManager
             ExplorationFlag clickedFlag = hit.collider.GetComponent<ExplorationFlag>();
             if (clickedFlag != null)
             {
+                if (FogStorm.TryResolve(clickedFlag.ZoneId))
+                {
+                    return;
+                }
+
                 if (_selectedFlag != null && _selectedFlag != clickedFlag)
                 {
                     _selectedFlag.CloseFlagPopup();
@@ -659,6 +668,8 @@ public class ExplorationManager
         {
             SetProgress(zoneId, 0f);
         }
+
+        FogStorm.Clear();
     }
 
     #endregion ===== 저장 =====
@@ -694,6 +705,10 @@ public class ExplorationManager
         else if (Input.GetKeyDown(KeyCode.F6))
         {
             TestSpawnRewardChestZone2();
+        }
+        else if (Input.GetKeyDown(KeyCode.F7))
+        {
+            FogStorm.TryTriggerWarning(_zoneStates.Keys, z => IsZoneOpened(z) && _flagsByZone.ContainsKey(z), force: true);
         }
     }
 
