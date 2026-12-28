@@ -758,7 +758,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f73781a68cc60ba4882408a37d742b63, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _gatherInterval: 1.5
+  _gatherInterval: 0.8
   _storePoint: {fileID: 0}
   _sellPoint: {fileID: 0}
   _waitPoint: {fileID: 0}
