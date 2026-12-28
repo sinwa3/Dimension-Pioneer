@@ -33,6 +33,12 @@ public sealed class ZoneData : TableData
     [CsvField("CostAmount2")]
     public int CostAmount2;
 
+    [CsvField("CostType3")]
+    public CurrencyType CostType3;
+
+    [CsvField("CostAmount3")]
+    public int CostAmount3;
+
     // 열면 늘어나는 숙소 침대 수
     [CsvField("BedBonus")]
     public int BedBonus;
@@ -69,6 +75,11 @@ public sealed class ZoneData : TableData
             return CostAmount2;
         }
 
+        if (CostType3 == type)
+        {
+            return CostAmount3;
+        }
+
         return 0;
     }
 
@@ -85,6 +96,11 @@ public sealed class ZoneData : TableData
         if (CostType2 != CurrencyType.None && CostAmount2 > 0)
         {
             costs.Add(new CurrencyCost(CostType2, CostAmount2));
+        }
+
+        if (CostType3 != CurrencyType.None && CostAmount3 > 0)
+        {
+            costs.Add(new CurrencyCost(CostType3, CostAmount3));
         }
 
         return costs;
@@ -127,6 +143,7 @@ public sealed class ZoneTable : TableLoader<ZoneData>
             CheckRequiredZone(zone, zone.RequiredZone2);
             CheckCost(zone, zone.CostType1, zone.CostAmount1);
             CheckCost(zone, zone.CostType2, zone.CostAmount2);
+            CheckCost(zone, zone.CostType3, zone.CostAmount3);
             CheckBeacon(zone);
         }
 
@@ -182,7 +199,7 @@ public sealed class ZoneTable : TableLoader<ZoneData>
                 CPrint.Error($"[{nameof(ZoneTable)}] 구역 {zone.ID}에 선행 구역이 없습니다.");
             }
 
-            if (zone.CostAmount1 <= 0 && zone.CostAmount2 <= 0)
+            if (zone.CostAmount1 <= 0 && zone.CostAmount2 <= 0 && zone.CostAmount3 <= 0)
             {
                 CPrint.Error($"[{nameof(ZoneTable)}] 구역 {zone.ID}에 조명탑 비용이 없습니다.");
             }
