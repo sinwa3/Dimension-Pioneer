@@ -1,11 +1,13 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary> GYH : 비운 동안 번 크레딧을 보여 주고 지급하는 팝업 </summary>
-// 크레딧은 받기를 눌러 닫힐 때 지급
+/// <summary> GYH : 오프라인 보상을 보여 주고 지급하는 팝업 </summary>
+// 받기를 눌러 닫힐 때 지급
 public class OfflineResultPopup : BasePopup
 {
     private enum Buttons
@@ -18,8 +20,8 @@ public class OfflineResultPopup : BasePopup
         CrewText,
         TimeText,
         MaxTimeText,
-        LimitText,
         CreditText,
+        DetailText,
         ReceiveText,
     }
 
@@ -35,10 +37,13 @@ public class OfflineResultPopup : BasePopup
     [SerializeField] private Color _skipColor = Color.gray;
     [SerializeField] private Color _receiveColor = Color.yellow;
 
-    private long _awaySeconds;
-    private int _maxSeconds;
-    private long _credit;
+    [Header("자원 글")]
+    [Tooltip("글 한 줄마다 팝업이 길어지는 높이")]
+    [Min(0f)]
+    [SerializeField] private float _detailLineHeight = 40f;
 
+    private RectTransform _panel;
+    private OfflineSettlement _settlement;
     private Tween _countTween;
     private bool _isCounted;
     private Action _receiveAction;
@@ -48,6 +53,7 @@ public class OfflineResultPopup : BasePopup
         Bind<Button>(typeof(Buttons));
         Bind<TMP_Text>(typeof(Texts));
         Bind<Slider>(typeof(Sliders));
+        _panel = gameObject.FindChild<RectTransform>("Bg");
     }
 
     protected override void OnStart()
@@ -59,7 +65,7 @@ public class OfflineResultPopup : BasePopup
     {
         base.OnOpened();
 
-        // 열리기 전에 이미 끝냈으면 연출 X (실제 클릭은 막힘)
+        // 열리기 전에 이미 끝냈으면 연출 X
         if (!_isCounted)
         {
             _countTween = DOVirtual.Float(0f, 1f, _countDuration, ShowProgress).SetEase(Ease.OutQuad)
@@ -82,18 +88,43 @@ public class OfflineResultPopup : BasePopup
     }
 
     /// <summary> GYH : 정산 결과를 받아 표시할 준비를 한다 </summary>
-    public void Set(long awaySeconds, int maxSeconds, int gathererCount, long credit, Action receiveAction)
+    public void Set(OfflineSettlement settlement, Action receiveAction)
     {
-        _awaySeconds = awaySeconds;
-        _maxSeconds = maxSeconds;
-        _credit = credit;
+        _settlement = settlement;
         _receiveAction = receiveAction;
 
-        Get<TMP_Text>(Texts.CrewText).text = $"채집원 {gathererCount}명이 일했습니다";
-        Get<TMP_Text>(Texts.MaxTimeText).text = $"최대 {GetTimeText(maxSeconds)}";
+        Get<TMP_Text>(Texts.CrewText).text = $"채집원 {settlement.GathererCount}명";
+        Get<TMP_Text>(Texts.MaxTimeText).text = $"최대 {GetTimeText(settlement.MaxSeconds)}";
+        Get<TMP_Text>(Texts.DetailText).text = "";
         Get<TMP_Text>(Texts.ReceiveText).text = "건너뛰기";
         Get<Button>(Buttons.ReceiveBtn).image.color = _skipColor;
+
+        // 자원은 최대 두 줄로 계산
+        int lineCount = settlement.Gathered.Count > 0 ? 2 : 0;
+        _panel.sizeDelta += Vector2.up * (lineCount * _detailLineHeight);
         ShowProgress(0f);
+    }
+
+    /// <summary> GYH : 자원 글을 반환한다 </summary>
+    private string GetDetailText()
+    {
+        List<string> lines = new();
+        IReadOnlyDictionary<CurrencyType, int> storable = _settlement.GetStorable();
+        int storedCount = storable.Values.Sum();
+        int lostCount = _settlement.Gathered.Values.Sum() - storedCount;
+
+        if (storedCount > 0)
+        {
+            lines.Add("획득 자원  " + string.Join("  ", storable.Where(item => item.Value > 0)
+                .Select(item => CurrencyText.Get(item.Key, item.Value))));
+        }
+
+        if (lostCount > 0)
+        {
+            lines.Add($"<color=#FF9D5C>보관함이 가득 찼습니다 ({lostCount:#,0}개 초과)</color>");
+        }
+
+        return string.Join("\n", lines);
     }
 
     /// <summary> GYH : 건너뛰기나 받기를 처리한다 </summary>
@@ -118,19 +149,17 @@ public class OfflineResultPopup : BasePopup
         Get<Button>(Buttons.ReceiveBtn).image.color = _receiveColor;
         Get<TMP_Text>(Texts.CreditText).transform.DOPunchScale(Vector3.one * 0.15f, 0.25f).SetUpdate(true);
 
-        if (_awaySeconds > _maxSeconds)
-        {
-            Get<TMP_Text>(Texts.LimitText).text = $"최대 {GetTimeText(_maxSeconds)}까지만 쌓입니다";
-        }
+        // 보관함을 불러온 뒤에 계산
+        Get<TMP_Text>(Texts.DetailText).text = GetDetailText();
     }
 
     /// <summary> GYH : 시간, 게이지, 크레딧을 진행률(0~1)만큼 표시한다 </summary>
     // 게이지는 최대 시간 중 비운 비율까지만 참
     private void ShowProgress(float progress)
     {
-        Get<TMP_Text>(Texts.TimeText).text = GetTimeText((long)(_awaySeconds * (double)progress));
-        Get<TMP_Text>(Texts.CreditText).text = $"+{(long)(_credit * (double)progress):#,0}";
-        Get<Slider>(Sliders.TimeSlider).value = Mathf.Clamp01((float)_awaySeconds / _maxSeconds) * progress;
+        Get<TMP_Text>(Texts.TimeText).text = GetTimeText((long)(_settlement.AwaySeconds * (double)progress));
+        Get<TMP_Text>(Texts.CreditText).text = $"+{(long)(_settlement.Credit * (double)progress):#,0}";
+        Get<Slider>(Sliders.TimeSlider).value = (float)_settlement.AwaySeconds / _settlement.MaxSeconds * progress;
     }
 
     private static string GetTimeText(long seconds)
