@@ -55,6 +55,8 @@ public class ExplorationFogStorm
             TryTriggerWarning(zoneIds, isValidCandidate, force: false);
         }
 
+        UpdateActiveStormPenalty(deltaTime);
+
         if (_warningTimers.Count == 0)
         {
             return;
@@ -76,8 +78,6 @@ public class ExplorationFogStorm
 
             _warningTimers.Remove(zoneId);
             ActivateStorm(zoneId);
-
-            UpdateActiveStormPenalty(deltaTime);
         }
     }
 
