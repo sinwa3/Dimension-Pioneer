@@ -22,6 +22,11 @@ public class ExplorationFogStorm
     private const int PreventBonusCredit = 150;
     private const int ClearBonusCredit = 100;
 
+    private const float ActivePenaltyInterval = 10f; // 디메리트 발생 주기 (초)
+    private const int ActivePenaltyCredit = 20;      // 폭풍 구역당 차감 크레딧
+
+    private float _penaltyTimer;
+
     private readonly Dictionary<int, FogStormState> _states = new();
     private readonly Dictionary<int, float> _warningTimers = new();
     private readonly List<int> _keysCache = new();
@@ -38,6 +43,7 @@ public class ExplorationFogStorm
         _states.Clear();
         _warningTimers.Clear();
         _checkTimer = 0f;
+        _penaltyTimer = 0f;
     }
 
     public void Update(float deltaTime, IEnumerable<int> zoneIds, Func<int, bool> isValidCandidate)
@@ -70,6 +76,42 @@ public class ExplorationFogStorm
 
             _warningTimers.Remove(zoneId);
             ActivateStorm(zoneId);
+
+            UpdateActiveStormPenalty(deltaTime);
+        }
+    }
+
+    /// <summary> KMJ: 폭풍(Active) 상태인 구역 수에 비례해 일정 주기로 크레딧 차감 </summary>
+    private void UpdateActiveStormPenalty(float deltaTime)
+    {
+        int activeCount = 0;
+        foreach (FogStormState state in _states.Values)
+        {
+            if (state == FogStormState.Active)
+            {
+                activeCount++;
+            }
+        }
+
+        if (activeCount == 0)
+        {
+            _penaltyTimer = 0f;
+            return;
+        }
+
+        _penaltyTimer += deltaTime;
+        if (_penaltyTimer < ActivePenaltyInterval)
+        {
+            return;
+        }
+
+        _penaltyTimer = 0f;
+        int totalPenalty = ActivePenaltyCredit * activeCount;
+
+        // 프로젝트의 재화 차감 메서드명(TrySpend / Spend / Use 등)에 맞게 수정
+        if (Managers.Currency != null && Managers.Currency.TrySpend(CurrencyType.Credit, totalPenalty))
+        {
+            Managers.UI?.OpenToastMessage($"안개 폭풍 피해! 크레딧 -{totalPenalty:N0} (활성 구역: {activeCount}곳)", allowDuplicate: true);
         }
     }
 
