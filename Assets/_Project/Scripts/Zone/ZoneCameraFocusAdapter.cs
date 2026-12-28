@@ -57,6 +57,7 @@ public class ZoneCameraFocusAdapter : MonoBehaviour
     private static readonly FieldInfo CurrentDistanceField = typeof(PlayerQuarterViewCamera).GetField("_currentDistance", BindingFlags.Instance | BindingFlags.NonPublic);
 
     private BoxCollider _playerBody;
+    private Quaternion _returnRotation = ViewRotation;
     private int _currentZoomStep;
     private bool _isFocusing;
     private Coroutine _moveCoroutine;
@@ -110,7 +111,8 @@ public class ZoneCameraFocusAdapter : MonoBehaviour
             OnCameraZoomStepChanged?.Invoke(_currentZoomStep);
         }
 
-        _quarterViewCamera.transform.rotation = ViewRotation;
+        // GYH : 돌려 둔 방향으로 되돌아가게 기억
+        _returnRotation = _quarterViewCamera.transform.rotation;
         _moveCoroutine = StartCoroutine(CoPlayShots(shots));
 
         CPrint.Log($"[ZoneCameraFocusAdapter] 멀티 컷신 시작 (샷 개수: {shots.Count}, FX-02 단계: {_currentZoomStep})");
@@ -145,6 +147,7 @@ public class ZoneCameraFocusAdapter : MonoBehaviour
         Transform camTransform = _quarterViewCamera.transform;
         Vector3 startPos = camTransform.position;
         float safeDuration = Mathf.Max(0.05f, duration);
+        Quaternion startRotation = camTransform.rotation;
         float targetDistance = GetQuarterViewDistance();
         float elapsed = 0f;
 
@@ -157,9 +160,10 @@ public class ZoneCameraFocusAdapter : MonoBehaviour
             Vector3 focus = _playerBody != null
                 ? _playerTransform.TransformPoint(_playerBody.center)
                 : _playerTransform.position;
-            Vector3 destination = focus - (ViewRotation * Vector3.forward * targetDistance);
+            Vector3 destination = focus - (_returnRotation * Vector3.forward * targetDistance);
 
             camTransform.position = Vector3.LerpUnclamped(startPos, destination, EaseInOutCubic(t));
+            camTransform.rotation = Quaternion.Slerp(startRotation, _returnRotation, EaseInOutCubic(t));
             yield return null;
         }
 
@@ -188,6 +192,7 @@ public class ZoneCameraFocusAdapter : MonoBehaviour
 
             Vector3 destination = shot.TargetPoint.position - (ViewRotation * Vector3.forward * shot.Distance);
             Vector3 startPos = camTransform.position;
+            Quaternion startRotation = camTransform.rotation;
             float moveDuration = Mathf.Max(0.05f, shot.MoveDuration);
             float elapsed = 0f;
 
@@ -196,10 +201,12 @@ public class ZoneCameraFocusAdapter : MonoBehaviour
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / moveDuration);
                 camTransform.position = Vector3.LerpUnclamped(startPos, destination, EaseInOutCubic(t));
+                camTransform.rotation = Quaternion.Slerp(startRotation, ViewRotation, EaseInOutCubic(t));
                 yield return null;
             }
 
             camTransform.position = destination;
+            camTransform.rotation = ViewRotation;
 
             if (shot.HoldDuration > 0f)
             {

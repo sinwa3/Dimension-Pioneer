@@ -89,7 +89,7 @@ public class UpgradeRow : SlotUI
 
         if (!_tryBuy())
         {
-            CPrint.Error($"[UpgradeRow] 강화에 실패했습니다. {Get<TMP_Text>(Texts.LabelText).text} {_getLevel()}/{_maxLevel}, 비용 {GetCostText()}");
+            CPrint.Error($"[UpgradeRow] 강화에 실패했습니다. {Get<TMP_Text>(Texts.LabelText).text} {_getLevel()}/{_maxLevel}");
             Managers.UI.OpenToastMessage("강화하지 못했습니다");
         }
     }
@@ -109,23 +109,16 @@ public class UpgradeRow : SlotUI
             return lockReason;
         }
 
-        // 모자란 재화마다 한 줄
-        string[] shortages = _getCosts()
-            .Where(cost => !Managers.Currency.CanSpend(cost.Type, cost.Amount))
-            .Select(cost => $"{ZoneDepositSiteView.GetDisplayName(cost.Type)} 부족  {cost.Amount:#,0}")
-            .ToArray();
+        return _getCosts().Any(IsShort) ? GetCostText() : null;
+    }
 
-        if (shortages.Length == 0)
-        {
-            return null;
-        }
-
-        // 두 줄도 버튼에 들어가게 글자와 줄 간격 축소
-        return (shortages.Length > 1 ? "<size=75%><line-height=80%>" : "") + string.Join("\n", shortages);
+    private static bool IsShort(CurrencyCost cost)
+    {
+        return !Managers.Currency.CanSpend(cost.Type, cost.Amount);
     }
 
     private string GetCostText()
     {
-        return string.Join(" + ", _getCosts().Select(cost => $"{cost.Amount:#,0} {ZoneDepositSiteView.GetDisplayName(cost.Type)}"));
+        return string.Join("   ", _getCosts().Select(cost => CurrencyText.Get(cost.Type, cost.Amount, IsShort(cost))));
     }
 }

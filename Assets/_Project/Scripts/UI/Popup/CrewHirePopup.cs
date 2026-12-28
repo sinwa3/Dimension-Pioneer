@@ -43,6 +43,7 @@ public class CrewHirePopup : BasePopup
     private Func<bool> _tryHire;
     private CrewRoster _crewRoster;
     private CrewData _explorer;
+    private GatherOrderRow[] _gatherRows;
 
     private bool _hasHireInfo;
     private int _crewCount;
@@ -58,6 +59,14 @@ public class CrewHirePopup : BasePopup
         _currency = Managers.Currency;
         _crewRoster = FindObjectOfType<CrewRoster>();
         _explorer = Managers.Table.Crew.Get(ExplorerId);
+        _gatherRows = GetComponentsInChildren<GatherOrderRow>(true);
+
+        GatherOrder gatherOrder = FindObjectOfType<GatherOrder>();
+
+        foreach (GatherOrderRow row in _gatherRows)
+        {
+            row.Set(gatherOrder, RefreshGatherRows);
+        }
 
         SubscribeEvents();
         Refresh();
@@ -187,7 +196,7 @@ public class CrewHirePopup : BasePopup
 
         if (!_currency.CanSpend(CurrencyType.Credit, hireCost))
         {
-            return $"크레딧 부족  {hireCost:#,0}";
+            return $"고용  {CurrencyText.Get(CurrencyType.Credit, hireCost, true)}";
         }
 
         return null;
@@ -203,12 +212,15 @@ public class CrewHirePopup : BasePopup
         Get<TMP_Text>(Texts.BedText).text = _hasHireInfo ? $"침대  {_crewCount} / {_bedCount}" : "침대  -";
 
         string blockReason = GetBlockReason();
-        SetHireButton(Buttons.HireBtn, Texts.HireText, blockReason == null, blockReason ?? $"고용  {_hireCost:#,0} 크레딧");
+        SetHireButton(Buttons.HireBtn, Texts.HireText, blockReason == null,
+            blockReason ?? $"고용  {CurrencyText.Get(CurrencyType.Credit, _hireCost)}");
 
         blockReason = GetExplorerBlockReason();
         SetHireButton(Buttons.ExplorerHireBtn, Texts.ExplorerText, blockReason == null,
-            blockReason ?? $"고용  {GetExplorerCost():#,0} 크레딧");
+            blockReason ?? $"고용  {CurrencyText.Get(CurrencyType.Credit, GetExplorerCost())}");
         Get<Image>(Images.ExplorerImg).color = Managers.Zone.IsOpened(ExplorerZoneId) ? Color.white : _lockedImageColor;
+
+        RefreshGatherRows();
     }
 
     private void SetHireButton(Buttons button, Texts text, bool canHire, string label)
@@ -216,6 +228,14 @@ public class CrewHirePopup : BasePopup
         Get<Button>(button).interactable = canHire;
         Get<TMP_Text>(text).text = label;
         Get<TMP_Text>(text).color = canHire ? _textColor : _blockedTextColor;
+    }
+
+    private void RefreshGatherRows()
+    {
+        foreach (GatherOrderRow row in _gatherRows)
+        {
+            row.UpdateUI();
+        }
     }
 
     private void HandleCurrencyChanged(CurrencyType type, double amount)
@@ -228,6 +248,11 @@ public class CrewHirePopup : BasePopup
 
     private void HandleZoneOpened(int zoneId)
     {
+        if (_crewRoster != null)
+        {
+            _bedCount = _crewRoster.BedCount;
+        }
+
         Refresh();
     }
 
