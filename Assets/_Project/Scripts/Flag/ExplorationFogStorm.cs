@@ -1,0 +1,137 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public enum FogStormState
+{
+    None,
+    Warning,
+    Active
+}
+
+/// <summary> KMJ: 개방 구역 안개 폭풍(전조 & 해제) 전담 클래스 </summary>
+
+public class ExplorationFogStorm 
+{
+    public event Action<int, FogStormState> OnStateChanged;
+
+    private const float CheckInterval = 60f;
+    private const float TriggerChance = 0.35f;
+    private const float WarningDuration = 15f;
+    private const int PreventBonusCredit = 150;
+    private const int ClearBonusCredit = 100;
+
+    private readonly Dictionary<int, FogStormState> _states = new();
+    private readonly Dictionary<int, float> _warningTimers = new();
+    private readonly List<int> _keysCache = new();
+
+    private float _checkTimer;
+
+    public FogStormState GetState(int zoneId)
+    {
+        return _states.TryGetValue(zoneId, out FogStormState state) ? state : FogStormState.None;
+    }
+
+    public void Clear()
+    {
+        _states.Clear();
+        _warningTimers.Clear();
+        _checkTimer = 0f;
+    }
+
+    public void Update(float deltaTime, IEnumerable<int> zoneIds, Func<int, bool> isValidCandidate)
+    {
+        _checkTimer += deltaTime;
+        if (_checkTimer >= CheckInterval)
+        {
+            _checkTimer = 0f;
+            TryTriggerWarning(zoneIds, isValidCandidate, force: false);
+        }
+
+        if (_warningTimers.Count == 0)
+        {
+            return;
+        }
+
+        _keysCache.Clear();
+        _keysCache.AddRange(_warningTimers.Keys);
+
+        for (int i = 0; i < _keysCache.Count; i++)
+        {
+            int zoneId = _keysCache[i];
+            float remaining = _warningTimers[zoneId] - deltaTime;
+
+            if (remaining > 0f)
+            {
+                _warningTimers[zoneId] = remaining;
+                continue;
+            }
+
+            _warningTimers.Remove(zoneId);
+            ActivateStorm(zoneId);
+        }
+    }
+
+    public void TryTriggerWarning(IEnumerable<int> zoneIds, Func<int, bool> isValidCandidate, bool force)
+    {
+        if (!force && UnityEngine.Random.value > TriggerChance)
+        {
+            return;
+        }
+
+        List<int> candidates = new();
+        foreach (int zoneId in zoneIds)
+        {
+            if (zoneId >= 2 && GetState(zoneId) == FogStormState.None && isValidCandidate(zoneId))
+            {
+                candidates.Add(zoneId);
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            return;
+        }
+
+        int targetZoneId = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        _states[targetZoneId] = FogStormState.Warning;
+        _warningTimers[targetZoneId] = WarningDuration;
+
+        OnStateChanged?.Invoke(targetZoneId, FogStormState.Warning);
+        Managers.UI?.OpenToastMessage($"{targetZoneId}구역 차원 이상 징후 감지! ({Mathf.RoundToInt(WarningDuration)}초 내 깃발 확인)", allowDuplicate: true);
+    }
+
+    private void ActivateStorm(int zoneId)
+    {
+        _states[zoneId] = FogStormState.Active;
+        OnStateChanged?.Invoke(zoneId, FogStormState.Active);
+        Managers.UI?.OpenToastMessage($"{zoneId}구역에 차원의 안개 폭풍 발생! 깃발을 클릭하거나 방문해 해제하세요.", allowDuplicate: true);
+    }
+
+    public bool TryResolve(int zoneId)
+    {
+        FogStormState state = GetState(zoneId);
+        if (state == FogStormState.None)
+        {
+            return false;
+        }
+
+        _states[zoneId] = FogStormState.None;
+        _warningTimers.Remove(zoneId);
+        OnStateChanged?.Invoke(zoneId, FogStormState.None);
+
+        if (state == FogStormState.Warning)
+        {
+            Managers.Currency?.Add(CurrencyType.Credit, PreventBonusCredit);
+            Managers.UI?.OpenToastMessage($"{zoneId}구역 안개 폭풍 사전 차단! 보너스 크레딧 +{PreventBonusCredit:N0}", allowDuplicate: true);
+        }
+        else
+        {
+            Managers.Currency?.Add(CurrencyType.Credit, ClearBonusCredit);
+            Managers.UI?.OpenToastMessage($"{zoneId}구역 안개 폭풍 해제! 보너스 크레딧 +{ClearBonusCredit:N0}", allowDuplicate: true);
+        }
+
+        return true;
+    }
+}
