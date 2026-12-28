@@ -25,6 +25,9 @@ public sealed class OfflineZoneData : TableData
 
     /// <summary> GYH : 채집원 왕복 이동 시간(초) </summary>
     [CsvField("GatherTripSeconds")] public float GatherTripSeconds;
+
+    /// <summary> GYH : 탐사원 왕복 이동 시간(초) </summary>
+    [CsvField("ExploreTripSeconds")] public float ExploreTripSeconds;
 }
 
 /// <summary> GYH : 구역별 오프라인 정산 수치를 CSV에서 읽는다 </summary>

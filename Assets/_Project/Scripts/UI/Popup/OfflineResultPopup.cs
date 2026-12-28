@@ -37,7 +37,7 @@ public class OfflineResultPopup : BasePopup
     [SerializeField] private Color _skipColor = Color.gray;
     [SerializeField] private Color _receiveColor = Color.yellow;
 
-    [Header("자원 글")]
+    [Header("자원과 탐사도 글")]
     [Tooltip("글 한 줄마다 팝업이 길어지는 높이")]
     [Min(0f)]
     [SerializeField] private float _detailLineHeight = 40f;
@@ -93,22 +93,41 @@ public class OfflineResultPopup : BasePopup
         _settlement = settlement;
         _receiveAction = receiveAction;
 
-        Get<TMP_Text>(Texts.CrewText).text = $"채집원 {settlement.GathererCount}명";
+        Get<TMP_Text>(Texts.CrewText).text = GetCrewText();
         Get<TMP_Text>(Texts.MaxTimeText).text = $"최대 {GetTimeText(settlement.MaxSeconds)}";
         Get<TMP_Text>(Texts.DetailText).text = "";
         Get<TMP_Text>(Texts.ReceiveText).text = "건너뛰기";
         Get<Button>(Buttons.ReceiveBtn).image.color = _skipColor;
 
         // 자원은 최대 두 줄로 계산
-        int lineCount = settlement.Gathered.Count > 0 ? 2 : 0;
+        int lineCount = settlement.Explorations.Count + (settlement.Gathered.Count > 0 ? 2 : 0);
         _panel.sizeDelta += Vector2.up * (lineCount * _detailLineHeight);
         ShowProgress(0f);
     }
 
-    /// <summary> GYH : 자원 글을 반환한다 </summary>
+    private string GetCrewText()
+    {
+        List<string> crews = new();
+
+        if (_settlement.GathererCount > 0)
+        {
+            crews.Add($"채집원 {_settlement.GathererCount}명");
+        }
+
+        if (_settlement.ExplorerCount > 0)
+        {
+            crews.Add($"탐사원 {_settlement.ExplorerCount}명");
+        }
+
+        return string.Join(", ", crews);
+    }
+
+    /// <summary> GYH : 탐사도와 자원 글을 반환한다 </summary>
     private string GetDetailText()
     {
-        List<string> lines = new();
+        List<string> lines = _settlement.Explorations
+            .Select(item => $"{item.ZoneId}구역 탐사도 {GetPercent(item.Before)}% → {GetPercent(item.After)}%").ToList();
+
         IReadOnlyDictionary<CurrencyType, int> storable = _settlement.GetStorable();
         int storedCount = storable.Values.Sum();
         int lostCount = _settlement.Gathered.Values.Sum() - storedCount;
@@ -125,6 +144,12 @@ public class OfflineResultPopup : BasePopup
         }
 
         return string.Join("\n", lines);
+    }
+
+    // 깃발 창과 같게 버림
+    private static int GetPercent(float progress)
+    {
+        return Mathf.FloorToInt(progress * 100f);
     }
 
     /// <summary> GYH : 건너뛰기나 받기를 처리한다 </summary>

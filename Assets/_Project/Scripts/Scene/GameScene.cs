@@ -260,7 +260,8 @@ public class GameScene : BaseScene
         OfflineSettlement settlement = new(awaySeconds, offline, _stock);
 
         // 표를 못 읽었으면 마지막 시각 유지
-        if (!settlement.SettleGathering(gatherOrder, _crewUpgrade.GathererLevel))
+        if (!settlement.SettleGathering(gatherOrder, _crewUpgrade.GathererLevel)
+            || !settlement.SettleExploration(_crewRoster.ExplorerHiredCount, _crewUpgrade.ExplorerLevel))
         {
             return;
         }
