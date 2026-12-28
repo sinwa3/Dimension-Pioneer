@@ -18,6 +18,12 @@ public class GatheringAssignmentManager : MonoBehaviour
     [Header("창고 오브젝트 StorageInventory 참조")]
     [SerializeField] private StorageInventory _storageInventory;
 
+    [Header("채집원이 쓰는 판매대와 오갈 위치")]
+    [SerializeField] private InventorySaleStand _saleStand;
+    [SerializeField] private Transform _storePoint;
+    [SerializeField] private Transform _sellPoint;
+    [SerializeField] private Transform _waitPoint;
+    [SerializeField] private Transform _returnPoint;
 
     #endregion
 
@@ -38,6 +44,16 @@ public class GatheringAssignmentManager : MonoBehaviour
 
     // 프로퍼티
     public List<GatherAgent> WaitGatherers => _waitGatherers;
+
+    /// <summary> GYH : 채집원이 쓸 곳이 다 연결됐는지 확인한다 </summary>
+    private void Start()
+    {
+        if (_storageInventory == null || _saleStand == null || _storePoint == null
+            || _sellPoint == null || _waitPoint == null || _returnPoint == null)
+        {
+            CPrint.Error("[GatheringAssignmentManager] 보관함, 판매대나 오갈 위치가 비어 채집원이 자원을 넘기지 못합니다.");
+        }
+    }
 
     private void OnEnable()
     {
@@ -68,6 +84,10 @@ public class GatheringAssignmentManager : MonoBehaviour
         {
             return;
         }
+
+        // GYH : 내보낸 대원이 배정 인원에 남지 않게 제거
+        _resisteredGatherers.RemoveAll(agent => agent == null);
+        _waitGatherers.RemoveAll(agent => agent == null);
 
         if(_targetResourceTypes.Contains(type) == false)
         {
@@ -126,6 +146,7 @@ public class GatheringAssignmentManager : MonoBehaviour
         {
             _resisteredGatherers.Add(agent);
             agent.SetAssignmentManager(this);
+            agent.SetDelivery(_storageInventory, _saleStand, _storePoint, _sellPoint, _waitPoint, _returnPoint);
 
             for (int i = 0; i < _targetResourceTypes.Count; i++)
             {

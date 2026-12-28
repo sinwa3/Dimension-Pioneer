@@ -58,10 +58,8 @@ public class ExplorationManager
 
         UpdateActiveMissions(deltaTime);
         HandleFlagWorldClick();
-
-        HandleEditorTestInput();
-
         FogStorm.Update(deltaTime, _zoneStates.Keys, z => IsZoneOpened(z) && _flagsByZone.ContainsKey(z));
+
     }
 
     public void Clear()
