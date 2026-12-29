@@ -53,6 +53,8 @@ public class ExploreAgent : MonoBehaviour
             if(assign == true)
             {
                 _state = EExplorerState.Exploring;
+                _crewMover.SetWork(true);
+                _crewMover.OnFlashLight(true);
             }
 
             else
@@ -120,8 +122,11 @@ public class ExploreAgent : MonoBehaviour
     {
         if(_state == EExplorerState.Exploring && targetId == _targetZoneId &&  exploreId == _explorerId)
         {
-            _crewMover.MoveTo(_homePoint.position);
+            _crewMover.SetWork(false);
+            _crewMover.OnFlashLight(false);
 
+            _crewMover.MoveTo(_homePoint.position);
+            
             _state = EExplorerState.ReturnToHome;
 
             if(_state == EExplorerState.ReturnToHome && _crewMover.IsArrived)
