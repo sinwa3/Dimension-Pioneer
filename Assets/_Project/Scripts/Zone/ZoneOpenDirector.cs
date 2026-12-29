@@ -246,7 +246,7 @@ public class ZoneOpenDirector : MonoBehaviour
             ? entry.UnlockSummaryText
             : "새로운 구역과 자원이 개방되었습니다!";
 
-        string toastMessage = $"[{zoneName}] 구역 개방! {summary}";
+        string toastMessage = $"{zoneName} 개방";
 
         if (Managers.UI != null)
         {

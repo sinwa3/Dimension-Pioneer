@@ -46,6 +46,7 @@ public class GameScene : BaseScene
         LoadCrew();
         LoadInventory();
         BindStock();
+        AddFlagBadges();
 
         // 대원 수와 강화 단계를 불러온 뒤에 호출
         SettleOffline();
@@ -217,6 +218,15 @@ public class GameScene : BaseScene
 
         _stock = new ResourceStock(storages);
         Managers.Currency.BindStock(_stock);
+    }
+
+    /// <summary> GYH : 깃발마다 탐사도와 폭풍 표지를 붙인다 </summary>
+    private void AddFlagBadges()
+    {
+        foreach (ExplorationFlag flag in FindObjectsOfType<ExplorationFlag>(true))
+        {
+            flag.gameObject.AddComponent<ExplorationFlagBadge>();
+        }
     }
 
     private void ReleaseStock()
