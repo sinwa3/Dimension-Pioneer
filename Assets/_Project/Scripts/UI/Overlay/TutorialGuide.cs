@@ -5,10 +5,11 @@ using UnityEngine.AI;
 using UnityEngine.UI;
 
 /// <summary> GYH : 채집, 판매, 강화, 고용을 한 단계씩 알려 주는 튜토리얼 </summary>
-// 누를 곳만 밝히고 글 한 줄 표시 (탐사, 조명탑, 비콘은 설명 카드)
+// 누를 곳만 밝히고 글 한 줄 표시
+// 구역 기능은 설명 카드로 안내
 public class TutorialGuide : BaseOverlay
 {
-    // 딤(990)보다 위, 토스트(997)보다 아래
+    // 딤 990보다 위, 토스트 997보다 아래
     public override int SortingOrder => 991;
 
     private enum GameObjects
@@ -28,8 +29,8 @@ public class TutorialGuide : BaseOverlay
     // Zone.csv의 심장부 ID
     private const int BeaconZoneId = 6;
 
-    // 처음 열릴 때 카드로 설명할 기능
-    private static readonly GuideTopic[] CardTopics = { GuideTopic.Explore, GuideTopic.Lighthouse, GuideTopic.Beacon };
+    // 처음 겪을 때 카드로 설명할 것
+    private static readonly GuideTopic[] CardTopics = { GuideTopic.Explore, GuideTopic.Lighthouse, GuideTopic.Beacon, GuideTopic.Storm };
 
     private const string CardLastLabel = "확인";
 
@@ -47,7 +48,7 @@ public class TutorialGuide : BaseOverlay
 
     private const string ArrowPrefix = "화살표 쪽으로 가서 ";
 
-    // 화면 끝에 이만큼 걸치면 안 보이는 것으로 봄(화면 비율)
+    // 안 보이는 것으로 보는 화면 끝 비율
     private const float ScreenMargin = 0.1f;
 
     // 아래쪽은 안내 글에 가려지지 않는 높이
@@ -387,6 +388,9 @@ public class TutorialGuide : BaseOverlay
             case GuideTopic.Beacon:
                 return Managers.Zone.IsOpened(BeaconZoneId);
 
+            case GuideTopic.Storm:
+                return IsAnyZoneStormy();
+
             default:
                 return false;
         }
@@ -399,6 +403,20 @@ public class TutorialGuide : BaseOverlay
         for (int zoneId = 1; zoneId <= Managers.Zone.TotalCount; zoneId++)
         {
             if (Managers.Exploration.GetFogState(zoneId) == FogState.ReadyToOpen)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary> GYH : 폭풍 징후나 폭풍이 온 구역이 있는지 </summary>
+    private static bool IsAnyZoneStormy()
+    {
+        for (int zoneId = 1; zoneId <= Managers.Zone.TotalCount; zoneId++)
+        {
+            if (Managers.Exploration.FogStorm.GetState(zoneId) != FogStormState.None)
             {
                 return true;
             }
@@ -472,7 +490,7 @@ public class TutorialGuide : BaseOverlay
         _arrow.right = direction * Mathf.Sign(point.z);
     }
 
-    // 도착 뒤 속도가 줄어드는 동안(약 0.3초)도 걷는 중으로 봄
+    // 도착 뒤 감속하는 0.3초쯤도 걷는 중으로 판정
     // 딤이 켜진 뒤에는 깜빡임 방지로 속도 확인 X
     private bool IsMoving()
     {
@@ -536,7 +554,8 @@ public class TutorialGuide : BaseOverlay
             return;
         }
 
-        // 직접 걸을 수 있게 딤만 끔 (_isDimOn은 그대로 둠)
+        // 직접 걸을 수 있게 딤만 끔
+        // _isDimOn은 유지
         CPrint.Warning("[TutorialGuide] 안내한 곳으로 갈 수 없어 딤을 끕니다.");
         Managers.UI.HideSpotlight();
     }
