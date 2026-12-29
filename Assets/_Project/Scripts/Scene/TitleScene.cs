@@ -7,6 +7,7 @@ public class TitleScene : BaseScene
 
     protected override void OnStart()
     {
+        Managers.Sound?.PlayBgm(SoundKey.Name.BgmType.Title, fadeTime: 1f);
     }
 
     protected override void OnUpdate()

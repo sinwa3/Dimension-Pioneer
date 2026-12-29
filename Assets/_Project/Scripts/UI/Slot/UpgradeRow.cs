@@ -91,7 +91,10 @@ public class UpgradeRow : SlotUI
         {
             CPrint.Error($"[UpgradeRow] 강화에 실패했습니다. {Get<TMP_Text>(Texts.LabelText).text} {_getLevel()}/{_maxLevel}");
             Managers.UI.OpenToastMessage("강화하지 못했습니다");
+            return;
         }
+
+        Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.Purchase);
     }
 
     /// <summary> GYH : 살 수 없는 까닭을 버튼에 쓸 글로 반환한다. 살 수 있으면 null </summary>

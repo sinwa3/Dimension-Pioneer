@@ -357,6 +357,7 @@ public class TutorialGuide : BaseOverlay
             {
                 popup.SetTopics(new[] { topic });
                 popup.SetLastLabel(CardLastLabel);
+                Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
             }
 
             return;
