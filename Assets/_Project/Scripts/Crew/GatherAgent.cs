@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 public class GatherAgent : MonoBehaviour
 {   
@@ -45,9 +46,18 @@ public class GatherAgent : MonoBehaviour
     #endregion
 
 
+    // 채집 자리에서 멈추는 거리
+    private const float NodeStoppingDistance = 0.2f;
+
+    // 자리가 막혔다고 보는 시간
+    private const float BlockedTime = 1.5f;
+
     // 내부 변수
     List<CurrencyType> _carriedResourceType = new List<CurrencyType>();
     CrewMover _crewMover;
+    NavMeshAgent _agent;
+    float _defaultStoppingDistance;
+    float _blockedTimer;
     CrewData _crewData;
     CrewUpgrade _crewUpgrade;
     ResourceNode _targetNode;
@@ -71,6 +81,8 @@ public class GatherAgent : MonoBehaviour
     {
         // 같은 오브젝트에서 가져외기
         _crewMover = GetComponent<CrewMover>();
+        _agent = GetComponent<NavMeshAgent>();
+        _defaultStoppingDistance = _agent.stoppingDistance;
 
         if (_crewMover == null)
         {
@@ -82,6 +94,9 @@ public class GatherAgent : MonoBehaviour
 
     private void Update()
     {
+        // 광석으로 갈 때만 가까이 멈춤
+        _agent.stoppingDistance = state == EGathererState.MoveToNode ? NodeStoppingDistance : _defaultStoppingDistance;
+
         if(_checkingStorageExit)
         {
             Vector3 dist = new Vector3((this.transform.position.x - _storePoint.position.x), 0, (this.transform.position.z - _storePoint.position.z));
@@ -93,9 +108,12 @@ public class GatherAgent : MonoBehaviour
             }
         }
 
-        // 노드 도착시 채집 시작
-        if(state == EGathererState.MoveToNode && _crewMover.IsArrived)
+        // 노드에 도착하거나 자리가 막히면 채집 시작
+        if(state == EGathererState.MoveToNode && (_crewMover.IsArrived || IsBlocked(_defaultStoppingDistance)))
         {
+            _agent.ResetPath();
+            _blockedTimer = 0f;
+
             if(StartGathering() == true)
             {
                 state = EGathererState.Gathering;
@@ -122,6 +140,7 @@ public class GatherAgent : MonoBehaviour
 
         if(state == EGathererState.Gathering)
         {
+            FaceTargetNode();
             CrewGathering(out CurrencyType type);
         }
 
@@ -130,8 +149,10 @@ public class GatherAgent : MonoBehaviour
             TryUnloadCargo();
         }
 
-        if(state == EGathererState.MoveToWaitPoint && _crewMover.IsArrived)
+        if(state == EGathererState.MoveToWaitPoint && (_crewMover.IsArrived || IsBlocked(_defaultStoppingDistance * 2f)))
         {
+            _agent.ResetPath();
+            _blockedTimer = 0f;
             state = EGathererState.WaitForStorage;
             _assginmentManager.RegisterWaitStorage(this);
             _assginmentManager.NotifyStoragePointCleared(this);
@@ -163,6 +184,28 @@ public class GatherAgent : MonoBehaviour
         _crewUpgrade = crewUpgrade;
     }
     
+    /// <summary> GYH : 목적지 근처에서 오래 못 들어가고 있는지 확인한다 </summary>
+    private bool IsBlocked(float nearDistance)
+    {
+        bool isNear = !_agent.pathPending && _agent.remainingDistance <= nearDistance;
+        _blockedTimer = isNear ? _blockedTimer + Time.deltaTime : 0f;
+        return _blockedTimer >= BlockedTime;
+    }
+
+    /// <summary> GYH : 광석 쪽으로 회전한다 </summary>
+    private void FaceTargetNode()
+    {
+        if (_targetNode == null)
+        {
+            return;
+        }
+
+        Vector3 direction = _targetNode.transform.position - transform.position;
+        direction.y = 0f;
+        transform.rotation = Quaternion.RotateTowards(transform.rotation,
+            Quaternion.LookRotation(direction), _agent.angularSpeed * Time.deltaTime);
+    }
+
     /// <summary> KMG
     /// 자원 노드에 도착했을 때, 최대 운반량 계산하고 채집 준비가 끝났는지 반환하는 함수.
     /// </summary>
