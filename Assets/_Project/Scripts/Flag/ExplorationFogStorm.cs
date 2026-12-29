@@ -141,6 +141,7 @@ public class ExplorationFogStorm
         _warningTimers[targetZoneId] = WarningDuration;
 
         OnStateChanged?.Invoke(targetZoneId, FogStormState.Warning);
+        Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.StormWarning);
         Managers.UI?.OpenToastMessage($"{targetZoneId}구역 차원 이상 징후 감지! ({Mathf.RoundToInt(WarningDuration)}초 내 깃발 확인)", allowDuplicate: true);
     }
 

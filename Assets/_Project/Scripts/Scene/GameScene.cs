@@ -50,13 +50,16 @@ public class GameScene : BaseScene
         // 대원 수와 강화 단계를 불러온 뒤에 호출
         SettleOffline();
 
-        if (_isNewGame)
+        if (_isNewGame && Managers.UI.OpenPopup<GuideCardPopup>() != null)
         {
-            Managers.UI.OpenPopup<GuideCardPopup>();
+            Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
         }
 
         // 이미 해 본 사람인지 보려고 다 불러온 뒤에 생성
         Managers.Resource.Spawn(ResourceKey.Path.OverlayUI + nameof(TutorialGuide));
+
+        // 소리에서 예외가 나도 불러오기는 끝나게 마지막에 호출
+        Managers.Sound?.PlayBgm(SoundKey.Name.BgmType.Game, fadeTime: 1f);
     }
 
     private void OnDestroy()
@@ -282,6 +285,7 @@ public class GameScene : BaseScene
         }
 
         popup.Set(settlement, () => ReceiveOffline(settlement));
+        Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
     // 보관함이 저장을 불러온 뒤에 지급

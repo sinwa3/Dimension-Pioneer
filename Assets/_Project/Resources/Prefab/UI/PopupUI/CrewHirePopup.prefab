@@ -2195,7 +2195,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _pressedScale: 0.95
   _scaleDuration: 0.08
-  _playSound: 1
+  _playSound: 0
   _clickSfx: 0
 --- !u!1 &1851700160019836245
 GameObject:
@@ -2408,7 +2408,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _pressedScale: 0.95
   _scaleDuration: 0.08
-  _playSound: 1
+  _playSound: 0
   _clickSfx: 0
 --- !u!1 &2069491622222757040
 GameObject:

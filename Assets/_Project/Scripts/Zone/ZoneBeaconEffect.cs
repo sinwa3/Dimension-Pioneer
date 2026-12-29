@@ -115,6 +115,7 @@ public sealed class ZoneBeaconEffect : MonoBehaviour
     private void HandleBeaconActivated()
     {
         CancelSequence();
+        Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.BeaconOn);
         _sequenceCts = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
         PlayActivationAsync(_sequenceCts.Token).Forget();
     }

@@ -300,6 +300,7 @@ public class ExplorationFlag : MonoBehaviour
 
         _openedPopup = popupGo.GetOrAddComponent<UI_ExplorationFlagPopup>();
         _openedPopup.Bind(this);
+        Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
     /// <summary> KMJ: 열려 있는 UI팝업 닫기 </summary>
