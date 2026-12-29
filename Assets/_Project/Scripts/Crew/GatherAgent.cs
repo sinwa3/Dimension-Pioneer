@@ -46,17 +46,21 @@ public class GatherAgent : MonoBehaviour
 
 
     // 내부 변수
+    List<CurrencyType> _carriedResourceType = new List<CurrencyType>();
     CrewMover _crewMover;
     CrewData _crewData;
     CrewUpgrade _crewUpgrade;
     ResourceNode _targetNode;
     GatheringAssignmentManager.EGatherDeliveryMode _deliveryMode;
     InventoryItem _inventoryItem;
-    int _maxCarryCapacity;
     EGathererState state;
+    Transform _currentWorkPoint;
     float _gatherTimer = 0f;
     int _carriedAmount;
-    List<CurrencyType> _carriedResourceType = new List<CurrencyType>();
+    int _maxCarryCapacity;
+
+    // 저장고를 나갔는지 확인 중인지 아닌지
+    bool _checkingStorageExit;
 
     // 프로퍼티
     public EGathererState State => state;
@@ -76,13 +80,19 @@ public class GatherAgent : MonoBehaviour
         state = EGathererState.Idle;
     }
 
-    private void Start()
-    {
-        
-    }
-
     private void Update()
     {
+        if(_checkingStorageExit)
+        {
+            Vector3 dist = new Vector3((this.transform.position.x - _storePoint.position.x), 0, (this.transform.position.z - _storePoint.position.z));
+
+            if(dist.magnitude >= 3)
+            {
+                _checkingStorageExit = false;
+                _assginmentManager.NotifyStoragePointCleared(this);
+            }
+        }
+
         // 노드 도착시 채집 시작
         if(state == EGathererState.MoveToNode && _crewMover.IsArrived)
         {
@@ -102,6 +112,7 @@ public class GatherAgent : MonoBehaviour
         {
             _targetNode = null;
             _inventoryItem = null;
+            _currentWorkPoint = null;
             _gatherTimer = 0;
 
             state = EGathererState.Idle;
@@ -129,7 +140,7 @@ public class GatherAgent : MonoBehaviour
 
     }
 
-    /// <summary>
+    /// <summary> KMG
     /// 기본 운반량, 레벨당 보너스를 반영해 최대운반량 계산하여 반환하는 함수
     /// </summary>
     /// <param name="baseCapacity"></param> 기본 운반량
@@ -141,7 +152,7 @@ public class GatherAgent : MonoBehaviour
         return baseCapacity + gathererLevel * bonusPerLevel;
     }
 
-    /// <summary>
+    /// <summary> KMG
     /// 스폰된 채집원에 기본 데이터, 업데이트 참조 연결하는 함수
     /// </summary>
     /// <param name="data"></param>
@@ -152,7 +163,7 @@ public class GatherAgent : MonoBehaviour
         _crewUpgrade = crewUpgrade;
     }
     
-    /// <summary>
+    /// <summary> KMG
     /// 자원 노드에 도착했을 때, 최대 운반량 계산하고 채집 준비가 끝났는지 반환하는 함수.
     /// </summary>
     /// <returns></returns>
@@ -180,7 +191,7 @@ public class GatherAgent : MonoBehaviour
 
     }
 
-    /// <summary>
+    /// <summary> KMG
     /// 대기 중인 채집원이 작업을 받을 수 있는지 확인하고, 배정에 성공하면 대상 노드와 보관 / 판매 방식을 저장한 뒤 작업 지점으로 이동을 요청하는 함수.
     /// </summary>
     /// <param name="node"></param>
@@ -230,6 +241,8 @@ public class GatherAgent : MonoBehaviour
 
         _deliveryMode = deliveryMode;
 
+        _currentWorkPoint = workPoint;
+
         // 목표 작업 지점으로 이동
         _crewMover.MoveTo(workPoint.position);
 
@@ -239,7 +252,7 @@ public class GatherAgent : MonoBehaviour
         return true;
     }
 
-    /// <summary>
+    /// <summary> KMG
     /// 채집 간격이 지나고 적재 공간이 있으면 대상 노드에서 채집을 시도 후 성공하면 자원 종류를 기록하고 적재량을 1 늘리는 함수
     /// </summary>
     /// <param name="type"></param>
@@ -329,7 +342,7 @@ public class GatherAgent : MonoBehaviour
 
     }
 
-    /// <summary>
+    /// <summary> KMG
     /// 기지에 도착한 채집원의 적재 자원을 공용 창고에 보관하거나 판매하는 함수.
     /// </summary>
     private void TryUnloadCargo()
@@ -338,6 +351,7 @@ public class GatherAgent : MonoBehaviour
         int remainCount;
         int handledCount = 0;
   
+        // 처음부터 아무것도 들고있지 않았을 때
         if (_carriedAmount <= 0 )
         {
             state = EGathererState.ReturnToHome;
@@ -346,6 +360,7 @@ public class GatherAgent : MonoBehaviour
             return;
         }
 
+        // 배달모드가 저장모드일 때
         if(_deliveryMode == GatheringAssignmentManager.EGatherDeliveryMode.Store)
         {
             handledCount = _inventory.AddItems(_inventoryItem, _carriedAmount);
@@ -375,12 +390,29 @@ public class GatherAgent : MonoBehaviour
             return;
         }
 
-        state = EGathererState.ReturnToHome;
+        if (_currentWorkPoint != null && _targetNode != null && !_targetNode.IsDepleted && _targetNode.CanGather)
+        {    
+            bool move = _crewMover.MoveTo(_currentWorkPoint.position);
+
+            if (move)
+            {
+                state = EGathererState.MoveToNode;
+
+                if (_deliveryMode == GatheringAssignmentManager.EGatherDeliveryMode.Store)
+                {
+                    _checkingStorageExit = true;
+                }
+
+                return;
+            }
+        }
+
         _crewMover.MoveTo(_returnPoint.position);
+        state = EGathererState.ReturnToHome;
 
     }
 
-    /// <summary>
+    /// <summary> KMG
     /// 저장 공간이 부족하여 잠시 대기장소에 도착한 상태에서 다시 저장을 시도하는 함수
     /// </summary>
     /// <returns></returns>
@@ -408,7 +440,7 @@ public class GatherAgent : MonoBehaviour
         return false;
     }
 
-    /// <summary>
+    /// <summary> KMG
     /// 매니저를 전달받았을 때 저장해주는 함수
     /// </summary>
     /// <param name="manager"></param>
