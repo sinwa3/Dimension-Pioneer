@@ -15,14 +15,18 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
     private Sprite _coin;
     private Color _accent;
     private Image _fill;
+    private Image _track;
     private TextMeshProUGUI _quantity;
 
-    public void Initialize(Sprite icon, Color accent)
+    public void Initialize(Sprite icon, Color accent, bool worldSpace = true)
     {
         _accent = accent;
-        Canvas canvas = gameObject.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.WorldSpace;
-        canvas.sortingOrder = 5;
+        if (worldSpace)
+        {
+            Canvas canvas = gameObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.sortingOrder = 5;
+        }
         ((RectTransform)transform).sizeDelta = new Vector2(200, 50);
         _plate = AddImage("Badge", 0, 0, 104, 42);
         _plate.sprite = MakeSprite((x, y) =>
@@ -68,12 +72,31 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
         _quantity.name = "StockText";
         _quantity.rectTransform.anchoredPosition = new Vector2(0, -8);
         _quantity.fontSize = 17;
-        AddImage("GaugeTrack", 0, -25, 144, 7).color = new Color(0.22f, 0.24f, 0.31f);
+        _track = AddImage("GaugeTrack", 0, -25, 144, 7);
+        _track.color = new Color(0.22f, 0.24f, 0.31f);
         _fill = AddImage("GaugeFill", 0, -25, 144, 7);
         _fill.sprite = MakeSprite((x, y) => Color.white);
         _fill.type = Image.Type.Filled;
         _fill.fillMethod = Image.FillMethod.Horizontal;
         _fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+    }
+
+    // 화면 표지의 상세 단계가 바뀌어도 원래 잔량과 게이지는 그대로 사용한다.
+    internal Vector2 SetDetail(bool compact, bool iconOnly)
+    {
+        _label.enabled = !compact;
+        _quantity.enabled = !iconOnly;
+        _arrow.enabled = false;
+        float width = compact ? (iconOnly ? 72 : 144) : Mathf.Max(184, _label.preferredWidth + 64);
+        _plate.rectTransform.sizeDelta = new Vector2(width, compact ? 60 : 80);
+        float iconX = compact ? (iconOnly ? 0 : -43) : -_label.preferredWidth * 0.5f;
+        _icon.rectTransform.anchoredPosition = new Vector2(iconX, compact ? 7 : 16);
+        _quantity.rectTransform.anchoredPosition = compact ? new Vector2(17, 7) : new Vector2(0, -8);
+        _track.rectTransform.sizeDelta = _fill.rectTransform.sizeDelta =
+            new Vector2(compact ? width - 32 : 144, 7);
+        _track.rectTransform.anchoredPosition = _fill.rectTransform.anchoredPosition =
+            new Vector2(0, compact ? -16 : -25);
+        return _plate.rectTransform.sizeDelta;
     }
 
     public void SetGauge(float ratio, Color tint, float emphasis)

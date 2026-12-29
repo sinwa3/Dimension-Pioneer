@@ -39,6 +39,8 @@ public sealed class GatheringNodeVisual : MonoBehaviour
     private float _transitionEnd;
     private float _arrivalUntil;
     private Canvas _canvas;
+    private GatheringOverlayCanvas _overlay;
+    private GatheringBadgeView _screenBadge;
     private Rect _screenRect;
     private int _priority;
     private static readonly List<GatheringNodeVisual> Active = new();
@@ -59,8 +61,10 @@ public sealed class GatheringNodeVisual : MonoBehaviour
         _ground.transform.SetParent(_root, false);
         _ground.Initialize(_ringRadius, _accent);
         _badge = new GameObject("Billboard", typeof(RectTransform)).AddComponent<WorldInteractionIndicator>();
-        _badge.transform.SetParent(_root, false);
-        _badge.Initialize(_node.Item.Icon, _accent);
+        _overlay = GetComponentInParent<GatheringOverlayCanvas>();
+        if (_overlay != null) _screenBadge = _overlay.Attach(this, _badge, _accent);
+        else _badge.transform.SetParent(_root, false);
+        _badge.Initialize(_node.Item.Icon, _accent, _overlay == null);
         _badge.AddGauge();
         _canvas = _badge.GetComponent<Canvas>();
         InitializeParticles();
@@ -82,12 +86,25 @@ public sealed class GatheringNodeVisual : MonoBehaviour
 
     private void OnDisable()
     {
+        _screenBadge?.Hide();
         Active.Remove(this);
         if (_hovered == this) _hovered = null;
         _resource.OnAmountChanged -= UpdateAmount;
         _resource.OnDepleted -= OnDepleted;
         _resource.OnRespawned -= OnRespawned;
         _root.gameObject.SetActive(false);
+    }
+
+    private void OnDestroy()
+    {
+        if (_overlay != null) _overlay.Detach(_screenBadge);
+    }
+
+    internal static GatheringNodeVisual BadgeAt(Vector2 pointer)
+    {
+        foreach (var node in Active)
+            if (node._screenBadge != null && node._screenBadge.Contains(pointer)) return node;
+        return null;
     }
 
     private void Start()
@@ -177,12 +194,15 @@ public sealed class GatheringNodeVisual : MonoBehaviour
         if (view == null) return;
         _hovered = null;
         InputManager input = Managers.Input;
-        if (input != null && input.CanReceivePlayer && Time.timeScale > 0 &&
-            input.TryRaycast(Physics.DefaultRaycastLayers, out RaycastHit hit) &&
-            hit.collider.TryGetComponent<GatheringNode>(out _) && !input.IsPointerOverUI)
+        if (input != null && input.CanReceivePlayer && Time.timeScale > 0 && !input.IsPointerOverUI)
         {
-            var selected = PlayerMoveInput.ResolveNodeHit(view.ScreenPointToRay(input.MousePosition), hit);
-            _hovered = selected.collider.GetComponent<GatheringNodeVisual>();
+            _hovered = BadgeAt(input.MousePosition);
+            if (_hovered == null && input.TryRaycast(Physics.DefaultRaycastLayers, out RaycastHit hit) &&
+                hit.collider.TryGetComponent<GatheringNode>(out _))
+            {
+                var selected = PlayerMoveInput.ResolveNodeHit(view.ScreenPointToRay(input.MousePosition), hit);
+                _hovered = selected.collider.GetComponent<GatheringNodeVisual>();
+            }
         }
 
         foreach (var node in Active) node.UpdateVisual(view);
@@ -191,7 +211,7 @@ public sealed class GatheringNodeVisual : MonoBehaviour
         {
             foreach (var node in Active)
             {
-                if (node._priority != priority) continue;
+                if (node._overlay != null || node._priority != priority) continue;
                 bool visible = true;
                 foreach (Rect rect in Occupied)
                 {
@@ -226,17 +246,25 @@ public sealed class GatheringNodeVisual : MonoBehaviour
         float lift = _agent == null ? 0 : Mathf.Clamp01(1 - Vector3.Distance(_agent.transform.position, point) / 4);
         Vector3 anchor = transform.position + Vector3.up * (_height + wave * 0.16f + lift * 1.4f);
         float scale = _scale + burst * 0.15f;
-        anchor = PositionBadge(view, anchor, blend, scale);
-        _badge.FaceCamera(view, anchor, scale, 0, pulse);
-        Vector3 screen = view.WorldToViewportPoint(_badge.transform.position);
-        _priority = _hovered == this ? 3 : state == State.Idle ? 0 : state == State.Respawning ? 1 : 2;
-        if (screen.z <= 0 || screen.x < 0 || screen.x > 1 || screen.y < 0 || screen.y > 1)
+        if (_overlay != null)
         {
-            _priority = -1;
-            _canvas.enabled = false;
+            _screenBadge.Prepare(view, anchor, scale, _hovered == this);
         }
-        Vector2 size = new Vector2(222f / view.aspect, 110f) * (scale / 900f);
-        _screenRect = new Rect((Vector2)screen - size * 0.5f, size);
+        else
+        {
+            anchor = PositionBadge(view, anchor, blend, scale);
+            _badge.FaceCamera(view, anchor, scale, 0, pulse);
+            Vector3 screen = view.WorldToViewportPoint(_badge.transform.position);
+            _priority = _hovered == this ? 3 : state == State.Idle ? 0 : state == State.Respawning ? 1 : 2;
+            if (screen.z <= 0 || screen.x < 0 || screen.x > 1 || screen.y < 0 || screen.y > 1)
+            {
+                _priority = -1;
+                _canvas.enabled = false;
+            }
+            Vector2 size = new Vector2(222f / view.aspect, 110f) * (scale / 900f);
+            _screenRect = new Rect((Vector2)screen - size * 0.5f, size);
+        }
+
         RefreshGauge(blend, wave);
         if (Time.time >= _nextSpark && (state == State.Idle || state == State.Hover || state == State.Respawning))
         {
