@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary> KMJ: 탐사 깃발 활성화 상태 관리 및 UI팝업 제어 </summary>
@@ -9,6 +10,9 @@ public class ExplorationFlag : MonoBehaviour
 
     [Tooltip("정지 판정 임계값")]
     [SerializeField] private float _stopThreshold = 0.01f;              // 정지 판정 임계값
+
+    [Header("탐사포인트")]
+    [SerializeField] private Transform[] _explorePoints;
     #endregion
 
     #region ===== 필드 =====
@@ -28,6 +32,7 @@ public class ExplorationFlag : MonoBehaviour
     public int ZoneId => _zoneId;
     public Transform Waypoint => _waypoint != null ? _waypoint : transform;
     public bool IsPopupOpen => _openedPopup != null;
+    public Transform[] ExplorePoints => _explorePoints;
 
     /// <summary> KMJ: 보상 상자가 스폰될 월드 기준점 </summary>
     public Transform RewardPoint => _rewardPoint != null ? _rewardPoint : Waypoint;

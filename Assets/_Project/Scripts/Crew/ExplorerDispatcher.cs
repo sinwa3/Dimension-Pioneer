@@ -63,10 +63,24 @@ public class ExplorerDispatcher : MonoBehaviour
             return;
         }
 
+        //KMG : 미해방 구역 내부에 다수의 탐사 포인트 설치 후 변수로 할당
+        Transform wayPoint = null;
+
         foreach (ExploreAgent explorer in _explorers)
         {
             // 쉬는 탐사원만 출발
-            explorer.TryAssignExploration(flag.ZoneId, flag.Waypoint, _returnPoint);
+            if(flag.ExplorePoints == null || flag.ExplorePoints.Length == 0)
+            {
+                wayPoint = flag.Waypoint;
+            }
+
+            else
+            {
+                wayPoint = RandomPoint(flag.ExplorePoints);
+            }
+   
+            explorer.TryAssignExploration(flag.ZoneId, wayPoint, _returnPoint);
+
         }
     }
 
@@ -91,5 +105,17 @@ public class ExplorerDispatcher : MonoBehaviour
     {
         return Array.Find(_flags, flag => flag != null && Managers.Exploration.IsZoneFlagAccessible(flag.ZoneId)
             && Managers.Exploration.GetProgress(flag.ZoneId) < 1f);
+    }
+
+    /// <summary> KMG
+    /// 랜덤 난수를 뽑고, 난수에 해당하는 탐사포인트 배열의 지점을 지정
+    /// </summary>
+    /// <param name="explorePoints"></param>
+    /// <returns></returns>
+    private Transform RandomPoint(Transform[] explorePoints)
+    {
+        System.Random rand = new System.Random();
+        int numA = rand.Next(0, explorePoints.Length);
+        return explorePoints[numA];
     }
 }
