@@ -1,5 +1,7 @@
+using Cysharp.Threading.Tasks;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading;
 using UnityEngine;
 
 public class ExploreAgent : MonoBehaviour
@@ -9,16 +11,28 @@ public class ExploreAgent : MonoBehaviour
         Idle,
         MoveToFlag,
         Exploring,
-        ReturnToHome
+        ReturnToHome,
+        WaitingToReturn
     }
 
-    // 내부 변수
+    #region 내부 변수
+
     CrewMover _crewMover;
     ExplorationFlag _flag;
-    int _explorerId;
-    int _targetZoneId;
     EExplorerState _state;
     Transform _homePoint;
+    Transform _explorePoint;
+    int _explorerId;
+    int _targetZoneId;
+    bool _isRetryToReturnPending;
+
+    #endregion
+
+    #region 프로퍼티
+    
+    public Transform ExplorePoint => _explorePoint;
+
+    #endregion
 
     private void OnEnable()
     {
@@ -59,17 +73,37 @@ public class ExploreAgent : MonoBehaviour
 
             else
             {
-                _state = EExplorerState.Idle;
+                bool returnRequest = _crewMover.MoveTo(_homePoint.position);
+
+                if (returnRequest)
+                {
+                    _state = EExplorerState.ReturnToHome;
+                }
+
+                else
+                {
+                    _state = EExplorerState.WaitingToReturn;
+                }
             }
         }
 
-        if(_state == EExplorerState.ReturnToHome && _crewMover.IsArrived)
+        else if(_state == EExplorerState.WaitingToReturn)
+        {
+            if (_isRetryToReturnPending == false)
+            {
+                _isRetryToReturnPending = true;
+                RetryToReturnAsync(this.GetCancellationTokenOnDestroy()).Forget();
+            }
+        }
+
+        else if(_state == EExplorerState.ReturnToHome && _crewMover.IsArrived)
         {
             _state = EExplorerState.Idle;
+            _explorePoint = null;
         }
     }
 
-    /// <summary>
+    /// <summary> KMG
     /// 대기상태에서 작업지점, 복귀지점, 깃발 접근 가능 여부를 확인 한 뒤에 이동 시작하는 함수
     /// 호출하는 쪽에서는 작업지점에 ExplorationFlag.Waypoint를 넘기기.
     /// </summary>
@@ -103,21 +137,34 @@ public class ExploreAgent : MonoBehaviour
         {
             return false;
         }
-        
-        // 구역 id를 저장
-        _targetZoneId = zoneId;
 
-        _homePoint = returnPoint;
+        bool movable = _crewMover.MoveTo(workPoint.position);
 
-        _crewMover.MoveTo(workPoint.position);
+        if( movable )
+        {
+            _explorePoint = workPoint;
+            
+            // 구역 id를 저장
+            _targetZoneId = zoneId;
 
-        _state = EExplorerState.MoveToFlag;
+            _homePoint = returnPoint;
 
-        return true;
+            _state = EExplorerState.MoveToFlag;
+
+            return true;
+        }
+
+
+        return false;
 
 
     }
 
+    /// <summary> KMG
+    /// 탐사 종료시 호출되는 함수
+    /// </summary>
+    /// <param name="targetId"></param>
+    /// <param name="exploreId"></param>
     public void MissionComplete(int targetId, int exploreId)
     {
         if(_state == EExplorerState.Exploring && targetId == _targetZoneId &&  exploreId == _explorerId)
@@ -125,14 +172,42 @@ public class ExploreAgent : MonoBehaviour
             _crewMover.SetWork(false);
             _crewMover.OnFlashLight(false);
 
-            _crewMover.MoveTo(_homePoint.position);
-            
-            _state = EExplorerState.ReturnToHome;
 
-            if(_state == EExplorerState.ReturnToHome && _crewMover.IsArrived)
-            {
-                _state = EExplorerState.Idle;
-            }
         }
+    }
+
+    /// <summary> KMG
+    /// 첫 복귀 요청 이후, 실패한 경우 0.5초 뒤에 재시작하는 유니테스크 함수
+    /// </summary>
+    /// <param name="token"></param>
+    /// <returns></returns>
+    private async UniTask RetryToReturnAsync(CancellationToken token)
+    {
+        try
+        {
+            await UniTask.Delay(500, cancellationToken: token);
+
+            if(_state == EExplorerState.WaitingToReturn)
+            {
+                bool returnRequest = _crewMover.MoveTo(_homePoint.position);
+
+                if (returnRequest)
+                {
+                    _state = EExplorerState.ReturnToHome;
+                }
+
+                else
+                {
+                    _state = EExplorerState.WaitingToReturn;
+                }
+
+                return;
+            }
+
+        }finally
+        {
+            _isRetryToReturnPending = false;
+        }
+
     }
 }

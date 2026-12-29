@@ -63,20 +63,48 @@ public class ExplorerDispatcher : MonoBehaviour
             return;
         }
 
-        //KMG : 미해방 구역 내부에 다수의 탐사 포인트 설치 후 변수로 할당
+        /// KMG : 미해방 구역 내부에 다수의 탐사 포인트 설치 후 변수로 할당
         Transform wayPoint = null;
 
         foreach (ExploreAgent explorer in _explorers)
         {
             // 쉬는 탐사원만 출발
-            if(flag.ExplorePoints == null || flag.ExplorePoints.Length == 0)
+            if (flag.ExplorePoints == null || flag.ExplorePoints.Length == 0)
             {
+                if(IsExploringPoint(flag.Waypoint))
+                {
+                    continue;
+                }
+
                 wayPoint = flag.Waypoint;
             }
 
             else
             {
-                wayPoint = RandomPoint(flag.ExplorePoints);
+                /// KMG : 중복 탐사 포인트 방지를 위한 장치
+
+                Transform[] emptyPoint = new Transform[flag.ExplorePoints.Length];
+                int candidateCount = 0;
+
+                for (int i = 0; i < flag.ExplorePoints.Length; i++)
+                {
+                    bool isExploring = IsExploringPoint(flag.ExplorePoints[i]);
+
+                    if (!isExploring && flag.ExplorePoints[i] != null)
+                    {
+                        emptyPoint[candidateCount] = flag.ExplorePoints[i];
+                        candidateCount++;
+                    }
+                }
+
+                if (candidateCount == 0)
+                {
+                    continue;
+                }
+
+                Array.Resize<Transform>(ref emptyPoint, candidateCount);
+
+                wayPoint = RandomPoint(emptyPoint);
             }
    
             explorer.TryAssignExploration(flag.ZoneId, wayPoint, _returnPoint);
@@ -117,5 +145,23 @@ public class ExplorerDispatcher : MonoBehaviour
         System.Random rand = new System.Random();
         int numA = rand.Next(0, explorePoints.Length);
         return explorePoints[numA];
+    }
+
+    /// <summary> KMG
+    /// 탐사 포인트를 받아서 현재 탐사원에게 지정된 탐사 포인트인지 확인하는 함수
+    /// </summary>
+    /// <param name="explorePoint"></param>
+    /// <returns></returns>
+    private bool IsExploringPoint(Transform explorePoint)
+    {
+        for (int i = 0; i < _explorers.Length; i++)
+        {
+            if(_explorers[i].ExplorePoint == explorePoint)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
