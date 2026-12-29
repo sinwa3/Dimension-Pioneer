@@ -3,7 +3,7 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary> Popup UI의 입력, 열기 소리, 열기 및 닫기 애니메이션을 제공하는 기본 클래스다. </summary>
+/// <summary> Popup UI의 입력, 열기 및 닫기 애니메이션을 제공하는 기본 클래스다. </summary>
 [RequireComponent(typeof(Canvas), typeof(CanvasScaler))]
 public abstract class BasePopup : BaseUI
 {
@@ -201,9 +201,6 @@ public abstract class BasePopup : BaseUI
     private void Start()
     {
         OnStart();
-
-        // 소리에서 예외가 나도 버튼은 동작하게 OnStart 뒤에 호출
-        Managers.Sound.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
     protected abstract void OnStart();

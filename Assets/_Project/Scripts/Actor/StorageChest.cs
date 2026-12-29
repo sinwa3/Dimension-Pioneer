@@ -46,7 +46,9 @@ public sealed class StorageChest : MonoBehaviour
         if (!_opening || _visual.Progress < 0.6f) return;
         _consumed = true;
         _popup = Managers.UI.OpenPopup<StoragePopup>();
-        if (_popup != null) _popup.BindStorage(_player.GetComponent<PlayerInventory>(), _storage);
+        if (_popup == null) return;
+        _popup.BindStorage(_player.GetComponent<PlayerInventory>(), _storage);
+        Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
     private void OnDisable()

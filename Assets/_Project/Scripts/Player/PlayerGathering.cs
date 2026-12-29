@@ -6,6 +6,9 @@ using UnityEngine.AI;
 [DisallowMultipleComponent]
 public sealed class PlayerGathering : MonoBehaviour
 {
+    // 채집 소리 크기
+    private const float GatheringVolume = 0.2f;
+
     private readonly GatheringTable _settings = new();
     private PlayerInventory _inventory;
     private NavMeshAgent _agent;
@@ -66,7 +69,7 @@ public sealed class PlayerGathering : MonoBehaviour
         if (_gatheringSound == null)
         {
             _gatheringSound = Managers.Sound;
-            _gatheringSound?.PlaySfx(SoundKey.Name.SfxType.Gathering_Stone, maxAudioSourceCount: 1);
+            _gatheringSound?.PlaySfx(SoundKey.Name.SfxType.Gathering_Stone, GatheringVolume, maxAudioSourceCount: 1);
         }
 
         GatheringData data = _settings.Map[node.SettingsId];
@@ -92,7 +95,7 @@ public sealed class PlayerGathering : MonoBehaviour
             StopGatheringSound();
             return;
         }
-        _gatheringSound?.PlaySfx(SoundKey.Name.SfxType.Gathering_Stone, maxAudioSourceCount: 1);
+        _gatheringSound?.PlaySfx(SoundKey.Name.SfxType.Gathering_Stone, GatheringVolume, maxAudioSourceCount: 1);
     }
 
     /// <summary> CDX : 채집지를 떠나거나 채집이 일시정지되면 재생 중인 효과음을 끈다 </summary>

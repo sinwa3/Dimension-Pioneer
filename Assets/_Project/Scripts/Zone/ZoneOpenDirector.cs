@@ -144,6 +144,8 @@ public class ZoneOpenDirector : MonoBehaviour
             return;
         }
 
+        Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.ZoneOpen);
+
         if (!_entryMap.TryGetValue(zoneId, out ZoneCutsceneEntry entry))
         {
             CPrint.Warning($"[ZoneOpenDirector] {zoneId}구역의 컷신 매핑 정보가 없습니다. UI-07 알림만 출력합니다.");

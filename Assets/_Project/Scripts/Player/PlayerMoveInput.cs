@@ -46,12 +46,29 @@ public sealed class PlayerMoveInput
             return false;
         }
 
+        // 표지로 시작한 우클릭은 카메라가 따라가도 뒤쪽 바닥으로 재지정하지 않는다.
+        if (isNewPress && TrySelectBadge(input.MousePosition, out targetPosition))
+        {
+            _isTrackingPress = false;
+            return true;
+        }
+
         if (!input.TryRaycast(Physics.DefaultRaycastLayers, out RaycastHit hit))
         {
             return false;
         }
 
         return TryResolveTarget(ResolveNodeHit(Camera.main.ScreenPointToRay(input.MousePosition), hit), out targetPosition);
+    }
+
+    internal bool TrySelectBadge(Vector2 pointer, out Vector3 position)
+    {
+        position = default;
+        var node = GatheringNodeVisual.BadgeAt(pointer);
+        if (node == null) return false;
+        _lastCollider = null;
+        _moveTarget = node.GetComponent<PlayerMoveTarget>();
+        return _moveTarget.TryGetApproachPosition(out position);
     }
 
     /// <summary> CDX : 첫 충돌 대상에서 시설 접근 지점이나 바닥 좌표를 구한다 </summary>

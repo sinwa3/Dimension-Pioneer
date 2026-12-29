@@ -11,8 +11,6 @@ public class GatherOrder : MonoBehaviour
     // 캘 노드가 없어 쉬던 채집원도 다시 배정되게 반복
     private const float CheckInterval = 1f;
 
-    private static readonly CurrencyType[] Types = { DefaultType, CurrencyType.Spore, CurrencyType.Ore, CurrencyType.Resonance };
-
     [SerializeField] private CrewRoster _crewRoster;
     [SerializeField] private GatheringAssignmentManager _assignmentManager;
 
@@ -41,7 +39,7 @@ public class GatherOrder : MonoBehaviour
         _checkTimer = CheckInterval;
 
         // 0명도 보내야 줄인 인원이 반영됨
-        foreach (CurrencyType type in Types)
+        foreach (CurrencyType type in ResourceStock.Types)
         {
             _assignmentManager.SetTargetMembers(type, GetCount(type), IsStored(type)
                 ? GatheringAssignmentManager.EGatherDeliveryMode.Store
@@ -68,12 +66,6 @@ public class GatherOrder : MonoBehaviour
         }
 
         return type == DefaultType ? restCount : 0;
-    }
-
-    /// <summary> GYH : 판매를 맡은 인원을 반환한다 </summary>
-    public int GetSellerCount()
-    {
-        return Types.Where(type => !IsStored(type)).Sum(GetCount);
     }
 
     /// <summary> GYH : 캐서 보관함에 넣는 자원이면 true를 반환한다 </summary>

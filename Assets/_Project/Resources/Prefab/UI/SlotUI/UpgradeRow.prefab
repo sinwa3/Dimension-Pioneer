@@ -570,7 +570,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _pressedScale: 0.95
   _scaleDuration: 0.08
-  _playSound: 1
+  _playSound: 0
   _clickSfx: 0
 --- !u!1 &5442015377228886990
 GameObject:

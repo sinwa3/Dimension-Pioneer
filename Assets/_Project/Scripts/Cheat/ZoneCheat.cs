@@ -44,6 +44,7 @@ public class ZoneCheat : BaseCheat
 
         Button chestButton = AddButton(row, "보상 상자", () => SpawnRewardChest(FindFlag()));
         ShowWhen(chestButton, () => FindFlag() != null);
+        AddButton(row, "폭풍 전조", () => StartStorm(ZoneId), CanStartStorm);
     }
 
     private ExplorationFlag FindFlag()
@@ -84,6 +85,18 @@ public class ZoneCheat : BaseCheat
             int credit = Random.Range(loot.MinAmount, loot.MaxAmount + 1);
             chest.OpenChest(flag.RewardPoint.position, loot.CoinCount, credit, player.transform);
         }
+    }
+
+    // 깃발이 있어야 폭풍 해제 가능
+    private bool CanStartStorm()
+    {
+        return Managers.Zone.IsOpened(ZoneId) && FindFlag() != null
+            && Managers.Exploration.FogStorm.GetState(ZoneId) == FogStormState.None;
+    }
+
+    private static void StartStorm(int zoneId)
+    {
+        Managers.Exploration.FogStorm.TryTriggerWarning(new[] { zoneId }, Managers.Zone.IsOpened, true);
     }
 
     #region ===== 탐사도 =====

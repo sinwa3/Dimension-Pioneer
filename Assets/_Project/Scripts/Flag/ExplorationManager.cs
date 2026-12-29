@@ -32,6 +32,8 @@ public class ExplorationManager
     private ExplorationFlag _selectedFlag;
     private bool _isInitialized;
     private CrewUpgrade _crewUpgrade;
+
+    public ExplorationFogStorm FogStorm { get; } = new();
     #endregion
 
     #region ===== 프레임워크 생명주기 (Managers에서 호출) =====
@@ -56,10 +58,8 @@ public class ExplorationManager
 
         UpdateActiveMissions(deltaTime);
         HandleFlagWorldClick();
+        FogStorm.Update(deltaTime, _zoneStates.Keys, z => IsZoneOpened(z) && _flagsByZone.ContainsKey(z));
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        HandleEditorTestInput();
-#endif
     }
 
     public void Clear()
@@ -70,6 +70,7 @@ public class ExplorationManager
         _selectedFlag = null;
         _playerTransform = null;
         _isInitialized = false;
+        FogStorm.Clear();
     }
     #endregion
 
@@ -79,6 +80,7 @@ public class ExplorationManager
     {
         _zoneStates.Clear();
         _activeMissions.Clear();
+        FogStorm.Clear();
 
         if (Managers.Table == null || Managers.Table.Exploration == null)
         {
@@ -155,6 +157,11 @@ public class ExplorationManager
             ExplorationFlag clickedFlag = hit.collider.GetComponent<ExplorationFlag>();
             if (clickedFlag != null)
             {
+                if (FogStorm.TryResolve(clickedFlag.ZoneId))
+                {
+                    return;
+                }
+
                 if (_selectedFlag != null && _selectedFlag != clickedFlag)
                 {
                     _selectedFlag.CloseFlagPopup();
@@ -661,130 +668,9 @@ public class ExplorationManager
         {
             SetProgress(zoneId, 0f);
         }
+
+        FogStorm.Clear();
     }
 
     #endregion ===== 저장 =====
-
-    #region ===== 테스트용 단축키 및 ContextMenu =====
-    private void HandleEditorTestInput()
-    {
-        if (Input.GetKeyDown(KeyCode.F1))
-        {
-            AddProgress(2, 0.2f);
-            CPrint.Log($"[Test F1] 2구역 탐사도: {GetProgress(2):P0} / 상태: {GetFogState(2)}");
-        }
-        else if (Input.GetKeyDown(KeyCode.F2))
-        {
-            TestOpenZone2();
-            CPrint.Log("[Test F2] 2구역 강제 개방 완료");
-        }
-        else if (Input.GetKeyDown(KeyCode.F3))
-        {
-            AddProgress(3, 0.2f);
-            CPrint.Log($"[Test F3] 3구역 탐사도: {GetProgress(3):P0} / 상태: {GetFogState(3)}");
-        }
-
-        if (Input.GetKeyDown(KeyCode.F4))
-        {
-            ResetExplorationForTest();
-        }
-        else if (Input.GetKeyDown(KeyCode.F5))
-        {
-            int dummyId = GetAssignedExplorerCount(2) + 1;
-            AssignExplorer(2, dummyId);
-        }
-        else if (Input.GetKeyDown(KeyCode.F6))
-        {
-            TestSpawnRewardChestZone2();
-        }
-    }
-
-    [ContextMenu("Test: 2구역 탐사도 +20%")]
-    private void TestAddProgressZone2()
-    {
-        AddProgress(2, 0.2f);
-    }
-
-    [ContextMenu("Test: 2구역 강제 개방")]
-    private void TestOpenZone2()
-    {
-        if (Managers.Zone != null)
-        {
-            ZoneSaveData testSave = new()
-            {
-                OpenedZoneIds = new List<int> { 1, 2 }
-            };
-            Managers.Zone.Import(testSave);
-        }
-        else
-        {
-            SetZoneOpened(2);
-        }
-    }
-
-    /// <summary> KMJ: 에디터 테스트용 탐사/구역 개방 상태 초기화 (1구역만 개방 상태로 복구) </summary>
-    [ContextMenu("Test: 탐사 및 구역 상태 초기화 (F4)")]
-    private void ResetExplorationForTest()
-    {
-        // 1. ZoneManager 개방 목록을 1구역만 열린 초기 상태로 덮어쓰기
-        if (Managers.Zone != null)
-        {
-            ZoneSaveData resetSave = new()
-            {
-                OpenedZoneIds = new List<int> { 1 }
-            };
-            Managers.Zone.Import(resetSave);
-        }
-
-        // 2. _zoneStates 및 파견 미션 목록을 초기 테이블 상태(1구역만 개방, 나머지 0% 및 Locked)로 재구성
-        InitializeStates();
-
-        // 3. 모든 구역의 UI 및 안개 상태 갱신 이벤트 발행
-        foreach (var kvp in _zoneStates)
-        {
-            RaiseExplorationUpdated(kvp.Key, kvp.Value.Progress, kvp.Value.CurrentFogState);
-        }
-
-        // 4. 모든 탐사 깃발 활성/비활성 상태 즉시 재계산
-        OnFlagConditionChanged?.Invoke();
-
-        CPrint.Log("[Test F4] 탐사 및 구역 상태 초기화 완료 (1구역만 개방 -> 2번 깃발 활성화)");
-    }
-
-    /// <summary> KMJ: 에디터 테스트용 2구역 보상 상자 강제 스폰 (F6) </summary>
-    private void TestSpawnRewardChestZone2()
-    {
-        LootData lootData = PickRandomLootData();
-        if (lootData == null)
-        {
-            CPrint.Warning("[Test F6] LootTable에서 전리품 데이터를 찾을 수 없습니다.");
-            return;
-        }
-
-        if (lootData.ID == TerrainDataLootId)
-        {
-            GrantTerrainData(2, lootData.Name);
-            return;
-        }
-
-        int creditAmount = UnityEngine.Random.Range(lootData.MinAmount, lootData.MaxAmount + 1);
-        Vector3 spawnPos = GetRewardSpawnPosition(2);
-        Transform playerTarget = GetPlayerTransform();
-
-        PoolObj chestPoolObj = Managers.Pool != null ? Managers.Pool.Get(RewardChestPrefabPath) : null;
-        if (chestPoolObj == null)
-        {
-            CPrint.Warning($"[Test F6] 프리팹 로드 실패: {RewardChestPrefabPath}");
-            return;
-        }
-
-        ExplorationRewardChest chest = chestPoolObj.GetComponent<ExplorationRewardChest>();
-        if (chest != null)
-        {
-            string lootName = string.IsNullOrEmpty(lootData.Name) ? "탐사 보상 상자" : lootData.Name;
-            chest.OpenChest(spawnPos, lootData.CoinCount, creditAmount, playerTarget, lootName);
-            CPrint.Log($"[Test F6] 2구역 상자 강제 스폰 완료! 전리품: {lootName}, 지급 크레딧: {creditAmount}");
-        }
-    }
-    #endregion
 }

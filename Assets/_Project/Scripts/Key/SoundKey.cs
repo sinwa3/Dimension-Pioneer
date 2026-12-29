@@ -17,6 +17,7 @@ public abstract class SoundKey
         public enum BgmType
         {
             Title,
+            Game,
         }
 
         public enum SfxType
@@ -29,6 +30,10 @@ public abstract class SoundKey
             PopupOpen,
             CreditGet,
             Gathering_Stone,
+            Purchase,
+            StormWarning,
+            ZoneOpen,
+            BeaconOn,
         }
         
         #endregion ===== 사운드 =====

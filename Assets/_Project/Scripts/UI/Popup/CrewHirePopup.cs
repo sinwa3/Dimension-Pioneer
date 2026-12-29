@@ -141,7 +141,10 @@ public class CrewHirePopup : BasePopup
         {
             CPrint.Error($"[CrewHirePopup] 고용에 실패했습니다. 대원 {_crewCount}/{_bedCount}, 비용 {_hireCost}");
             Managers.UI.OpenToastMessage("고용하지 못했습니다");
+            return;
         }
+
+        Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.Purchase);
     }
 
     /// <summary> GYH : 탐사원을 고용하고 대원 수를 갱신한다 </summary>
@@ -162,6 +165,7 @@ public class CrewHirePopup : BasePopup
 
         _crewCount = _crewRoster.CrewCount;
         Refresh();
+        Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.Purchase);
     }
 
     /// <summary> GYH : 채집원을 고용할 수 없는 까닭을 버튼에 쓸 글로 반환한다. 고용할 수 있으면 null </summary>

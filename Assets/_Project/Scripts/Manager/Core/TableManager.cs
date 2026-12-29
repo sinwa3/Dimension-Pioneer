@@ -16,6 +16,7 @@ public class TableManager
     public LootTable Loot { get; } = new();
     public GatheringTable Gathering { get; } = new();
     public OfflineTable Offline { get; } = new();
+    public OfflineZoneTable OfflineZone { get; } = new();
 
     #endregion ===== 테이블 =====
 
@@ -32,5 +33,6 @@ public class TableManager
         Loot.Load();
         Gathering.Load();
         Offline.Load();
+        OfflineZone.Load();
     }
 }

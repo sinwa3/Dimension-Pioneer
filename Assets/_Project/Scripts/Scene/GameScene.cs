@@ -6,9 +6,6 @@ using UnityEngine.AI;
 /// <summary> GYH : 실제로 플레이하는 씬. 새 게임과 이어하기 모두 여기로 온다 </summary>
 public class GameScene : BaseScene
 {
-    // Crew.csv의 채집원 ID
-    private const int GathererId = 1;
-
     private const int TrapCheckCount = 4;
     private const float TrapCheckInterval = 0.25f;
 
@@ -50,16 +47,19 @@ public class GameScene : BaseScene
         LoadInventory();
         BindStock();
 
-        // 채집원 수와 강화 단계를 쓰니 다 불러온 뒤에 호출
+        // 대원 수와 강화 단계를 불러온 뒤에 호출
         SettleOffline();
 
-        if (_isNewGame)
+        if (_isNewGame && Managers.UI.OpenPopup<GuideCardPopup>() != null)
         {
-            Managers.UI.OpenPopup<GuideCardPopup>();
+            Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
         }
 
         // 이미 해 본 사람인지 보려고 다 불러온 뒤에 생성
         Managers.Resource.Spawn(ResourceKey.Path.OverlayUI + nameof(TutorialGuide));
+
+        // 소리에서 예외가 나도 불러오기는 끝나게 마지막에 호출
+        Managers.Sound?.PlayBgm(SoundKey.Name.BgmType.Game, fadeTime: 1f);
     }
 
     private void OnDestroy()
@@ -236,31 +236,40 @@ public class GameScene : BaseScene
 
     #region ===== 오프라인 정산 =====
 
-    /// <summary> GYH : 비운 동안 채집원이 번 크레딧을 계산해 정산 팝업을 연다 </summary>
+    /// <summary> GYH : 오프라인 보상을 계산해 팝업을 연다 </summary>
     private void SettleOffline()
     {
         OfflineData offline = Managers.Table.Offline.Get(OfflineTable.DefaultId);
-        CrewData gatherer = Managers.Table.Crew.Get(GathererId);
-        GatheringData gathering = gatherer == null ? null : Managers.Table.Gathering.Get(gatherer.GatheringSettingsId);
-
         GatherOrder gatherOrder = FindObjectOfType<GatherOrder>();
 
         // 정산할 수 없으면 마지막 시각 유지
-        if (_crewRoster == null || gatherOrder == null || offline == null || gathering == null)
+        if (_crewRoster == null || _crewUpgrade == null || gatherOrder == null || offline == null
+            || Managers.Table.OfflineZone.Map.Count == 0)
         {
-            CPrint.Error("[GameScene] CrewRoster, GatherOrder나 표가 없어 오프라인 정산을 하지 않습니다.");
+            CPrint.Error("[GameScene] CrewRoster, CrewUpgrade, GatherOrder나 표가 없어 오프라인 정산을 하지 않습니다.");
             return;
         }
 
         long lastPlaySeconds = Managers.Data.Current.LastPlayUnixSeconds;
         long awaySeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - lastPlaySeconds;
 
-        // 저장을 맡은 채집원은 계산 X
-        int gathererCount = gatherOrder.GetSellerCount();
-        long credit = offline.GetCredit(awaySeconds, gathererCount, GetCarryCapacity(gatherer), gathering);
+        // 새 게임, 옛 저장, 되돌린 시계는 정산 X
+        if (lastPlaySeconds <= 0 || awaySeconds < offline.MinSeconds)
+        {
+            SubscribePlayTimeEvents();
+            return;
+        }
 
-        // 시각이 0(새 게임, 옛 저장)이거나 시계를 되돌렸으면 정산 X
-        if (lastPlaySeconds <= 0 || awaySeconds < offline.MinSeconds || credit <= 0)
+        OfflineSettlement settlement = new(awaySeconds, offline, _stock);
+
+        // 표를 못 읽었으면 마지막 시각 유지
+        if (!settlement.SettleGathering(gatherOrder, _crewUpgrade.GathererLevel)
+            || !settlement.SettleExploration(_crewRoster.ExplorerHiredCount, _crewUpgrade.ExplorerLevel))
+        {
+            return;
+        }
+
+        if (settlement.IsEmpty)
         {
             SubscribePlayTimeEvents();
             return;
@@ -268,36 +277,31 @@ public class GameScene : BaseScene
 
         OfflineResultPopup popup = Managers.UI.OpenPopup<OfflineResultPopup>();
 
-        // 팝업을 못 열어도 크레딧은 지급
+        // 팝업을 못 열어도 지급
         if (popup == null)
         {
-            ReceiveOfflineCredit(credit);
+            StartCoroutine(ReceiveWithoutPopup(settlement));
             return;
         }
 
-        popup.Set(awaySeconds, offline.MaxSeconds, gathererCount, credit, () => ReceiveOfflineCredit(credit));
+        popup.Set(settlement, () => ReceiveOffline(settlement));
+        Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
     }
 
-    /// <summary> GYH : 강화까지 더한 채집원 운반량을 반환한다 </summary>
-    // GatherAgent의 운반량 계산과 같은 식
-    private int GetCarryCapacity(CrewData gatherer)
+    // 보관함이 저장을 불러온 뒤에 지급
+    private IEnumerator ReceiveWithoutPopup(OfflineSettlement settlement)
     {
-        CrewUpgradeData upgrade = Managers.Table.CrewUpgrade.GetByRole(ECrewType.Gatherer);
-
-        if (_crewUpgrade == null || upgrade == null)
-        {
-            return gatherer.CarryCapacity;
-        }
-
-        return gatherer.CarryCapacity + _crewUpgrade.GathererLevel * upgrade.CarryBonusPerLevel;
+        yield return null;
+        ReceiveOffline(settlement);
     }
 
-    /// <summary> GYH : 정산한 크레딧을 지급하고 바로 저장한다 </summary>
-    // 받기 전에 꺼도 다음에 다시 정산 (마지막 시각 유지)
-    private void ReceiveOfflineCredit(long credit)
+    /// <summary> GYH : 보상을 지급하고 바로 저장한다 </summary>
+    // 받기 전에 꺼도 다음에 다시 정산
+    private void ReceiveOffline(OfflineSettlement settlement)
     {
-        Managers.Currency.Add(CurrencyType.Credit, credit);
+        // 예외가 나도 중복 지급 방지
         SubscribePlayTimeEvents();
+        settlement.Receive();
         Managers.Data.Save();
     }
 

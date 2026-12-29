@@ -89,6 +89,7 @@ GameObject:
   - component: {fileID: 5783854532120236628}
   - component: {fileID: 3575374241886374341}
   - component: {fileID: 8757053309239667968}
+  - component: {fileID: 7668428235828910942}
   m_Layer: 5
   m_Name: HireBtn
   m_TagString: Untagged
@@ -198,6 +199,22 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &7668428235828910942
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1713818890172342640}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb71841d3e44a7b4a81eb133532853b9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _pressedScale: 0.95
+  _scaleDuration: 0.08
+  _playSound: 1
+  _clickSfx: 0
 --- !u!1 &2198282897243257835
 GameObject:
   m_ObjectHideFlags: 0
@@ -917,6 +934,7 @@ GameObject:
   - component: {fileID: 468795224156780103}
   - component: {fileID: 1453571917045041934}
   - component: {fileID: 544420725011404027}
+  - component: {fileID: 407621313253459618}
   m_Layer: 5
   m_Name: MenuBtn
   m_TagString: Untagged
@@ -1026,6 +1044,22 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &407621313253459618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5957956344507561110}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb71841d3e44a7b4a81eb133532853b9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _pressedScale: 0.95
+  _scaleDuration: 0.08
+  _playSound: 1
+  _clickSfx: 0
 --- !u!1 &6716673161200027401
 GameObject:
   m_ObjectHideFlags: 0
@@ -1321,6 +1355,7 @@ GameObject:
   - component: {fileID: 1823442685790788899}
   - component: {fileID: 4836764425314810174}
   - component: {fileID: 3557629265482354426}
+  - component: {fileID: 3607365427062526859}
   m_Layer: 5
   m_Name: UpgradeBtn
   m_TagString: Untagged
@@ -1430,6 +1465,22 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &3607365427062526859
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8846104128124496116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb71841d3e44a7b4a81eb133532853b9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _pressedScale: 0.95
+  _scaleDuration: 0.08
+  _playSound: 1
+  _clickSfx: 0
 --- !u!1 &9052593986833152903
 GameObject:
   m_ObjectHideFlags: 0
