@@ -172,7 +172,12 @@ public class ExploreAgent : MonoBehaviour
             _crewMover.SetWork(false);
             _crewMover.OnFlashLight(false);
 
+            bool returnRequest = _crewMover.MoveTo(_homePoint.position);
 
+            if (returnRequest)
+            {
+                _state = EExplorerState.ReturnToHome;
+            }
         }
     }
 
