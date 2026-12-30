@@ -770,8 +770,8 @@ MonoBehaviour:
     Title: "\uC870\uC791"
     Picture: {fileID: 21300000, guid: 3a639951a23aa4c4b8d1187ba194c4e8, type: 3}
     Headline: "\uBC14\uB2E5\uC744 \uC6B0\uD074\uB9AD\uD558\uBA74 \uAC78\uC5B4\uAC11\uB2C8\uB2E4"
-    Detail: "\uC218\uC815\uC774\uB098 \uD310\uB9E4\uB300\uB97C \uC6B0\uD074\uB9AD\uD558\uBA74
-      \uC606\uAE4C\uC9C0 \uAC78\uC5B4\uAC11\uB2C8\uB2E4"
+    Detail: "Ctrl + \uC88C\uD074\uB9AD \uB4DC\uB798\uADF8\uB85C \uD654\uBA74\uC744
+      \uB3CC\uB9BD\uB2C8\uB2E4"
   - Topic: 1
     Title: "\uAD6C\uC5ED \uD0D0\uC0AC"
     Picture: {fileID: 21300000, guid: cf2623d4d192dca4f88c6f8423ac89fe, type: 3}
