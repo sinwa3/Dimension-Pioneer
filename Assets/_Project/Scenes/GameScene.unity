@@ -24971,6 +24971,36 @@ PrefabInstance:
       propertyPath: _zoneId
       value: 5
       objectReference: {fileID: 0}
+    - target: {fileID: 5152354137659660194, guid: e46f34aa39a66974897d4b2e8b7acd28,
+        type: 3}
+      propertyPath: _explorePoints.Array.size
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 5152354137659660194, guid: e46f34aa39a66974897d4b2e8b7acd28,
+        type: 3}
+      propertyPath: _explorePoints.Array.data[0]
+      value: 
+      objectReference: {fileID: 954562845}
+    - target: {fileID: 5152354137659660194, guid: e46f34aa39a66974897d4b2e8b7acd28,
+        type: 3}
+      propertyPath: _explorePoints.Array.data[1]
+      value: 
+      objectReference: {fileID: 930791566}
+    - target: {fileID: 5152354137659660194, guid: e46f34aa39a66974897d4b2e8b7acd28,
+        type: 3}
+      propertyPath: _explorePoints.Array.data[2]
+      value: 
+      objectReference: {fileID: 502879028}
+    - target: {fileID: 5152354137659660194, guid: e46f34aa39a66974897d4b2e8b7acd28,
+        type: 3}
+      propertyPath: _explorePoints.Array.data[3]
+      value: 
+      objectReference: {fileID: 331903268}
+    - target: {fileID: 5152354137659660194, guid: e46f34aa39a66974897d4b2e8b7acd28,
+        type: 3}
+      propertyPath: _explorePoints.Array.data[4]
+      value: 
+      objectReference: {fileID: 1579824962}
     - target: {fileID: 5260447153379767749, guid: e46f34aa39a66974897d4b2e8b7acd28,
         type: 3}
       propertyPath: m_LocalPosition.x
