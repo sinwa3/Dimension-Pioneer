@@ -1,5 +1,3 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary> KMJ: 자원 노드 채집 및 고갈/재생 연출 수치 데이터 </summary>

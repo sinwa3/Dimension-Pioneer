@@ -1,6 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+
 
 /// <summary> KMJ: 지원노드 CSV 데이터 행 정의 </summary>
 public class NodeData : TableData

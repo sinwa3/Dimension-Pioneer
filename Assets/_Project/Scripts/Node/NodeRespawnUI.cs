@@ -1,7 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using TMPro;
 using UnityEngine.UI;
 
 /// <summary> KMJ: 자원 노드 고갈 시 재생성 남은 시간 및 진행률 월드 UI 표시 </summary>

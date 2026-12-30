@@ -1,16 +1,14 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary> KMJ: ÀÚ¿ø ³ëµå Ã¤Áı/°í°¥/Àç»ı µ¿ÀÛ È®ÀÎ¿ë ÀÓ½Ã Å×½ºÆ® ½ºÅ©¸³Æ® </summary>
+/// <summary> KMJ: ìì› ë…¸ë“œ ì±„ì§‘/ê³ ê°ˆ/ì¬ìƒ ë™ì‘ í™•ì¸ìš© ì„ì‹œ í…ŒìŠ¤íŠ¸ ìŠ¤í¬ë¦½íŠ¸ </summary>
 public class NodeTestRunner : MonoBehaviour
 {
-    #region ===== ÀÎ½ºÆåÅÍ ¼³Á¤ =====
+    #region ===== ì¸ìŠ¤í™í„° ì„¤ì • =====
     [SerializeField] private ResourceNode _targetNode;
     [SerializeField] private int _gatherBurstCount = 5;
     #endregion
 
-    #region ===== Unity »ı¸íÁÖ±â =====
+    #region ===== Unity ìƒëª…ì£¼ê¸° =====
     private void Start()
     {
         SubscribeEvents();
@@ -27,8 +25,8 @@ public class NodeTestRunner : MonoBehaviour
     }
     #endregion
 
-    #region ===== Å×½ºÆ® ÀÔ·Â Ã³¸® =====
-    /// <summary> KMJ: ½ºÆäÀÌ½º¹Ù·Î 1È¸ Ã¤Áı, BÅ°·Î ¿¬¼Ó Ã¤Áı Å×½ºÆ® </summary>
+    #region ===== í…ŒìŠ¤íŠ¸ ì…ë ¥ ì²˜ë¦¬ =====
+    /// <summary> KMJ: ìŠ¤í˜ì´ìŠ¤ë°”ë¡œ 1íšŒ ì±„ì§‘, Bí‚¤ë¡œ ì—°ì† ì±„ì§‘ í…ŒìŠ¤íŠ¸ </summary>
     private void UpdateTestInput()
     {
         if (_targetNode == null)
@@ -47,21 +45,21 @@ public class NodeTestRunner : MonoBehaviour
         }
     }
 
-    /// <summary> KMJ: ´ë»ó ³ëµå¿¡¼­ ÀÚ¿ø 1°³ Ã¤Áı ½Ãµµ </summary>
+    /// <summary> KMJ: ëŒ€ìƒ ë…¸ë“œì—ì„œ ìì› 1ê°œ ì±„ì§‘ ì‹œë„ </summary>
     private void GatherOnce()
     {
         if (_targetNode.TryGather(out CurrencyType resourceType))
         {
             Managers.Currency.Add(resourceType, 1);
-            CPrint.Log($"[NodeTestRunner] Ã¤Áı ¼º°ø: {resourceType} / ³²Àº ¼ö·®: {_targetNode.CurrentAmount}");
+            CPrint.Log($"[NodeTestRunner] ì±„ì§‘ ì„±ê³µ: {resourceType} / ë‚¨ì€ ìˆ˜ëŸ‰: {_targetNode.CurrentAmount}");
         }
         else
         {
-            CPrint.Warning("[NodeTestRunner] Ã¤Áı ºÒ°¡ (°í°¥ »óÅÂ)");
+            CPrint.Warning("[NodeTestRunner] ì±„ì§‘ ë¶ˆê°€ (ê³ ê°ˆ ìƒíƒœ)");
         }
     }
 
-    /// <summary> KMJ: °í°¥ Å×½ºÆ®¸¦ À§ÇØ ÁöÁ¤ È½¼ö¸¸Å­ ¿¬¼Ó Ã¤Áı </summary>
+    /// <summary> KMJ: ê³ ê°ˆ í…ŒìŠ¤íŠ¸ë¥¼ ìœ„í•´ ì§€ì • íšŸìˆ˜ë§Œí¼ ì—°ì† ì±„ì§‘ </summary>
     private void GatherBurst()
     {
         for (int i = 0; i < _gatherBurstCount; i++)
@@ -71,8 +69,8 @@ public class NodeTestRunner : MonoBehaviour
     }
     #endregion
 
-    #region ===== ÀÌº¥Æ® ±¸µ¶ ¹× Ã³¸® =====
-    /// <summary> KMJ: ³ëµå °í°¥ ¹× Àç»ı¼º ÀÌº¥Æ® ±¸µ¶ </summary>
+    #region ===== ì´ë²¤íŠ¸ êµ¬ë… ë° ì²˜ë¦¬ =====
+    /// <summary> KMJ: ë…¸ë“œ ê³ ê°ˆ ë° ì¬ìƒì„± ì´ë²¤íŠ¸ êµ¬ë… </summary>
     private void SubscribeEvents()
     {
         if (_targetNode == null)
@@ -84,7 +82,7 @@ public class NodeTestRunner : MonoBehaviour
         _targetNode.OnRespawned += HandleNodeRespawned;
     }
 
-    /// <summary> KMJ: ³ëµå °í°¥ ¹× Àç»ı¼º ÀÌº¥Æ® ±¸µ¶ ÇØÁ¦ </summary>
+    /// <summary> KMJ: ë…¸ë“œ ê³ ê°ˆ ë° ì¬ìƒì„± ì´ë²¤íŠ¸ êµ¬ë… í•´ì œ </summary>
     private void UnsubscribeEvents()
     {
         if (_targetNode == null)
@@ -96,16 +94,16 @@ public class NodeTestRunner : MonoBehaviour
         _targetNode.OnRespawned -= HandleNodeRespawned;
     }
 
-    /// <summary> KMJ: ³ëµå °í°¥ ¼ö½Å ·Î±× </summary>
+    /// <summary> KMJ: ë…¸ë“œ ê³ ê°ˆ ìˆ˜ì‹  ë¡œê·¸ </summary>
     private void HandleNodeDepleted(ResourceNode node)
     {
-        CPrint.Warning($"[NodeTestRunner] ³ëµå °í°¥µÊ! 30ÃÊ ÈÄ Àç»ı¼º ´ë±â (ID: {node.NodeTableId})");
+        CPrint.Warning($"[NodeTestRunner] ë…¸ë“œ ê³ ê°ˆë¨! 30ì´ˆ í›„ ì¬ìƒì„± ëŒ€ê¸° (ID: {node.NodeTableId})");
     }
 
-    /// <summary> KMJ: ³ëµå Àç»ı¼º ¼ö½Å ·Î±× </summary>
+    /// <summary> KMJ: ë…¸ë“œ ì¬ìƒì„± ìˆ˜ì‹  ë¡œê·¸ </summary>
     private void HandleNodeRespawned(ResourceNode node)
     {
-        CPrint.Success($"[NodeTestRunner] ³ëµå Àç»ı¼º ¿Ï·á! ÇöÀç ¼ö·®: {node.CurrentAmount}");
+        CPrint.Success($"[NodeTestRunner] ë…¸ë“œ ì¬ìƒì„± ì™„ë£Œ! í˜„ì¬ ìˆ˜ëŸ‰: {node.CurrentAmount}");
     }
     #endregion
 }

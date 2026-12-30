@@ -1,6 +1,5 @@
-﻿using System;
+using System;
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary> KMJ: 자원 노드 저장량 관리, 공유 채집 및 고갈/재생성 처리 </summary>
