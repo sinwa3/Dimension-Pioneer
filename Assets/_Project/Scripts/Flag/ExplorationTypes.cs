@@ -1,44 +1,42 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary> KMJ: ±¸¿ª ¾È°³ »óÅÂ 3´Ü°è </summary>
+/// <summary> KMJ: êµ¬ì—­ ì•ˆê°œ ìƒíƒœ 3ë‹¨ê³„ </summary>
 public enum FogState
 {
-    Locked,      // Å½»ç ÁøÇà Áß (0.0f ~ 0.99f)
-    ReadyToOpen, // Å½»çµµ 1.0f ´Ş¼º ÈÄ ±¸¿ª °³¹æ ´ë±â
-    Cleared      // ±¸¿ª °³¹æ ¿Ï·á (¾È°³ ºñÈ°¼ºÈ­)
+    Locked,      // íƒì‚¬ ì§„í–‰ ì¤‘ (0.0f ~ 0.99f)
+    ReadyToOpen, // íƒì‚¬ë„ 1.0f ë‹¬ì„± í›„ êµ¬ì—­ ê°œë°© ëŒ€ê¸°
+    Cleared      // êµ¬ì—­ ê°œë°© ì™„ë£Œ (ì•ˆê°œ ë¹„í™œì„±í™”)
 }
 
-/// <summary> KMJ: ÆÄ°ß ÁßÀÎ °³º° Å½»ç¿ø ÁøÇà Á¤º¸ </summary>
+/// <summary> KMJ: íŒŒê²¬ ì¤‘ì¸ ê°œë³„ íƒì‚¬ì› ì§„í–‰ ì •ë³´ </summary>
 [Serializable]
 public class ExplorerMissionInfo
 {
-    [Tooltip("Å½»ç¿ø °íÀ¯ ½Äº° ¹øÈ£")]
+    [Tooltip("íƒì‚¬ì› ê³ ìœ  ì‹ë³„ ë²ˆí˜¸")]
     public int ExplorerId;
 
-    [Tooltip("ÃÑ Å½»ç ¼Ò¿ä ½Ã°£(ÃÊ)")]
+    [Tooltip("ì´ íƒì‚¬ ì†Œìš” ì‹œê°„(ì´ˆ)")]
     public float TotalDuration;
 
-    [Tooltip("±ÍÈ¯±îÁö ³²Àº ½Ã°£(ÃÊ)")]
+    [Tooltip("ê·€í™˜ê¹Œì§€ ë‚¨ì€ ì‹œê°„(ì´ˆ)")]
     public float RemainingTime;
 }
 
-/// <summary> KMJ: ±¸¿ªº° ½Ç½Ã°£ Å½»ç »óÅÂ µ¥ÀÌÅÍ </summary>
+/// <summary> KMJ: êµ¬ì—­ë³„ ì‹¤ì‹œê°„ íƒì‚¬ ìƒíƒœ ë°ì´í„° </summary>
 [Serializable]
 public class ZoneExplorationState
 {
-    [Tooltip("±¸¿ª °íÀ¯ ¹øÈ£ (2~6)")]
+    [Tooltip("êµ¬ì—­ ê³ ìœ  ë²ˆí˜¸ (2~6)")]
     public int ZoneId;
 
-    [Tooltip("±¸¿ª Å½»ç ÁøÇàµµ (0.0 ~ 1.0 ¹üÀ§, 1.0 = 100%)")]
+    [Tooltip("êµ¬ì—­ íƒì‚¬ ì§„í–‰ë„ (0.0 ~ 1.0 ë²”ìœ„, 1.0 = 100%)")]
     [Range(0f, 1f)]
     public float Progress;
 
-    [Tooltip("Á¶¸íÅ¾À» ÅëÇØ ±¸¿ªÀÌ ¿ÏÀüÈ÷ °³¹æµÇ¾ú´ÂÁö ¿©ºÎ")]
+    [Tooltip("ì¡°ëª…íƒ‘ì„ í†µí•´ êµ¬ì—­ì´ ì™„ì „íˆ ê°œë°©ë˜ì—ˆëŠ”ì§€ ì—¬ë¶€")]
     public bool IsOpened;
 
-    [Tooltip("ÇöÀç ±¸¿ªÀÇ ¾È°³ »óÅÂ")]
+    [Tooltip("í˜„ì¬ êµ¬ì—­ì˜ ì•ˆê°œ ìƒíƒœ")]
     public FogState CurrentFogState;
 }

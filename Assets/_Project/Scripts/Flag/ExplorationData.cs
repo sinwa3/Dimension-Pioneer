@@ -1,6 +1,4 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+
 
 public class ExplorationData : TableData
 {
@@ -13,7 +11,7 @@ public class ExplorationData : TableData
     [CsvField("LootChance")] public float LootChance;
 }
 
-/// <summary> KMJ: Å½»ç µ¥ÀÌÅÍ Å×ÀÌºí ·Î´õ </summary>
+/// <summary> KMJ: íƒì‚¬ ë°ì´í„° í…Œì´ë¸” ë¡œë” </summary>
 public class ExplorationTable : TableLoader<ExplorationData>
 {
     protected override string TableName => "ExplorationTable";

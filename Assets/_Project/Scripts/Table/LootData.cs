@@ -1,7 +1,4 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
+
 
 
 /// <summary> KMJ: 탐사 보상 상자 테이블의 단일 행 데이터 </summary>
