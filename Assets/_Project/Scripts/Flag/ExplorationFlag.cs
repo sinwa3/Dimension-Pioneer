@@ -246,7 +246,6 @@ public class ExplorationFlag : MonoBehaviour
         }
 
         _triggerCollider.enabled = isVisible;
-        UpdateStormVisual(stormState);
 
         if (!isVisible || hasStormEvent)
         {
