@@ -30,6 +30,11 @@ public class OfflineResultPopup : BasePopup
         TimeSlider,
     }
 
+    private enum Panels
+    {
+        Bg,
+    }
+
     [Header("정산 연출")]
     [Tooltip("게이지와 숫자가 올라가는 시간(초)")]
     [Min(0f)]
@@ -42,7 +47,6 @@ public class OfflineResultPopup : BasePopup
     [Min(0f)]
     [SerializeField] private float _detailLineHeight = 40f;
 
-    private RectTransform _panel;
     private OfflineSettlement _settlement;
     private Tween _countTween;
     private bool _isCounted;
@@ -53,7 +57,7 @@ public class OfflineResultPopup : BasePopup
         Bind<Button>(typeof(Buttons));
         Bind<TMP_Text>(typeof(Texts));
         Bind<Slider>(typeof(Sliders));
-        _panel = gameObject.FindChild<RectTransform>("Bg");
+        Bind<RectTransform>(typeof(Panels));
     }
 
     protected override void OnStart()
@@ -101,7 +105,7 @@ public class OfflineResultPopup : BasePopup
 
         // 자원은 최대 두 줄로 계산
         int lineCount = settlement.Explorations.Count + (settlement.Gathered.Count > 0 ? 2 : 0);
-        _panel.sizeDelta += Vector2.up * (lineCount * _detailLineHeight);
+        Get<RectTransform>(Panels.Bg).sizeDelta += Vector2.up * (lineCount * _detailLineHeight);
         ShowProgress(0f);
     }
 

@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary> GYH : 보관함에 든 캔 자원을 재화 종류별로 세고 빼고 넣는다 </summary>
 public class ResourceStock : IResourceStock
 {
-    // 뒤로 갈수록 귀한 자원
+    /// <summary> GYH : 보관함에 넣는 자원 종류. 뒤로 갈수록 귀한 자원 </summary>
     public static readonly IReadOnlyList<CurrencyType> Types = new[]
     {
         CurrencyType.Crystal, CurrencyType.Spore, CurrencyType.Ore, CurrencyType.Resonance
@@ -170,7 +170,7 @@ public class ResourceStock : IResourceStock
                 CurrencyType type = Types[i];
                 InventoryItem item = Managers.Resource.Load<InventoryItem>(type.ToString());
 
-                if (item == null || !amounts.TryGetValue(type, out int amount))
+                if (!IsType(item, type) || !amounts.TryGetValue(type, out int amount))
                 {
                     continue;
                 }
@@ -190,6 +190,7 @@ public class ResourceStock : IResourceStock
         return storableMap;
     }
 
+    /// <summary> GYH : 빈칸 개수를 반환한다 </summary>
     private static int CountEmptySlots(StorageInventory storage)
     {
         int count = 0;

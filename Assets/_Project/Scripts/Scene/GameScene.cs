@@ -47,13 +47,19 @@ public class GameScene : BaseScene
         LoadInventory();
         BindStock();
         AddFlagBadges();
+        AddStormFogs();
 
         // 대원 수와 강화 단계를 불러온 뒤에 호출
         SettleOffline();
 
-        if (_isNewGame && Managers.UI.OpenPopup<GuideCardPopup>() != null)
+        if (_isNewGame)
         {
-            Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
+            GuideCardPopup popup = Managers.UI.OpenPopup<GuideCardPopup>();
+
+            if (popup != null)
+            {
+                Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.PopupOpen);
+            }
         }
 
         // 이미 해 본 사람인지 보려고 다 불러온 뒤에 생성
@@ -226,6 +232,15 @@ public class GameScene : BaseScene
         foreach (ExplorationFlag flag in FindObjectsOfType<ExplorationFlag>(true))
         {
             flag.gameObject.AddComponent<ExplorationFlagBadge>();
+        }
+    }
+
+    /// <summary> GYH : 구역마다 폭풍 안개를 만든다 </summary>
+    private void AddStormFogs()
+    {
+        foreach (ZoneFog fog in FindObjectsOfType<ZoneFog>(true))
+        {
+            ZoneStormFog.Create(fog);
         }
     }
 
