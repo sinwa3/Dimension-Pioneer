@@ -11,6 +11,7 @@ public class CrewHirePopup : BasePopup
     {
         HireBtn,
         ExplorerHireBtn,
+        ExplorerDismissBtn,
     }
 
     private enum Texts
@@ -19,6 +20,7 @@ public class CrewHirePopup : BasePopup
         BedText,
         HireText,
         ExplorerText,
+        ExplorerCountText,
     }
 
     private enum Images
@@ -38,6 +40,11 @@ public class CrewHirePopup : BasePopup
 
     // 탐사원을 고용할 수 있게 되는 구역
     private const int ExplorerZoneId = 3;
+
+    private const string DismissTitle = "탐사원 해고";
+    private const string DismissContent = "정말 탐사원 한 명을 해고하시겠습니까?\n고용 비용은 환불되지 않습니다.";
+    private const string DismissConfirm = "해고";
+    private const string DismissBusy = "탐사 중인 탐사원은 해고할 수 없습니다";
 
     private CurrencyManager _currency;
     private Func<bool> _tryHire;
@@ -76,6 +83,7 @@ public class CrewHirePopup : BasePopup
     {
         Get<Button>(Buttons.HireBtn).onClick.AddListener(HandleHireClicked);
         Get<Button>(Buttons.ExplorerHireBtn).onClick.AddListener(HandleExplorerHireClicked);
+        Get<Button>(Buttons.ExplorerDismissBtn).onClick.AddListener(HandleExplorerDismissClicked);
     }
 
     protected override void DestroyOverride()
@@ -168,6 +176,48 @@ public class CrewHirePopup : BasePopup
         Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.Purchase);
     }
 
+    /// <summary> GYH : 탐사원을 해고할지 확인 창으로 묻는다 </summary>
+    private void HandleExplorerDismissClicked()
+    {
+        if (!IsRaycastEnabled || !CanDismissExplorer())
+        {
+            Refresh();
+            return;
+        }
+
+        if (!_crewRoster.HasIdleExplorer())
+        {
+            Managers.UI.OpenToastMessage(DismissBusy);
+            return;
+        }
+
+        Managers.UI.OpenPopup<AlertPopup>()?.Set(DismissTitle, DismissContent, true, DismissExplorer, dangerText: DismissConfirm);
+    }
+
+    /// <summary> GYH : 쉬는 탐사원 한 명을 해고하고 대원 수를 갱신한다 </summary>
+    private void DismissExplorer()
+    {
+        // 확인하는 사이 탐사를 나갔으면 실패
+        if (_crewRoster == null || !_crewRoster.TryDismissExplorer(_explorer))
+        {
+            Managers.UI.OpenToastMessage(DismissBusy);
+            return;
+        }
+
+        _crewCount = _crewRoster.CrewCount;
+        Refresh();
+    }
+
+    private bool CanDismissExplorer()
+    {
+        return _explorer != null && GetExplorerCount() > 0;
+    }
+
+    private int GetExplorerCount()
+    {
+        return _crewRoster == null ? 0 : _crewRoster.ExplorerHiredCount;
+    }
+
     /// <summary> GYH : 채집원을 고용할 수 없는 까닭을 버튼에 쓸 글로 반환한다. 고용할 수 있으면 null </summary>
     private string GetBlockReason()
     {
@@ -223,6 +273,9 @@ public class CrewHirePopup : BasePopup
         SetHireButton(Buttons.ExplorerHireBtn, Texts.ExplorerText, blockReason == null,
             blockReason ?? $"고용  {CurrencyText.Get(CurrencyType.Credit, GetExplorerCost())}");
         Get<Image>(Images.ExplorerImg).color = Managers.Zone.IsOpened(ExplorerZoneId) ? Color.white : _lockedImageColor;
+
+        Get<TMP_Text>(Texts.ExplorerCountText).text = $"{GetExplorerCount()}명";
+        Get<Button>(Buttons.ExplorerDismissBtn).interactable = CanDismissExplorer();
 
         RefreshGatherRows();
     }

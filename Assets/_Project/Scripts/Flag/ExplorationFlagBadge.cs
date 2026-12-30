@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-/// <summary> GYH : 탐사 깃발 위에 탐사도와 폭풍 경고 표지를 띄운다 </summary>
+/// <summary> GYH : 탐사 깃발에 탐사도와 폭풍 경고 표지를 띄우고 폭풍 조명을 켠다 </summary>
 // 카메라 LateUpdate 뒤에 위치 지정
 [DefaultExecutionOrder(100)]
 public sealed class ExplorationFlagBadge : MonoBehaviour
@@ -19,6 +19,11 @@ public sealed class ExplorationFlagBadge : MonoBehaviour
     private const float EdgeBottom = 0.14f;
     private const float EdgeTop = 0.78f;
 
+    // 폭풍 조명의 범위, 깃발에서 카메라 쪽 거리, 최대 밝기
+    private const float GlowRange = 9f;
+    private const float GlowOffset = 2f;
+    private const float GlowIntensity = 10f;
+
     // FogStormState 값이 인덱스
     private static readonly Color[] Colors = { new(0.3f, 0.85f, 1f), new(1f, 0.62f, 0.1f), new(0.78f, 0.45f, 1f) };
     private static readonly string[] Titles = { "탐사", "폭풍 징후", "안개 폭풍" };
@@ -32,6 +37,7 @@ public sealed class ExplorationFlagBadge : MonoBehaviour
 
     private ExplorationFlag _flag;
     private GameObject _body;
+    private Light _glow;
     private Vector3 _top;
     private Vector3 _ground;
     private float _radius;
@@ -74,6 +80,8 @@ public sealed class ExplorationFlagBadge : MonoBehaviour
             }
         }
 
+        UpdateGlow(view, state);
+
         for (int i = 0; i < _badges.Length; i++)
         {
             if (_badges[i] == null)
@@ -106,6 +114,44 @@ public sealed class ExplorationFlagBadge : MonoBehaviour
 
         // 깃발 배율이 표지 크기에 곱해지는 것 방지
         badge.transform.localScale /= Mathf.Max(0.001f, Mathf.Abs(transform.lossyScale.y));
+    }
+
+    /// <summary> GYH : 폭풍일 때 깃발 앞에 상태 색 조명을 켠다 </summary>
+    private void UpdateGlow(Camera view, FogStormState state)
+    {
+        // 표지를 만든 뒤부터 점등
+        bool isOn = view != null && _badges[(int)state] != null && state != FogStormState.None && _body.activeInHierarchy;
+
+        if (_glow == null)
+        {
+            if (!isOn)
+            {
+                return;
+            }
+
+            _glow = new GameObject("FlagGlow").AddComponent<Light>();
+            _glow.transform.SetParent(transform, true);
+            _glow.type = LightType.Point;
+            _glow.range = GlowRange;
+            _glow.shadows = LightShadows.None;
+        }
+
+        _glow.enabled = isOn;
+
+        if (!isOn)
+        {
+            return;
+        }
+
+        // 깃발 앞면이 밝도록 카메라 쪽 배치
+        Vector3 toCamera = view.transform.position - transform.position;
+        toCamera.y = 0f;
+        float height = (_top.y - transform.position.y) * 0.6f;
+        _glow.transform.position = transform.position + toCamera.normalized * GlowOffset + Vector3.up * height;
+        _glow.color = Colors[(int)state];
+
+        // 표지 깜빡임과 같은 박자
+        _glow.intensity = GlowIntensity * (0.8f + Mathf.Sin(Time.time * 6f) * 0.2f);
     }
 
     private void Refresh(WorldInteractionIndicator badge, FogStormState state, bool isHovered)

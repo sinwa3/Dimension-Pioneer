@@ -45,7 +45,7 @@ public class CrewCheat : BaseCheat
     }
 
     /// <summary> GYH : 마지막에 고용한 대원을 내보낸다 </summary>
-    // 한 명만 빼는 기능이 없어 불러오기 사용
+    // 한 명만 빼는 기능이 쉬는 탐사원뿐이라 불러오기 사용
     private void Dismiss(CrewData crew)
     {
         CrewSaveData saveData = new();
