@@ -89,6 +89,7 @@ public class OfflineSettlement
 
                 if (node == null)
                 {
+                    CPrint.Error($"[OfflineSettlement] {zone.ID}구역 노드 표가 없어 채집을 정산하지 않습니다.");
                     return false;
                 }
 
