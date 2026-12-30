@@ -47,6 +47,7 @@ public class GameScene : BaseScene
         LoadInventory();
         BindStock();
         AddFlagBadges();
+        AddStormFogs();
 
         // 대원 수와 강화 단계를 불러온 뒤에 호출
         SettleOffline();
@@ -226,6 +227,15 @@ public class GameScene : BaseScene
         foreach (ExplorationFlag flag in FindObjectsOfType<ExplorationFlag>(true))
         {
             flag.gameObject.AddComponent<ExplorationFlagBadge>();
+        }
+    }
+
+    /// <summary> GYH : 구역마다 폭풍 안개를 만든다 </summary>
+    private void AddStormFogs()
+    {
+        foreach (ZoneFog fog in FindObjectsOfType<ZoneFog>(true))
+        {
+            ZoneStormFog.Create(fog);
         }
     }
 
