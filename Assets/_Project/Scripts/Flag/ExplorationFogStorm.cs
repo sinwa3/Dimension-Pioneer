@@ -111,7 +111,7 @@ public class ExplorationFogStorm
         // 프로젝트의 재화 차감 메서드명(TrySpend / Spend / Use 등)에 맞게 수정
         if (Managers.Currency != null && Managers.Currency.TrySpend(CurrencyType.Credit, totalPenalty))
         {
-            Managers.UI?.OpenToastMessage($"안개 폭풍 피해! 크레딧 -{totalPenalty:N0} (활성 구역: {activeCount}곳)", allowDuplicate: true);
+            Managers.UI?.OpenToastMessage($"안개 폭풍 피해 -{totalPenalty:N0} 크레딧", allowDuplicate: true);
         }
     }
 
@@ -142,14 +142,14 @@ public class ExplorationFogStorm
 
         OnStateChanged?.Invoke(targetZoneId, FogStormState.Warning);
         Managers.Sound?.PlaySfx(SoundKey.Name.SfxType.StormWarning);
-        Managers.UI?.OpenToastMessage($"{targetZoneId}구역 차원 이상 징후 감지! ({Mathf.RoundToInt(WarningDuration)}초 내 깃발 확인)", allowDuplicate: true);
+        Managers.UI?.OpenToastMessage($"{targetZoneId}구역 이상 징후, 깃발 확인", allowDuplicate: true);
     }
 
     private void ActivateStorm(int zoneId)
     {
         _states[zoneId] = FogStormState.Active;
         OnStateChanged?.Invoke(zoneId, FogStormState.Active);
-        Managers.UI?.OpenToastMessage($"{zoneId}구역에 차원의 안개 폭풍 발생! 깃발을 클릭하거나 방문해 해제하세요.", allowDuplicate: true);
+        Managers.UI?.OpenToastMessage($"{zoneId}구역 안개 폭풍 발생", allowDuplicate: true);
     }
 
     public bool TryResolve(int zoneId)
@@ -167,12 +167,12 @@ public class ExplorationFogStorm
         if (state == FogStormState.Warning)
         {
             Managers.Currency?.Add(CurrencyType.Credit, PreventBonusCredit);
-            Managers.UI?.OpenToastMessage($"{zoneId}구역 안개 폭풍 사전 차단! 보너스 크레딧 +{PreventBonusCredit:N0}", allowDuplicate: true);
+            Managers.UI?.OpenToastMessage($"폭풍 차단 +{PreventBonusCredit:N0} 크레딧", allowDuplicate: true);
         }
         else
         {
             Managers.Currency?.Add(CurrencyType.Credit, ClearBonusCredit);
-            Managers.UI?.OpenToastMessage($"{zoneId}구역 안개 폭풍 해제! 보너스 크레딧 +{ClearBonusCredit:N0}", allowDuplicate: true);
+            Managers.UI?.OpenToastMessage($"폭풍 해제 +{ClearBonusCredit:N0} 크레딧", allowDuplicate: true);
         }
 
         return true;

@@ -13,17 +13,18 @@ public enum TutorialStep
 }
 
 /// <summary> GYH : 설명 카드의 주제 </summary>
-// 저장과 프리팹에 번호로 들어감 (번호 변경 X)
+// 저장과 프리팹에 들어가는 번호라 변경 금지
 public enum GuideTopic
 {
     Intro = 0,
     Explore = 1,
     Lighthouse = 2,
     Beacon = 3,
+    Storm = 4,
 }
 
 /// <summary> GYH : 튜토리얼 저장 칸 </summary>
-// public 필드만 저장됨 (Dictionary, 프로퍼티 X)
+// public 필드만 저장, Dictionary와 프로퍼티 제외
 [Serializable]
 public class TutorialSaveData
 {
