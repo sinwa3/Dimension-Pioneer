@@ -174,6 +174,51 @@ public class CrewRoster : MonoBehaviour
         return true;
     }
 
+    /// <summary> GYH : 해고할 수 있는 쉬는 탐사원이 있는지 </summary>
+    public bool HasIdleExplorer()
+    {
+        return FindIdleExplorer() != null;
+    }
+
+    /// <summary> GYH : 쉬는 탐사원 한 명을 해고한다. 해고했으면 true </summary>
+    // 크레딧 환불 X
+    public bool TryDismissExplorer(CrewData data)
+    {
+        if (data == null || data.Role != ECrewType.Explorer)
+        {
+            CPrint.Warning("[CrewRoster] 탐사원 데이터가 아니라 해고하지 않습니다.");
+            return false;
+        }
+
+        int index = _members.FindIndex(member => member != null && member.CrewId == data.ID);
+        ExploreAgent target = FindIdleExplorer();
+
+        if (index < 0 || _explorerHiredCount <= 0 || target == null)
+        {
+            CPrint.Warning($"[CrewRoster] 해고할 쉬는 탐사원이 없습니다. 고용 {_explorerHiredCount}, 저장 칸 {index}, 쉬는 탐사원 {target != null}");
+            return false;
+        }
+
+        // 같은 프레임에 다시 찾는 것 방지
+        target.gameObject.SetActive(false);
+        Destroy(target.gameObject);
+
+        _members.RemoveAt(index);
+        _explorerHiredCount--;
+        _crewCount--;
+
+        CPrint.Log($"[CrewRoster] 탐사원을 해고했습니다. 남은 탐사원 {_explorerHiredCount}");
+
+        return true;
+    }
+
+    /// <summary> GYH : 쉬는 탐사원 하나를 찾는다. 없으면 null </summary>
+    // 탐사 포인트가 없으면 쉬는 탐사원
+    private static ExploreAgent FindIdleExplorer()
+    {
+        return System.Array.Find(FindObjectsOfType<ExploreAgent>(), explorer => explorer.ExplorePoint == null);
+    }
+
     /// <summary> GYH : 대원 프리팹을 스폰 포인트에 세우고 채집원이면 초기화한다 </summary>
     // 스폰 포인트와 프리팹 키는 부르는 쪽이 먼저 확인한다. 돈과 고용 횟수는 건드리지 않는다
     private bool SpawnCrew(CrewData data, out GatherAgent agent)
